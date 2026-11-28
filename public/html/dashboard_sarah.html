@@ -111,12 +111,12 @@
                     <div class="conteudo" style="color: #f04a55;;">CPU 89%</div>
                     <div class="especificacao" style="color: #f04a55;">+21</div>
                 </div>
-                <div class="kpi cards">
+                <div class="kpi cards" id="kpi_alertas_jira">
                     <div class="titulo-conteudo">Alertas registrados</div>
-                    <div class="conteudo">20</div>
+                    <div class="conteudo">4</div>
                     <div class="especificacao">
-                        <div class="alerta" style="color: #fbbf24;">10 Atenção</div>
-                        <div class="alerta" style="color: #f04a55;">10 Crítico</div>
+                        <div class="alerta" style="color: #fbbf24;">2 Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">1 Crítico</div>
                     </div>
                 </div>
             </div>
@@ -210,7 +210,7 @@
                                 <!-- <div class="subtitulo-ocorrencias">Leituras registradas no mesmo período e nas séries do
                                 gráfico.</div> -->
                             </div>
-                            <div class="contador-logs" id="contador_logs">12</div>
+                            <div class="contador-logs" id="contador_logs">4</div>
                         </div>
 
                         <div class="tabela-wrapper tabela-logs-wrapper">
@@ -226,18 +226,32 @@
                                 </thead>
                                 <tbody id="tabela_logs">
                                     <tr>
-                                        <td>22h</td>
+                                        <td>14:32</td>
                                         <td>CPU</td>
-                                        <td>Leitura acima do limite de atenção</td>
-                                        <td><span class="badge atencao">Atenção</span></td>
-                                        <td class="valor-log">72%</td>
+                                        <td>Chamado IFT-1042 (aberto)</td>
+                                        <td><span class="badge critico">Crítico</span></td>
+                                        <td class="valor-log">92%</td>
                                     </tr>
                                     <tr>
-                                        <td>22h</td>
+                                        <td>13:58</td>
                                         <td>RAM</td>
-                                        <td>Leitura acima do limite de atenção</td>
+                                        <td>Chamado IFT-1041 (resolvido)</td>
                                         <td><span class="badge atencao">Atenção</span></td>
                                         <td class="valor-log">78%</td>
+                                    </tr>
+                                    <tr>
+                                        <td>11:20</td>
+                                        <td>Disco</td>
+                                        <td>Chamado IFT-1039 (aberto)</td>
+                                        <td><span class="badge atencao">Atenção</span></td>
+                                        <td class="valor-log">81%</td>
+                                    </tr>
+                                    <tr>
+                                        <td>09:07</td>
+                                        <td>Rede</td>
+                                        <td>Chamado IFT-1038 (resolvido)</td>
+                                        <td><span class="badge normal">Normal</span></td>
+                                        <td class="valor-log">64%</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -326,7 +340,41 @@
         var filtroDataInicio = document.getElementById('filtro_data_inicio');
         var filtroDataFinal = document.getElementById('filtro_data_final');
 
+        var htmlExemploKpiJira = document.getElementById('kpi_alertas_jira').outerHTML;
+        var htmlExemploLinhasJira = document.getElementById('tabela_logs').innerHTML;
+        var textoExemploContadorJira = document.getElementById('contador_logs').textContent;
+        var historicoJira = { carregado: false, erro: false, itens: [] };
+
+        function htmlPreviewTabelaJira() {
+            return `
+            <div class="card-logs cards" style="margin:1vw;">
+                <div class="cabecalho-logs">
+                    <div>
+                        <div class="titulo-card">Alertas registrados</div>
+                        <div class="subtitulo-ocorrencias">Prévia com dados de exemplo.</div>
+                    </div>
+                    <div class="contador-logs">${textoExemploContadorJira}</div>
+                </div>
+                <div class="tabela-wrapper tabela-logs-wrapper">
+                    <table class="tabela-ocorrencias tabela-logs">
+                        <thead>
+                            <tr>
+                                <th>Hora</th>
+                                <th>Recurso</th>
+                                <th>Evento</th>
+                                <th>Faixa</th>
+                                <th>Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>${htmlExemploLinhasJira}</tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
+
         mostrarPedidoDatas('Selecione o servidor e o período para carregar os dados');
+        dashboard_main.insertAdjacentHTML('beforeend', htmlPreviewTabelaJira());
+        carregarHistoricoJira();
 
         fetch(`/dashboardSarah/buscarServidoresPorEmpresa/${idEmpresa}/${idUsuario}`, { cache: 'no-store' })
             .then(function (response) {
@@ -426,6 +474,163 @@
             var v = numero(valor);
             if (v === null) return '—';
             return (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+        }
+
+        function servidorSelecionado() {
+            var opcao = filtroServidor && filtroServidor.options
+                ? filtroServidor.options[filtroServidor.selectedIndex]
+                : null;
+            return opcao ? String(opcao.textContent || '').trim() : '';
+        }
+
+        function dataCriacaoJira(item) {
+            var texto = item && (item.criado_em || item.created);
+            if (!texto) return null;
+            var data = new Date(texto);
+            return Number.isNaN(data.getTime()) ? null : data;
+        }
+
+        function diaLocal(data) {
+            return data.getFullYear() + '-' + String(data.getMonth() + 1).padStart(2, '0')
+                + '-' + String(data.getDate()).padStart(2, '0');
+        }
+
+        function periodoComVariosDias() {
+            var inicio = filtroDataInicio.value;
+            var fim = filtroDataFinal.value;
+            if (!inicio || !fim) return false;
+            return (new Date(fim + 'T00:00:00') - new Date(inicio + 'T00:00:00')) / 86400000 > 1;
+        }
+
+        function horaAlertaJira(item, mostrarData) {
+            var data = dataCriacaoJira(item);
+            if (!data) return '—';
+            var hora = String(data.getHours()).padStart(2, '0') + ':' + String(data.getMinutes()).padStart(2, '0');
+            return mostrarData
+                ? String(data.getDate()).padStart(2, '0') + '/' + String(data.getMonth() + 1).padStart(2, '0') + ' ' + hora
+                : hora;
+        }
+
+        function prioridadeJira(item) {
+            var nivel = String((item && item.prioridade) || '').toLowerCase();
+            return nivel === 'critico' || nivel === 'atencao' || nivel === 'normal' ? nivel : 'normal';
+        }
+
+        function rotuloPrioridadeJira(nivel) {
+            return nivel === 'critico' ? 'Crítico' : nivel === 'atencao' ? 'Atenção' : 'Normal';
+        }
+
+        function estadoJira(item) {
+            return String((item && (item.estado || item.status)) || '').toLowerCase() === 'resolvido'
+                ? 'resolvido'
+                : 'aberto';
+        }
+
+        function alertasFiltradosJira() {
+            if (!historicoJira.carregado) return [];
+            var nomeServidor = servidorSelecionado();
+            var inicio = filtroDataInicio.value;
+            var fim = filtroDataFinal.value;
+            if (!nomeServidor || !inicio || !fim) return [];
+
+            return historicoJira.itens.filter(function (item) {
+                var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
+                if (servidor !== nomeServidor) return false;
+                var criada = dataCriacaoJira(item);
+                if (!criada) return false;
+                var dia = diaLocal(criada);
+                return dia >= inicio && dia <= fim;
+            }).sort(function (a, b) {
+                var dataA = dataCriacaoJira(a);
+                var dataB = dataCriacaoJira(b);
+                if (!dataA) return 1;
+                if (!dataB) return -1;
+                return dataB.getTime() - dataA.getTime();
+            });
+        }
+
+        function historicoDisponivel() {
+            return historicoJira.carregado && !!servidorSelecionado()
+                && !!filtroDataInicio.value && !!filtroDataFinal.value;
+        }
+
+        function totalAlertasJira() {
+            return historicoDisponivel() ? alertasFiltradosJira().length : textoExemploContadorJira;
+        }
+
+        function mensagemVaziaJira() {
+            if (!servidorSelecionado()) return 'Selecione um servidor';
+            if (!filtroDataInicio.value || !filtroDataFinal.value) return 'Selecione as datas';
+            if (!historicoJira.carregado) {
+                return historicoJira.erro ? 'Histórico de alertas do Jira indisponível' : 'Carregando alertas do Jira...';
+            }
+            return 'Nenhum alerta registrado no período';
+        }
+
+        function htmlLinhasAlertasJira(alertas, mostrarData) {
+            if (!historicoDisponivel()) return htmlExemploLinhasJira;
+            if (!alertas.length) {
+                return `<tr><td colspan="5">${mensagemVaziaJira()}</td></tr>`;
+            }
+            return alertas.slice(0, 20).map(function (item) {
+                var nivel = prioridadeJira(item);
+                var recurso = String((item && (item.recurso || item.componente)) || '—');
+                var chamado = 'Chamado ' + String((item && item.id) || '—') + ' (' + estadoJira(item) + ')';
+                return `
+                        <tr>
+                            <td>${escapeHtml(horaAlertaJira(item, mostrarData))}</td>
+                            <td>${escapeHtml(recurso)}</td>
+                            <td>${escapeHtml(chamado)}</td>
+                            <td><span class="badge ${nivel}">${rotuloPrioridadeJira(nivel)}</span></td>
+                            <td class="valor-log">${formatarValor(item && item.valor)}</td>
+                        </tr>`;
+            }).join('');
+        }
+
+        function htmlKpiAlertasJira() {
+            if (!historicoDisponivel()) return htmlExemploKpiJira;
+
+            var alertas = alertasFiltradosJira();
+            var atencao = alertas.filter(function (item) { return prioridadeJira(item) === 'atencao'; }).length;
+            var critico = alertas.filter(function (item) { return prioridadeJira(item) === 'critico'; }).length;
+
+            return `
+                <div class="kpi cards" id="kpi_alertas_jira">
+                    <div class="titulo-conteudo">Alertas registrados</div>
+                    <div class="conteudo">${alertas.length}</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">${atencao} Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">${critico} Crítico</div>
+                    </div>
+                </div>`;
+        }
+
+        function atualizarBlocoAlertasJira() {
+            var kpi = document.getElementById('kpi_alertas_jira');
+            if (kpi) kpi.outerHTML = htmlKpiAlertasJira();
+
+            var tabela = document.getElementById('tabela_logs');
+            if (!tabela) return;
+            tabela.innerHTML = htmlLinhasAlertasJira(alertasFiltradosJira(), periodoComVariosDias());
+            var contador = document.getElementById('contador_logs');
+            if (contador) contador.textContent = String(totalAlertasJira());
+        }
+
+        async function carregarHistoricoJira() {
+            try {
+                var resposta = await fetch('/dash-geral', { cache: 'no-store' });
+                if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+                var dados = await resposta.json();
+                var incidentes = dados && dados.incidentes;
+                if (!incidentes || !Array.isArray(incidentes.historico)) {
+                    throw new Error('incidentes.historico indisponível');
+                }
+                historicoJira = { carregado: true, erro: false, itens: incidentes.historico };
+            } catch (erro) {
+                console.warn('Falha ao carregar histórico de alertas do Jira:', erro);
+                historicoJira = { carregado: false, erro: true, itens: [] };
+            }
+            atualizarBlocoAlertasJira();
         }
 
         function escapeHtml(texto) {
@@ -750,14 +955,7 @@
                     <div class="conteudo ${classeValor(maiorNivel)}">${maior ? escapeHtml(maior.componente.nome) + ' ' + formatarValor(maior.valor) : '—'}</div>
                     <div class="especificacao ${classeValor(maiorNivel)}">${maior ? formatarVariacao(maior.variacao) : '—'}</div>
                 </div>
-                <div class="kpi cards">
-                    <div class="titulo-conteudo">Alertas registrados</div>
-                    <div class="conteudo">${comLimites ? indicadores.totalAlertas : '—'}</div>
-                    <div class="especificacao">
-                        <div class="alerta" style="color: #fbbf24;">${comLimites ? indicadores.atencao : '—'} Atenção</div>
-                        <div class="alerta" style="color: #f04a55;">${comLimites ? indicadores.critico : '—'} Crítico</div>
-                    </div>
-                </div>
+                ${htmlKpiAlertasJira()}
             `;
 
             var ordemRanking = maiores.map(function (item, indice) {
@@ -797,19 +995,7 @@
                     </div>`;
             }).join('');
 
-            var alertas = indicadores.alertas.slice(-20).reverse();
-            var linhasLogs = alertas.length
-                ? alertas.map(function (item) {
-                    return `
-                        <tr>
-                            <td>${escapeHtml(horaDaCaptura(item.captura))}</td>
-                            <td>${item.componente.nome}</td>
-                            <td>Leitura acima do limite de ${item.nivel === 'critico' ? 'crítico' : 'atenção'}</td>
-                            <td><span class="badge ${item.nivel}">${item.nivel === 'critico' ? 'Crítico' : 'Atenção'}</span></td>
-                            <td class="valor-log">${formatarValor(item.valor)}</td>
-                        </tr>`;
-                }).join('')
-                : `<tr><td colspan="5">${comLimites ? 'Nenhum alerta no período' : 'Limites não configurados'}</td></tr>`;
+            var linhasLogs = htmlLinhasAlertasJira(alertasFiltradosJira(), periodoComVariosDias());
 
             var mapaCalor = calcularMapaCalor(linhas);
             var cabecalhoCalor = `
@@ -851,7 +1037,7 @@
                             <div>
                                 <div class="titulo-card">Alertas registrados</div>
                             </div>
-                            <div class="contador-logs" id="contador_logs">${indicadores.totalAlertas}</div>
+                            <div class="contador-logs" id="contador_logs">${totalAlertasJira()}</div>
                         </div>
                         <div class="tabela-wrapper tabela-logs-wrapper">
                             <table class="tabela-ocorrencias tabela-logs">
@@ -1033,17 +1219,22 @@
                 mostrarPedidoDatas(erro);
                 return;
             }
+            atualizarBlocoAlertasJira();
             carregarServidor(filtroServidor.value);
         }
 
         setInterval(function () {
             if (document.visibilityState === 'visible' && filtroServidor.value) {
+                carregarHistoricoJira();
                 atualizarDashboard();
             }
         }, 60000);
 
         window.addEventListener('focus', function () {
-            if (filtroServidor.value) atualizarDashboard();
+            if (filtroServidor.value) {
+                carregarHistoricoJira();
+                atualizarDashboard();
+            }
         });
 
     </script>
