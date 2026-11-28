@@ -139,7 +139,7 @@
                         <div class="titulo-card">Maior variação dos componentes</div>
                         <div class="subtitulo-ocorrencias">Maior variação no período (atual - anterior)</div>
 
-                        <div class="lista-ranking">
+                        <div class="lista-ranking" id="lista_ranking">
                             <div class="item-ranking">
                                 <div class="ranking-topo">
                                     <span class="ranking-nome">CPU</span>
@@ -678,6 +678,71 @@
             return melhores;
         }
 
+        function componentesFiltrados() {
+            var filtro = filtroComponentes.value;
+            return filtro === 'Todos'
+                ? COMPONENTES
+                : COMPONENTES.filter(function (comp) { return comp.chave === filtro; });
+        }
+
+        function htmlRankingVariacoes(capturas) {
+            var linhas = ordenarCapturas(capturas || []);
+            var selecionados = componentesFiltrados();
+            var porChave = {};
+
+            maioresVariacoesPorComponente(linhas).forEach(function (item) {
+                if (item) porChave[item.componente.chave] = item;
+            });
+
+            var mostrarData = new Set(linhas.map(function (linha) {
+                return String(linha.dataHora || '').slice(0, 10);
+            }).filter(Boolean)).size > 1;
+
+            var ordem = selecionados.map(function (comp) {
+                return porChave[comp.chave] || {
+                    componente: comp,
+                    variacao: null,
+                    valor: null,
+                    dataHora: null
+                };
+            }).sort(function (a, b) {
+                var va = numero(a.variacao);
+                var vb = numero(b.variacao);
+                if (va === null && vb === null) return 0;
+                if (va === null) return 1;
+                if (vb === null) return -1;
+                return Math.abs(vb) - Math.abs(va);
+            });
+
+            return ordem.map(function (item) {
+                var comp = item.componente;
+                var valor = item.valor;
+                var variacao = item.variacao;
+                var nivel = nivelComponente(valor, comp.chave);
+                var largura = numero(valor) === null ? 0 : Math.min(100, Math.max(0, numero(valor)));
+                return `
+                    <div class="item-ranking">
+                        <div class="ranking-topo">
+                            <span class="ranking-nome">${escapeHtml(comp.nome)}</span>
+                            <span class="ranking-percentual ${classeValor(nivel)}">${formatarValor(valor)}</span>
+                            <span class="ranking-hora">${escapeHtml(rotuloDataHora(item, mostrarData))}</span>
+                        </div>
+                        <div class="variacao">
+                            <div class="barra-fundo">
+                                <div class="barra-preenchida ${nivel === 'sem-dados' ? '' : nivel}" style="width: ${largura}%"></div>
+                            </div>
+                            <span class="ranking-variacao ${classeValor(nivel)}">${formatarVariacao(variacao)}</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function atualizarRankingVariacoes() {
+            var lista = document.getElementById('lista_ranking');
+            if (!lista || !ultimosDados) return;
+            lista.innerHTML = htmlRankingVariacoes(ultimosDados.capturas);
+        }
+
         function rotuloDataHora(captura, mostrarData) {
             var texto = String((captura && captura.dataHora) || '');
             if (!texto) return '—';
@@ -938,7 +1003,10 @@
         });
 
         filtroComponentes.addEventListener('change', function () {
-            if (ultimosDados) plotarGraficoUsoRecursos(ultimosDados.capturas);
+            if (ultimosDados) {
+                plotarGraficoUsoRecursos(ultimosDados.capturas);
+                atualizarRankingVariacoes();
+            }
         });
 
         function plotarDashboardEspecifica(capturas, dados) {
@@ -950,9 +1018,6 @@
             var maior = maiores.filter(Boolean).slice().sort(function (a, b) {
                 return Math.abs(b.variacao) - Math.abs(a.variacao);
             })[0] || null;
-            var mostrarData = new Set(linhas.map(function (linha) {
-                return String(linha.dataHora || '').slice(0, 10);
-            }).filter(Boolean)).size > 1;
 
             var nivelSaude = faixaSaude(indicadores.saude);
             var corSaude = CORES[nivelSaude] || '#9aa4bf';
@@ -989,42 +1054,7 @@
                 ${htmlKpiAlertasJira()}
             `;
 
-            var ordemRanking = maiores.map(function (item, indice) {
-                return item || {
-                    componente: COMPONENTES[indice],
-                    variacao: null,
-                    valor: null,
-                    dataHora: null
-                };
-            }).sort(function (a, b) {
-                var va = numero(a.variacao);
-                var vb = numero(b.variacao);
-                if (va === null && vb === null) return 0;
-                if (va === null) return 1;
-                if (vb === null) return -1;
-                return Math.abs(vb) - Math.abs(va);
-            });
-            var ranking = ordemRanking.map(function (item) {
-                var comp = item.componente;
-                var valor = item.valor;
-                var variacao = item.variacao;
-                var nivel = nivelComponente(valor, comp.chave);
-                var largura = numero(valor) === null ? 0 : Math.min(100, Math.max(0, numero(valor)));
-                return `
-                    <div class="item-ranking">
-                        <div class="ranking-topo">
-                            <span class="ranking-nome">${escapeHtml(comp.nome)}</span>
-                            <span class="ranking-percentual ${classeValor(nivel)}">${formatarValor(valor)}</span>
-                            <span class="ranking-hora">${escapeHtml(rotuloDataHora(item, mostrarData))}</span>
-                        </div>
-                        <div class="variacao">
-                            <div class="barra-fundo">
-                                <div class="barra-preenchida ${nivel === 'sem-dados' ? '' : nivel}" style="width: ${largura}%"></div>
-                            </div>
-                            <span class="ranking-variacao ${classeValor(nivel)}">${formatarVariacao(variacao)}</span>
-                        </div>
-                    </div>`;
-            }).join('');
+            var ranking = htmlRankingVariacoes(linhas);
 
             var linhasLogs = htmlLinhasAlertasJira(alertasFiltradosJira(), periodoComVariosDias());
 
@@ -1053,7 +1083,7 @@
                     <div class="card-ranking-variacoes cards">
                         <div class="titulo-card">Maior variação dos componentes</div>
                         <div class="subtitulo-ocorrencias">Maior variação no período (atual - anterior)</div>
-                        <div class="lista-ranking">${ranking}</div>
+                        <div class="lista-ranking" id="lista_ranking">${ranking}</div>
                     </div>
                     <div class="card-uso-recursos cards">
                         <div class="titulo-card">Uso de recursos</div>
