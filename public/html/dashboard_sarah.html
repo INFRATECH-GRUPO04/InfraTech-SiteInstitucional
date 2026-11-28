@@ -196,6 +196,7 @@
                     </div>
                     <div class="card-uso-recursos cards">
                         <div class="titulo-card">Uso de recursos</div>
+                        <div class="subtitulo-ocorrencias" id="granularidade_grafico">Leituras minuto a minuto</div>
 
                         <div class="box-grafico-uso-recurso">
                             <canvas id="grafico_uso_recurso"></canvas>
@@ -772,18 +773,44 @@
             });
         }
 
+        function granularidadeGrafico(quantidade) {
+            if (quantidade <= 120) return { minutos: 0, titulo: 'Leituras minuto a minuto' };
+            if (quantidade <= 720) return { minutos: 30, titulo: 'Média por 30 min' };
+            if (quantidade <= 2880) return { minutos: 60, titulo: 'Média por hora' };
+            return { minutos: 1440, titulo: 'Média por dia' };
+        }
+
+        function chaveBucketGrafico(texto, minutos) {
+            if (minutos >= 1440) return texto.slice(0, 10);
+            if (minutos === 0) return texto.slice(0, 16);
+            var dia = texto.slice(0, 10);
+            var total = Number(texto.slice(11, 13)) * 60 + Number(texto.slice(14, 16));
+            var inicio = Math.floor(total / minutos) * minutos;
+            return dia + ' '
+                + String(Math.floor(inicio / 60)).padStart(2, '0') + ':'
+                + String(inicio % 60).padStart(2, '0');
+        }
+
+        function rotuloBucketGrafico(chave, minutos) {
+            if (minutos >= 1440) return chave.slice(5, 10).replace('-', '/');
+            if (minutos === 0) return chave.slice(11, 16);
+            return chave.slice(5, 10).replace('-', '/') + ' ' + chave.slice(11, 16);
+        }
+
         function serieParaGrafico(capturas) {
-            var lista = ordenarCapturas(capturas.filter(function (c) { return String(c.dataHora || '').length >= 16; }));
-            var agruparPorHora = lista.length > 120;
+            var lista = ordenarCapturas((capturas || []).filter(function (c) {
+                return String((c && c.dataHora) || '').length >= 16;
+            }));
+            var granularidade = granularidadeGrafico(lista.length);
             var pontos = {};
             var chaves = [];
 
             lista.forEach(function (captura) {
                 var texto = String(captura.dataHora);
-                var chave = agruparPorHora ? texto.slice(0, 13) : texto.slice(11, 16);
+                var chave = chaveBucketGrafico(texto, granularidade.minutos);
                 if (!pontos[chave]) {
                     pontos[chave] = {
-                        label: agruparPorHora ? texto.slice(5, 13) : chave,
+                        label: rotuloBucketGrafico(chave, granularidade.minutos),
                         somas: {},
                         contagens: {}
                     };
@@ -809,7 +836,11 @@
                 });
             });
 
-            return { labels: chaves.map(function (chave) { return pontos[chave].label; }), series: series };
+            return {
+                labels: chaves.map(function (chave) { return pontos[chave].label; }),
+                series: series,
+                granularidade: granularidade
+            };
         }
 
         async function buscarCapturas(idServidor, inicio, fim) {
@@ -1026,6 +1057,7 @@
                     </div>
                     <div class="card-uso-recursos cards">
                         <div class="titulo-card">Uso de recursos</div>
+                        <div class="subtitulo-ocorrencias" id="granularidade_grafico">${granularidadeGrafico(linhas.length).titulo}</div>
                         <div class="box-grafico-uso-recurso">
                             <canvas id="grafico_uso_recurso"></canvas>
                         </div>
@@ -1073,6 +1105,9 @@
             if (!canvas) return;
 
             var serie = serieParaGrafico(capturas || []);
+            var legendaGranularidade = document.getElementById('granularidade_grafico');
+            if (legendaGranularidade) legendaGranularidade.textContent = serie.granularidade.titulo;
+
             var filtro = filtroComponentes.value;
             var selecionados = filtro === 'Todos'
                 ? COMPONENTES
@@ -1148,7 +1183,11 @@
                     },
                     scales: {
                         x: {
-                            ticks: { color: '#9aa4bf' },
+                            ticks: {
+                                color: '#9aa4bf',
+                                autoSkip: true,
+                                maxTicksLimit: 12
+                            },
                             grid: { color: '#232B40' }
                         },
                         y: {
