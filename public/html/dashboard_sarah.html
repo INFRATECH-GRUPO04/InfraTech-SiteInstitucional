@@ -219,39 +219,39 @@
                                     <tr>
                                         <th>Hora</th>
                                         <th>Recurso</th>
-                                        <th>Evento</th>
-                                        <th>Faixa</th>
                                         <th>Valor</th>
+                                        <th>Faixa</th>
+                                        <th>Evento</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tabela_logs">
                                     <tr>
                                         <td>14:32</td>
                                         <td>CPU</td>
-                                        <td>Chamado IFT-1042 (aberto)</td>
-                                        <td><span class="badge critico">Crítico</span></td>
                                         <td class="valor-log">92%</td>
+                                        <td><span class="badge critico">Crítico</span></td>
+                                        <td>Chamado IFT-1042 (aberto)</td>
                                     </tr>
                                     <tr>
                                         <td>13:58</td>
                                         <td>RAM</td>
-                                        <td>Chamado IFT-1041 (resolvido)</td>
-                                        <td><span class="badge atencao">Atenção</span></td>
                                         <td class="valor-log">78%</td>
+                                        <td><span class="badge atencao">Atenção</span></td>
+                                        <td>Chamado IFT-1041 (resolvido)</td>
                                     </tr>
                                     <tr>
                                         <td>11:20</td>
                                         <td>Disco</td>
-                                        <td>Chamado IFT-1039 (aberto)</td>
-                                        <td><span class="badge atencao">Atenção</span></td>
                                         <td class="valor-log">81%</td>
+                                        <td><span class="badge atencao">Atenção</span></td>
+                                        <td>Chamado IFT-1039 (aberto)</td>
                                     </tr>
                                     <tr>
                                         <td>09:07</td>
                                         <td>Rede</td>
-                                        <td>Chamado IFT-1038 (resolvido)</td>
-                                        <td><span class="badge normal">Normal</span></td>
                                         <td class="valor-log">64%</td>
+                                        <td><span class="badge normal">Normal</span></td>
+                                        <td>Chamado IFT-1038 (resolvido)</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -361,9 +361,9 @@
                             <tr>
                                 <th>Hora</th>
                                 <th>Recurso</th>
-                                <th>Evento</th>
-                                <th>Faixa</th>
                                 <th>Valor</th>
+                                <th>Faixa</th>
+                                <th>Evento</th>
                             </tr>
                         </thead>
                         <tbody>${htmlExemploLinhasJira}</tbody>
@@ -580,9 +580,9 @@
                         <tr>
                             <td>${escapeHtml(horaAlertaJira(item, mostrarData))}</td>
                             <td>${escapeHtml(recurso)}</td>
-                            <td>${escapeHtml(chamado)}</td>
-                            <td><span class="badge ${nivel}">${rotuloPrioridadeJira(nivel)}</span></td>
                             <td class="valor-log">${formatarValor(item && item.valor)}</td>
+                            <td><span class="badge ${nivel}">${rotuloPrioridadeJira(nivel)}</span></td>
+                            <td>${escapeHtml(chamado)}</td>
                         </tr>`;
             }).join('');
         }
@@ -1045,9 +1045,9 @@
                                     <tr>
                                         <th>Hora</th>
                                         <th>Recurso</th>
-                                        <th>Evento</th>
-                                        <th>Faixa</th>
                                         <th>Valor</th>
+                                        <th>Faixa</th>
+                                        <th>Evento</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tabela_logs">${linhasLogs}</tbody>
