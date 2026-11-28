@@ -211,7 +211,7 @@
                                 <!-- <div class="subtitulo-ocorrencias">Leituras registradas no mesmo período e nas séries do
                                 gráfico.</div> -->
                             </div>
-                            <div class="contador-logs" id="contador_logs">4</div>
+                            <div class="contador-logs" id="contador_logs">0</div>
                         </div>
 
                         <div class="tabela-wrapper tabela-logs-wrapper">
@@ -225,36 +225,7 @@
                                         <th>Evento</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tabela_logs">
-                                    <tr>
-                                        <td>14:32</td>
-                                        <td>CPU</td>
-                                        <td class="valor-log">92%</td>
-                                        <td><span class="badge critico">Crítico</span></td>
-                                        <td>Chamado IFT-1042 (aberto)</td>
-                                    </tr>
-                                    <tr>
-                                        <td>13:58</td>
-                                        <td>RAM</td>
-                                        <td class="valor-log">78%</td>
-                                        <td><span class="badge atencao">Atenção</span></td>
-                                        <td>Chamado IFT-1041 (resolvido)</td>
-                                    </tr>
-                                    <tr>
-                                        <td>11:20</td>
-                                        <td>Disco</td>
-                                        <td class="valor-log">81%</td>
-                                        <td><span class="badge atencao">Atenção</span></td>
-                                        <td>Chamado IFT-1039 (aberto)</td>
-                                    </tr>
-                                    <tr>
-                                        <td>09:07</td>
-                                        <td>Rede</td>
-                                        <td class="valor-log">64%</td>
-                                        <td><span class="badge normal">Normal</span></td>
-                                        <td>Chamado IFT-1038 (resolvido)</td>
-                                    </tr>
-                                </tbody>
+                                <tbody id="tabela_logs"></tbody>
                             </table>
                         </div>
                     </div>
@@ -341,38 +312,9 @@
         var filtroDataInicio = document.getElementById('filtro_data_inicio');
         var filtroDataFinal = document.getElementById('filtro_data_final');
 
-        var htmlExemploLinhasJira = document.getElementById('tabela_logs').innerHTML;
         var historicoJira = { carregado: false, erro: false, itens: [] };
 
-        function htmlPreviewTabelaJira() {
-            return `
-            <div class="card-logs cards" style="margin:1vw;">
-                <div class="cabecalho-logs">
-                    <div>
-                        <div class="titulo-card">Alertas registrados</div>
-                        <div class="subtitulo-ocorrencias">Prévia com dados de exemplo.</div>
-                    </div>
-                    <div class="contador-logs" id="contador_logs">${totalAlertasJira()}</div>
-                </div>
-                <div class="tabela-wrapper tabela-logs-wrapper">
-                    <table class="tabela-ocorrencias tabela-logs">
-                        <thead>
-                            <tr>
-                                <th>Hora</th>
-                                <th>Recurso</th>
-                                <th>Valor</th>
-                                <th>Faixa</th>
-                                <th>Evento</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabela_logs">${exemploLinhasJiraFiltradas()}</tbody>
-                    </table>
-                </div>
-            </div>`;
-        }
-
         mostrarPedidoDatas('Selecione o servidor e o período para carregar os dados');
-        dashboard_main.insertAdjacentHTML('beforeend', htmlPreviewTabelaJira());
         carregarHistoricoJira();
 
         fetch(`/dashboardSarah/buscarServidoresPorEmpresa/${idEmpresa}/${idUsuario}`, { cache: 'no-store' })
@@ -541,38 +483,6 @@
             return nomes.some(function (nome) { return normalizarRecursoJira(nome) === atual; });
         }
 
-        function tabelaExemploJira(markup) {
-            var tabela = document.createElement('table');
-            tabela.innerHTML = '<tbody>' + markup + '</tbody>';
-            return tabela;
-        }
-
-        function exemploLinhasJiraFiltradas() {
-            var tabela = tabelaExemploJira(htmlExemploLinhasJira);
-            var chave = filtroComponentes.value;
-            if (chave && chave !== 'Todos') {
-                Array.prototype.forEach.call(tabela.querySelectorAll('tr'), function (linha) {
-                    var celulas = linha.querySelectorAll('td');
-                    var recurso = celulas.length > 1 ? celulas[1].textContent : '';
-                    if (!recursoCombinaJira(recurso, chave) && linha.parentNode) {
-                        linha.parentNode.removeChild(linha);
-                    }
-                });
-            }
-            return Array.prototype.map.call(tabela.querySelectorAll('tr'), function (linha) {
-                return linha.outerHTML;
-            }).join('');
-        }
-
-        function contarExemplosJira() {
-            var tabela = tabelaExemploJira(exemploLinhasJiraFiltradas());
-            return {
-                total: tabela.querySelectorAll('tr').length,
-                atencao: tabela.querySelectorAll('.badge.atencao').length,
-                critico: tabela.querySelectorAll('.badge.critico').length
-            };
-        }
-
         function alertasFiltradosJira() {
             if (!historicoJira.carregado) return [];
             var nomeServidor = servidorSelecionado();
@@ -604,7 +514,7 @@
         }
 
         function totalAlertasJira() {
-            return historicoDisponivel() ? alertasFiltradosJira().length : contarExemplosJira().total;
+            return historicoDisponivel() ? alertasFiltradosJira().length : 0;
         }
 
         function mensagemVaziaJira() {
@@ -617,8 +527,7 @@
         }
 
         function htmlLinhasAlertasJira(alertas, mostrarData) {
-            if (!historicoDisponivel()) return exemploLinhasJiraFiltradas();
-            if (!alertas.length) {
+            if (!alertas.length || !historicoDisponivel()) {
                 return `<tr><td colspan="5">${mensagemVaziaJira()}</td></tr>`;
             }
             return alertas.slice(0, 20).map(function (item) {
@@ -637,19 +546,6 @@
         }
 
         function htmlKpiAlertasJira() {
-            if (!historicoDisponivel()) {
-                var contagemExemplo = contarExemplosJira();
-                return `
-                <div class="kpi cards" id="kpi_alertas_jira">
-                    <div class="titulo-conteudo">Alertas registrados</div>
-                    <div class="conteudo">${contagemExemplo.total}</div>
-                    <div class="especificacao">
-                        <div class="alerta" style="color: #fbbf24;">${contagemExemplo.atencao} Atenção</div>
-                        <div class="alerta" style="color: #f04a55;">${contagemExemplo.critico} Crítico</div>
-                    </div>
-                </div>`;
-            }
-
             var alertas = alertasFiltradosJira();
             var atencao = alertas.filter(function (item) { return prioridadeJira(item) === 'atencao'; }).length;
             var critico = alertas.filter(function (item) { return prioridadeJira(item) === 'critico'; }).length;
