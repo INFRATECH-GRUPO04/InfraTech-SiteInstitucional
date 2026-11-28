@@ -341,9 +341,7 @@
         var filtroDataInicio = document.getElementById('filtro_data_inicio');
         var filtroDataFinal = document.getElementById('filtro_data_final');
 
-        var htmlExemploKpiJira = document.getElementById('kpi_alertas_jira').outerHTML;
         var htmlExemploLinhasJira = document.getElementById('tabela_logs').innerHTML;
-        var textoExemploContadorJira = document.getElementById('contador_logs').textContent;
         var historicoJira = { carregado: false, erro: false, itens: [] };
 
         function htmlPreviewTabelaJira() {
@@ -354,7 +352,7 @@
                         <div class="titulo-card">Alertas registrados</div>
                         <div class="subtitulo-ocorrencias">Prévia com dados de exemplo.</div>
                     </div>
-                    <div class="contador-logs">${textoExemploContadorJira}</div>
+                    <div class="contador-logs" id="contador_logs">${totalAlertasJira()}</div>
                 </div>
                 <div class="tabela-wrapper tabela-logs-wrapper">
                     <table class="tabela-ocorrencias tabela-logs">
@@ -367,7 +365,7 @@
                                 <th>Evento</th>
                             </tr>
                         </thead>
-                        <tbody>${htmlExemploLinhasJira}</tbody>
+                        <tbody id="tabela_logs">${exemploLinhasJiraFiltradas()}</tbody>
                     </table>
                 </div>
             </div>`;
@@ -527,6 +525,47 @@
                 : 'aberto';
         }
 
+        function normalizarRecursoJira(texto) {
+            return String(texto == null ? '' : texto)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim()
+                .toLowerCase();
+        }
+
+        function recursoCombinaJira(recurso, chave) {
+            if (!chave || chave === 'Todos') return true;
+            var componente = COMPONENTES.find(function (item) { return item.chave === chave; });
+            var nomes = componente ? [componente.chave, componente.nome] : [chave];
+            var atual = normalizarRecursoJira(recurso);
+            return nomes.some(function (nome) { return normalizarRecursoJira(nome) === atual; });
+        }
+
+        function exemploLinhasJiraFiltradas() {
+            var chave = filtroComponentes.value;
+            if (!chave || chave === 'Todos') return htmlExemploLinhasJira;
+            var temporario = document.createElement('div');
+            temporario.innerHTML = htmlExemploLinhasJira;
+            Array.prototype.forEach.call(temporario.querySelectorAll('tr'), function (linha) {
+                var celulas = linha.querySelectorAll('td');
+                var recurso = celulas.length > 1 ? celulas[1].textContent : '';
+                if (!recursoCombinaJira(recurso, chave) && linha.parentNode) {
+                    linha.parentNode.removeChild(linha);
+                }
+            });
+            return temporario.innerHTML;
+        }
+
+        function contarExemplosJira() {
+            var temporario = document.createElement('div');
+            temporario.innerHTML = exemploLinhasJiraFiltradas();
+            return {
+                total: temporario.querySelectorAll('tr').length,
+                atencao: temporario.querySelectorAll('.badge.atencao').length,
+                critico: temporario.querySelectorAll('.badge.critico').length
+            };
+        }
+
         function alertasFiltradosJira() {
             if (!historicoJira.carregado) return [];
             var nomeServidor = servidorSelecionado();
@@ -537,6 +576,8 @@
             return historicoJira.itens.filter(function (item) {
                 var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
                 if (servidor !== nomeServidor) return false;
+                var recurso = String((item && (item.recurso || item.componente)) || '').trim();
+                if (!recursoCombinaJira(recurso, filtroComponentes.value)) return false;
                 var criada = dataCriacaoJira(item);
                 if (!criada) return false;
                 var dia = diaLocal(criada);
@@ -556,7 +597,7 @@
         }
 
         function totalAlertasJira() {
-            return historicoDisponivel() ? alertasFiltradosJira().length : textoExemploContadorJira;
+            return historicoDisponivel() ? alertasFiltradosJira().length : contarExemplosJira().total;
         }
 
         function mensagemVaziaJira() {
@@ -569,7 +610,7 @@
         }
 
         function htmlLinhasAlertasJira(alertas, mostrarData) {
-            if (!historicoDisponivel()) return htmlExemploLinhasJira;
+            if (!historicoDisponivel()) return exemploLinhasJiraFiltradas();
             if (!alertas.length) {
                 return `<tr><td colspan="5">${mensagemVaziaJira()}</td></tr>`;
             }
@@ -589,7 +630,18 @@
         }
 
         function htmlKpiAlertasJira() {
-            if (!historicoDisponivel()) return htmlExemploKpiJira;
+            if (!historicoDisponivel()) {
+                var contagemExemplo = contarExemplosJira();
+                return `
+                <div class="kpi cards" id="kpi_alertas_jira">
+                    <div class="titulo-conteudo">Alertas registrados</div>
+                    <div class="conteudo">${contagemExemplo.total}</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">${contagemExemplo.atencao} Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">${contagemExemplo.critico} Crítico</div>
+                    </div>
+                </div>`;
+            }
 
             var alertas = alertasFiltradosJira();
             var atencao = alertas.filter(function (item) { return prioridadeJira(item) === 'atencao'; }).length;
@@ -1007,6 +1059,7 @@
                 plotarGraficoUsoRecursos(ultimosDados.capturas);
                 atualizarRankingVariacoes();
             }
+            atualizarBlocoAlertasJira();
         });
 
         function plotarDashboardEspecifica(capturas, dados) {
