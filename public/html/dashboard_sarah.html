@@ -260,7 +260,7 @@
                     </div>
                     <div class="card-demanda-mapa-calor cards">
                         <div class="titulo-card">Saúde por Período</div>
-                        <div class="mapa-calor">
+                        <div class="mapa-calor" id="mapa_calor">
                             <!-- cabeçalho -->
                             <div class="linha-calor linha-calor-topo">
                                 <div class="legenda-calor">DIA / SAÚDE (%)</div>
@@ -541,28 +541,35 @@
             return nomes.some(function (nome) { return normalizarRecursoJira(nome) === atual; });
         }
 
+        function tabelaExemploJira(markup) {
+            var tabela = document.createElement('table');
+            tabela.innerHTML = '<tbody>' + markup + '</tbody>';
+            return tabela;
+        }
+
         function exemploLinhasJiraFiltradas() {
+            var tabela = tabelaExemploJira(htmlExemploLinhasJira);
             var chave = filtroComponentes.value;
-            if (!chave || chave === 'Todos') return htmlExemploLinhasJira;
-            var temporario = document.createElement('div');
-            temporario.innerHTML = htmlExemploLinhasJira;
-            Array.prototype.forEach.call(temporario.querySelectorAll('tr'), function (linha) {
-                var celulas = linha.querySelectorAll('td');
-                var recurso = celulas.length > 1 ? celulas[1].textContent : '';
-                if (!recursoCombinaJira(recurso, chave) && linha.parentNode) {
-                    linha.parentNode.removeChild(linha);
-                }
-            });
-            return temporario.innerHTML;
+            if (chave && chave !== 'Todos') {
+                Array.prototype.forEach.call(tabela.querySelectorAll('tr'), function (linha) {
+                    var celulas = linha.querySelectorAll('td');
+                    var recurso = celulas.length > 1 ? celulas[1].textContent : '';
+                    if (!recursoCombinaJira(recurso, chave) && linha.parentNode) {
+                        linha.parentNode.removeChild(linha);
+                    }
+                });
+            }
+            return Array.prototype.map.call(tabela.querySelectorAll('tr'), function (linha) {
+                return linha.outerHTML;
+            }).join('');
         }
 
         function contarExemplosJira() {
-            var temporario = document.createElement('div');
-            temporario.innerHTML = exemploLinhasJiraFiltradas();
+            var tabela = tabelaExemploJira(exemploLinhasJiraFiltradas());
             return {
-                total: temporario.querySelectorAll('tr').length,
-                atencao: temporario.querySelectorAll('.badge.atencao').length,
-                critico: temporario.querySelectorAll('.badge.critico').length
+                total: tabela.querySelectorAll('tr').length,
+                atencao: tabela.querySelectorAll('.badge.atencao').length,
+                critico: tabela.querySelectorAll('.badge.critico').length
             };
         }
 
@@ -811,16 +818,17 @@
             }
         }
 
-        function avaliarLeituras(capturas) {
+        function avaliarLeituras(capturas, componentes) {
+            var selecionados = componentes || COMPONENTES;
             var contagem = {};
             var alertas = [];
             var leituras = 0;
             var normais = 0;
 
-            COMPONENTES.forEach(function (comp) { contagem[comp.chave] = { atencao: 0, critico: 0 }; });
+            selecionados.forEach(function (comp) { contagem[comp.chave] = { atencao: 0, critico: 0 }; });
 
             capturas.forEach(function (captura) {
-                COMPONENTES.forEach(function (comp) {
+                selecionados.forEach(function (comp) {
                     var valor = numero(captura[comp.chave]);
                     if (valor === null) return;
                     leituras++;
@@ -864,6 +872,7 @@
 
         function calcularMapaCalor(capturas) {
             var dias = {};
+            var componentes = componentesFiltrados();
             capturas.forEach(function (captura) {
                 var texto = String(captura.dataHora || '');
                 if (texto.length < 13) return;
@@ -880,7 +889,7 @@
                 return {
                     data: data,
                     periodos: PERIODOS.map(function (periodo) {
-                        var saude = avaliarLeituras(dias[data][periodo.nome] || []).saude;
+                        var saude = avaliarLeituras(dias[data][periodo.nome] || [], componentes).saude;
                         return {
                             valor: saude,
                             nivel: faixaSaude(saude)
@@ -888,6 +897,36 @@
                     })
                 };
             });
+        }
+
+        function htmlMapaCalor(capturas) {
+            var mapaCalor = calcularMapaCalor(capturas);
+            var cabecalhoCalor = `
+                <div class="linha-calor linha-calor-topo">
+                    <div class="legenda-calor">DIA / SAÚDE (%)</div>
+                    ${PERIODOS.map(function (periodo) {
+                        return `<div class="coluna-periodo">${periodo.nome}<span>${periodo.faixa}</span></div>`;
+                    }).join('')}
+                </div>`;
+            var corpoCalor = mapaCalor.length
+                ? mapaCalor.map(function (dia) {
+                    return `
+                        <div class="linha-calor">
+                            <div class="dia-calor">${escapeHtml(dia.data)}</div>
+                            ${dia.periodos.map(function (periodo) {
+                                return `<div class="celula-calor ${periodo.nivel}">${formatarValor(periodo.valor)}</div>`;
+                            }).join('')}
+                        </div>`;
+                }).join('')
+                : `<div class="linha-calor"><div class="dia-calor">Sem dados</div><div class="celula-calor" colspan="4">—</div></div>`;
+
+            return `${cabecalhoCalor}${corpoCalor}`;
+        }
+
+        function atualizarMapaCalor() {
+            var mapa = document.getElementById('mapa_calor');
+            if (!mapa || !ultimosDados) return;
+            mapa.innerHTML = htmlMapaCalor(ultimosDados.capturas);
         }
 
         function granularidadeGrafico(quantidade) {
@@ -1058,6 +1097,7 @@
             if (ultimosDados) {
                 plotarGraficoUsoRecursos(ultimosDados.capturas);
                 atualizarRankingVariacoes();
+                atualizarMapaCalor();
             }
             atualizarBlocoAlertasJira();
         });
@@ -1111,25 +1151,7 @@
 
             var linhasLogs = htmlLinhasAlertasJira(alertasFiltradosJira(), periodoComVariosDias());
 
-            var mapaCalor = calcularMapaCalor(linhas);
-            var cabecalhoCalor = `
-                <div class="linha-calor linha-calor-topo">
-                    <div class="legenda-calor">DIA / SAÚDE (%)</div>
-                    ${PERIODOS.map(function (periodo) {
-                        return `<div class="coluna-periodo">${periodo.nome}<span>${periodo.faixa}</span></div>`;
-                    }).join('')}
-                </div>`;
-            var corpoCalor = mapaCalor.length
-                ? mapaCalor.map(function (dia) {
-                    return `
-                        <div class="linha-calor">
-                            <div class="dia-calor">${escapeHtml(dia.data)}</div>
-                            ${dia.periodos.map(function (periodo) {
-                                return `<div class="celula-calor ${periodo.nivel}">${formatarValor(periodo.valor)}</div>`;
-                            }).join('')}
-                        </div>`;
-                }).join('')
-                : `<div class="linha-calor"><div class="dia-calor">Sem dados</div><div class="celula-calor" colspan="4">—</div></div>`;
+            var htmlCalor = htmlMapaCalor(linhas);
 
             dashboard_main.innerHTML = `
                 <div class="dash-parte1">
@@ -1171,9 +1193,8 @@
                     </div>
                     <div class="card-demanda-mapa-calor cards">
                         <div class="titulo-card">Saúde por Período</div>
-                        <div class="mapa-calor">
-                            ${cabecalhoCalor}
-                            ${corpoCalor}
+                        <div class="mapa-calor" id="mapa_calor">
+                            ${htmlCalor}
                         </div>
                     </div>
                 </div>
