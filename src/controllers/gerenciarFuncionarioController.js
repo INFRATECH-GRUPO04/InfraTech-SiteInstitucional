@@ -78,10 +78,10 @@ function ativarUsuario(req, res) {
 }
 
 /* Valida a autorização solicitada e grava ou revoga a permissão individual para
- * o analista de dados poder editar limites na Dashboard Específica.
+ * o analista de dados poder editar limites na Investigação e Diagnóstico.
  */
 function alterarPermissaoAlertas(req, res) {
-  if (!['GESTOR', 'ADMIN', 'INFRATECH'].includes(req.usuario.cargo)) {
+  if (!['GESTOR', 'INFRATECH'].includes(req.usuario.cargo)) {
     return res.status(403).json({ erro: 'Somente gestão pode alterar esta permissão.' });
   }
   if (typeof req.body.podeEditarAlertas !== 'boolean') {
@@ -90,45 +90,13 @@ function alterarPermissaoAlertas(req, res) {
   gerenciarFuncionarioModel.alterarPermissaoAlertas(
     Number(req.params.id), req.usuario.empresa, req.body.podeEditarAlertas
   ).then((resultado) => {
-    if (!resultado) return res.status(404).json({ erro: 'Analista de telemetria ativo não encontrado nesta empresa.' });
+    if (!resultado) return res.status(404).json({ erro: 'Analista de dados ativo não encontrado nesta empresa.' });
     res.status(200).json({ podeEditarAlertas: req.body.podeEditarAlertas });
   }).catch((erro) => {
     console.log(erro);
     res.status(500).json({ erro: 'Não foi possível salvar a permissão de edição.' });
   });
 }
-
-/* Encaminha a consulta dos vínculos entre funcionário e servidores da empresa. */
-function buscarServidoresPorEmpresa(req, res) {
-  var idEmpresa = req.usuario ? req.usuario.empresa : Number(req.params.idEmpresa);
-  var idFuncionario = Number(req.params.id || req.params.idFuncionario);
-
-  gerenciarFuncionarioModel.buscarServidoresPorEmpresa(idEmpresa, idFuncionario)
-    .then((resultado) => res.status(200).json(resultado))
-    .catch((erro) => {
-      console.log(erro);
-      res.status(500).json(erro.sqlMessage || erro.message);
-    });
-}
-
-/* Valida a lista de servidores enviada e atualiza os vínculos permitidos do funcionário. */
-function alterarServidores(req, res) {
-  var idFuncionario = Number(req.params.id);
-  var idEmpresa = req.usuario.empresa;
-  var entrada = req.body.servidores;
-  if (!Array.isArray(entrada) || entrada.some(id => !Number.isInteger(Number(id)) || Number(id) <= 0)) {
-    return res.status(400).json({ erro: 'Selecione uma lista válida de servidores.' });
-  }
-  var servidores = [...new Set(entrada.map(Number))];
-
-  gerenciarFuncionarioModel.alterarServidores(idEmpresa, idFuncionario, servidores)
-    .then(() => res.status(200).json({ mensagem: 'Acessos atualizados com sucesso.', quantidade: servidores.length }))
-    .catch((erro) => {
-      console.log(erro);
-      res.status(erro.message && erro.message.includes('não pertencem') ? 400 : 500).json({ erro: erro.message || 'Não foi possível salvar os acessos.' });
-    });
-}
-
 
 module.exports = {
   buscarNomeEmpresa,
@@ -137,7 +105,5 @@ module.exports = {
     deletarUsuario,
     desativarUsuario,
     ativarUsuario,
-    alterarPermissaoAlertas,
-    buscarServidoresPorEmpresa,
-    alterarServidores
+    alterarPermissaoAlertas
 };

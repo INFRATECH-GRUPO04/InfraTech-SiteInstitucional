@@ -2,12 +2,10 @@
  * Este arquivo inicia o backend: carrega as configurações, prepara o Express,
  * instala proteções comuns e conecta cada endereço da API ao módulo responsável.
  */
-// var ambiente_processo = 'producao';
-var ambiente_processo = 'desenvolvimento';
-
+/* Por padrão, desenvolvimento carrega .env.dev. Em Docker, o compose define
+ * AMBIENTE_PROCESSO=producao e as variáveis vêm do infratech.env da raiz. */
+var ambiente_processo = String(process.env.AMBIENTE_PROCESSO || 'desenvolvimento').toLowerCase();
 var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
-// Acima, temos o uso do operador ternário para definir o caminho do arquivo .env
-// A sintaxe do operador ternário é: condição ? valor_se_verdadeiro : valor_se_falso
 
 require("dotenv").config({ path: caminho_env });
 
@@ -86,16 +84,16 @@ app.use("/", indexRouter);
 app.use("/login_cadastro", loginCadastroRouter);
 app.use("/crypto", autorizacao.autenticar, autorizacao.exigirPermissao('administrar'), cryptoRouter);
 app.use("/servidor", autorizacao.autenticar, servidorRouter);
-app.use("/dash-geral", autorizacao.autenticar, dashGeralRouter);
-app.use("/investigacao", autorizacao.autenticar, investigacaoRouter);
+app.use("/dash-geral", autorizacao.autenticar, autorizacao.exigirPermissao('geral'), dashGeralRouter);
+app.use("/investigacao", autorizacao.autenticar, autorizacao.exigirPermissao('investigacao'), investigacaoRouter);
 app.use("/cadastro_empresa", autorizacao.autenticar, autorizacao.exigirPermissao('gerenciarEmpresas'), cadastroEmpresaRouter);
 app.use("/gerenciar_empresa", autorizacao.autenticar, autorizacao.exigirPermissao('gerenciarEmpresas'), gerenciarEmpresaRouter);
 app.use("/gerenciar-empresa", autorizacao.autenticar, autorizacao.exigirPermissao('gerenciarEmpresas'), gerenciarEmpresaRouter);
 app.use("/gerenciar_funcionario", autorizacao.autenticar, autorizacao.exigirPermissao('administrar'), gerenciarFuncionarioRouter);
 app.use("/agente", agenteRouter);
-app.use("/planejamento", autorizacao.autenticar, planejamentoRouter);
-app.use("/servidorTeste", autorizacao.autenticar, autorizacao.exigirPermissao('administrar'), servidoresTesteRouter);
-app.use("/dashboardSarah", autorizacao.autenticar, dashboardSarahRouter);
+app.use("/planejamento", autorizacao.autenticar, autorizacao.exigirPermissao('planejamento'), planejamentoRouter);
+app.use("/servidorTeste", autorizacao.autenticar, servidoresTesteRouter);
+app.use("/dashboardSarah", autorizacao.autenticar, autorizacao.exigirPermissao('sarah'), dashboardSarahRouter);
 
 module.exports = app;
 
@@ -113,5 +111,5 @@ if (require.main === module) app.listen(PORTA_APP, function () {
     Você está rodando sua aplicação em ambiente de .:${process.env.AMBIENTE_PROCESSO}:. \n\n
     \tSe .:desenvolvimento:. você está se conectando ao banco local. \n
     \tSe .:producao:. você está se conectando ao banco remoto. \n\n
-    \t\tPara alterar o ambiente, comente ou descomente as linhas 1 ou 2 no arquivo 'app.js'\n\n`);
+    \t\tPara alterar o ambiente, defina AMBIENTE_PROCESSO no .env / infratech.env\n\n`);
 });

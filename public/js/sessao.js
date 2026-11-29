@@ -25,7 +25,14 @@ function validarSessao() {
 }
 
 function rotuloCargo(cargo) {
-    return ({ ANALISTA_DADOS: "ENGENHEIRO DE TELEMETRIA", ANALISTA_NOC: "ANALISTA DE NOC", GERENTE_FINANCEIRO: "GERENTE ADMINISTRATIVO-FINANCEIRO", GESTOR: "GESTOR", FUNCIONARIO: "FUNCIONÁRIO", ADMIN: "ADMINISTRADOR", INFRATECH: "ADMINISTRADOR INFRATECH" })[String(cargo || "").toUpperCase()] || "";
+    return ({
+        INFRATECH: "ADMINISTRADOR INFRATECH",
+        GESTOR: "GESTOR",
+        ANALISTA_DADOS: "ANALISTA DE DADOS",
+        ANALISTA_NOC: "ANALISTA NOC",
+        ENGENHEIRO_QA: "ENGENHEIRO DE QA",
+        GERENTE_FINANCEIRO: "GERENTE FINANCEIRO"
+    })[String(cargo || "").toUpperCase()] || "";
 }
 
 /* Consulta o backend, que valida o cookie e devolve os dados atuais do usuário.
@@ -65,8 +72,7 @@ function padronizarCabecalhoPosLogin(usuario) {
         '/paginas/pos-login/servidores/modificar_servidor.html': 'Modificar servidor',
         '/paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html': 'Gerar token',
         '/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html': 'Gerenciar funcionários',
-        '/paginas/pos-login/dashboards/dashboard_dados.html': 'Dashboard de Dados',
-        '/paginas/pos-login/dashboards/dashboard_noc.html': 'Dashboard NOC'
+        '/paginas/pos-login/dashboards/dashboard_noc.html': 'Central NOC'
     };
     var titulo = rotulos[window.location.pathname] || document.body.dataset.funcionalidade || document.title.split('|')[0].trim();
     var empresa = usuario.nomeEmpresa || sessionStorage.NOME_EMPRESA || 'Empresa';
@@ -232,26 +238,17 @@ function adicionarMenuGerenciarAcesso(sidebar) {
     categoria.after(link);
 }
 
-/* Recoloca a entrada de manutenção de servidores na sidebar compartilhada.
- * Como a função roda nas páginas pós-login, o link também aparece nas dashboards;
- * a regra de cargo o mantém visível somente para contas autorizadas.
+/* Recoloca as entradas de servidores na sidebar compartilhada. A regra de
+ * cargo esconde o que não é permitido; a API continua protegendo as operações.
  */
 function adicionarMenuModificarServidor(sidebar) {
-    var caminho = "/paginas/pos-login/servidores/modificar_servidor.html";
-    var link = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-        return new URL(item.getAttribute("href"), window.location.href).pathname === caminho;
-    });
-    var cadastro = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-        return new URL(item.getAttribute("href"), window.location.href).pathname === "/paginas/pos-login/servidores/cadastro_servidor.html";
-    });
-    var categoria = sidebar.querySelector(".secao-servidores");
+    var itens = [
+        { href: '/paginas/pos-login/servidores/cadastro_servidor.html', label: 'Cadastrar servidor', icone: '/assets/imgs/modificar.png' },
+        { href: '/paginas/pos-login/servidores/modificar_servidor.html', label: 'Modificar servidor', icone: '/assets/imgs/modificar.png' },
+        { href: '/paginas/pos-login/dashboards/servidores-de-teste.html', label: 'Servidores de teste', icone: '/assets/imgs/servidores.png' }
+    ];
 
-    if (!categoria && cadastro) {
-        var anterior = cadastro.previousElementSibling;
-        while (anterior && !anterior.matches("h3.nav-categoria")) anterior = anterior.previousElementSibling;
-        categoria = anterior;
-        if (categoria) categoria.classList.add("secao-servidores");
-    }
+    var categoria = sidebar.querySelector(".secao-servidores");
     if (!categoria) {
         categoria = document.createElement("h3");
         categoria.className = "nav-categoria secao-servidores";
@@ -259,18 +256,24 @@ function adicionarMenuModificarServidor(sidebar) {
         sidebar.insertBefore(categoria, sidebar.querySelector(".btn-logout"));
     }
 
-    if (!link) link = document.createElement("a");
-    link.href = caminho;
-    link.className = "nav-item";
-    link.innerHTML = '<img src="/assets/imgs/modificar.png" alt="" class="menu-icon">Modificar servidor';
-    if (window.location.pathname === caminho) {
-        link.classList.add("ativo");
-        link.setAttribute("aria-current", "page");
-    } else {
-        link.removeAttribute("aria-current");
-    }
-    if (cadastro) cadastro.after(link);
-    else categoria.after(link);
+    itens.forEach(function (item) {
+        var link = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (existente) {
+            return new URL(existente.getAttribute("href") || "#", window.location.href).pathname === item.href;
+        });
+        if (!link) {
+            link = document.createElement("a");
+            sidebar.insertBefore(link, sidebar.querySelector(".btn-logout"));
+        }
+        link.href = item.href;
+        link.className = "nav-item";
+        link.innerHTML = '<img src="' + item.icone + '" alt="" class="menu-icon">' + item.label;
+        if (window.location.pathname === item.href) {
+            link.classList.add("ativo");
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
 }
 
 /* Adiciona os controles necessários para abrir e fechar a sidebar em telas
@@ -349,9 +352,21 @@ function limparSessao() {
     });
 }
 
+// Atualiza o relógio das dashboards que exibem a hora da leitura.
+function atualizarRelogio() {
+    var relogio = document.getElementById("relogio");
+    if (!relogio) return;
+    relogio.textContent = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+    }).format(new Date());
+}
+
 // Algumas telas pós-login não chamam validarSessao() no body. Ainda assim,
 // quando já existe uma sessão, elas recebem a mesma navegação lateral.
 document.addEventListener("DOMContentLoaded", function () {
+    atualizarRelogio();
+    window.setInterval(atualizarRelogio, 60000);
     var sidebar = document.querySelector("aside.header-left");
     if (!sidebar) return;
     carregarSessaoConfiavel().then(function (usuario) {

@@ -21,56 +21,19 @@
 <body class="pagina-planejamento-financeiro dashboard-compartilhada">
 
   <!-- Barra lateral padrão (os menus são preenchidos pelo sessao.js) -->
-  <aside class="header-left" id="sidebar_dash">
-    <div class="logo">
+      <aside class="header-left" aria-label="Navegação principal">
+        <div class="logo">
+            <a href="/dashboard/dash-geral.html" title="InfraTech">
+                <img src="/assets/icon/logo.png" alt="InfraTech">
+            </a>
+        </div>
 
-      <a href="./dash-geral.html" title="InfraTech Painel">
-        <img src="../assets/icon/logo.png" alt="InfraTech">
-      </a>
+        <hr class="linha">
 
-    </div>
-
-    <hr class="linha">
-
-    <h3 class="nav-categoria">
-      <img src="../assets/imgs/servidores.png" alt="" class="menu-icon-title">
-      Servidores
-    </h3>
-
-    <a href="../paginas/pos-login/servidores/cadastro_servidor.html" class="nav-item">
-      <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
-      Cadastrar Host
-    </a>
-
-    <h3 class="nav-categoria secao-funcionarios">
-      <img src="../assets/imgs/funcionarios.png" alt="" class="menu-icon-title">
-      Funcionários
-    </h3>
-
-    <a href="../paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html" class="nav-item">
-      <img src="../assets/imgs/token.png" alt="" class="menu-icon">
-      Cadastrar Token
-    </a>
-
-    <h3 class="nav-categoria secao-empresas">
-      <img src="../assets/imgs/servidores.png" alt="" class="menu-icon-title">
-      Empresas
-    </h3>
-
-    <a href="../paginas/pos-login/empresas/gerenciar_empresa.html" class="nav-item">
-      <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
-      Gerenciar
-    </a>
-    <a href="../paginas/pos-login/empresas/cadastro_empresa.html" class="nav-item">
-      <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
-      Cadastrar Empresa
-    </a>
-
-    <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
-      <img src="../assets/imgs/logout.png" alt="Sair" class="logout-icon">
-    </div>
-
-  </aside>
+        <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
+        </div>
+    </aside>
 
   <!-- Conteúdo principal -->
   <main class="conteudo-principal">
@@ -202,10 +165,10 @@
           <div>
             <h3 class="plan-cartao__titulo">Custo × uso por servidor</h3>
             <p class="plan-cartao__subtitulo" id="subtitulo-servidores">Custo mensal (cadastro do gestor) · uso médio
-              simulado (30 dias) · ordenado por prioridade.</p>
+              indisponível sem telemetria Gold · ordenado por prioridade.</p>
           </div>
           <span class="plan-selo-simulado" id="selo-uso-servidores"
-            title="Métricas de uso e pico são simuladas até a integração com 03-gold">Uso simulado</span>
+            title="Sem publicação na camada Gold (03-gold/): uso e pico não estão disponíveis">Sem telemetria</span>
         </div>
 
         <div class="plan-barra-filtros">

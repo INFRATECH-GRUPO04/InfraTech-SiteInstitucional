@@ -1,5 +1,5 @@
 /*
- * Este arquivo: Conecta ao bucket S3 da AWS e recupera o arquivo dashboard.json
+ * Este arquivo: Conecta ao bucket S3 da AWS e recupera o arquivo dash-qa.json
  * gerado pela ETL na camada Gold para a empresa autenticada.
  */
 var { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
@@ -20,10 +20,10 @@ if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
 
 var s3Client = new S3Client(configS3);
 
-async function buscarDashboardGeral() {
+async function buscarDashboardGeral(idEmpresa) {
     var bucket = process.env.S3_BUCKET;
     var prefixoGold = (process.env.S3_GOLD_PREFIX || "03-gold/").replace(/\/+$/, "") + "/";
-    var chaveArquivo = `${prefixoGold}dashboard_qa.json`;
+    var chaveArquivo = `${prefixoGold}empresa-${Number(idEmpresa)}/dash-qa.json`;
 
     try {
         var comando = new GetObjectCommand({

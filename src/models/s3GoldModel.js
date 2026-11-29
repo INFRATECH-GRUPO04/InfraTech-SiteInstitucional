@@ -1,7 +1,8 @@
 var sdk = require("@aws-sdk/client-s3");
 var s3 = require("../database/s3Config");
-var RAIZ = "03-gold/metricas/";
-var ARQUIVO = "dashboard_sarah.json";
+var PREFIXO = (process.env.S3_GOLD_PREFIX || "03-gold/").replace(/\/+$/, "") + "/";
+var RAIZ = PREFIXO + "metricas/";
+var ARQUIVO = "dash-metricas.json";
 
 function prefixo(idEmpresa, idServidor, data) {
     return RAIZ + "empresa_id=" + idEmpresa + "/servidor_id=" + idServidor + "/data=" + data + "/";

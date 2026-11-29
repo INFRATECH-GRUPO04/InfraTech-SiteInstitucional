@@ -34,9 +34,9 @@ Reduzir o tempo para detectar e diagnosticar falhas, com dashboards por persona,
 
 ## 4. Funcionalidades
 
-- **Equipe interna (`ADMIN`):** cadastra e gerencia empresas clientes (edita, desativa, reativa). Não vê dashboards de clientes.
-- **Gestor:** vê dashboards e servidores da própria empresa, cadastra servidores, gera tokens, gerencia funcionários (dados, desativar, vínculo a servidores) e pode liberar a edição de limites para analistas de dados.
-- **Analistas e funcionários:** só visualizam dashboards da própria empresa, conforme o cargo (ver `public/js/permissoes.js`). Analista de dados só edita limites de alerta se o gestor liberar (`pode_editar_alertas`).
+- **Equipe interna (`INFRATECH`):** cadastra e gerencia empresas clientes (edita, desativa, reativa). Não vê dashboards de clientes; o destino após login é Gerenciar Empresas.
+- **Gestor:** vê os seis dashboards e os servidores da própria empresa, cadastra servidores, gera tokens, gerencia funcionários (dados, desativar) e pode liberar a edição de limites para analistas de dados.
+- **Analistas:** só visualizam dashboards da própria empresa, conforme o cargo (ver `public/js/permissoes.js`). Analista de dados só edita limites de alerta se o gestor liberar (`pode_editar_alertas`). Cada perfil tem no máximo uma dashboard inicial própria, exceto o gestor, que vê todas.
 - **Coleta:** o script local envia lotes de CSV; o ETL promove os dados de bronze para silver e gold.
 - **Alertas:** compara leituras com limites de atenção/crítico por componente e notifica.
 
@@ -47,11 +47,11 @@ Reduzir o tempo para detectar e diagnosticar falhas, com dashboards por persona,
 - A empresa interna (InfraTech, `id_empresa = 1`) fica oculta e protegida contra edição/desativação.
 - Cadastro de empresa: todos os campos obrigatórios, exceto complemento. Cria o login do gestor com e-mail e senha iniciais; nome, CPF e nascimento o gestor completa depois. Um gestor por empresa.
 - Cadastro de funcionário só por **token** gerado pelo gestor, controlado por `quantidade_uso`/`quantidade_usada`, sem validade por data.
-- Visibilidade de servidores: funcionário sem vínculo em `servidor_funcionario` vê todos da empresa; com vínculo, só os vinculados. Gestor sempre vê todos.
+- Visibilidade de servidores: todos os funcionários veem os servidores ativos da empresa da sessão. Não há mais vínculo por funcionário (`servidor_funcionario` foi removido).
 - Limites: cada componente tem limite de atenção e crítico (atenção < crítico, 0–100%). Existe padrão global por empresa e ajuste por servidor.
 - E-mail de login deve ser único; CNPJ de empresa também.
 - Toda ação de cadastrar, editar, desativar ou reativar pede confirmação antes de executar.
-- Cargos válidos: `INFRATECH`, `GESTOR`, `ANALISTA_DADOS`, `ANALISTA_NOC`, `ADMIN`, `FUNCIONARIO` (maiúsculo, sem acento). `ADMIN` e `INFRATECH` deveriam ser equivalentes; não mexer nisso.
+- Cargos válidos: `INFRATECH`, `GESTOR`, `ANALISTA_DADOS`, `ANALISTA_NOC`, `ENGENHEIRO_QA`, `GERENTE_FINANCEIRO` (maiúsculo, sem acento). `ADMIN` virou `INFRATECH` e `FUNCIONARIO` foi remapeado; não reintroduzir os antigos.
 - Ainda sem decisão (não implementar por conta própria): bloquear login de empresa desativada; aceitar ou não token de empresa desativada.
 
 ## 6. Interface
@@ -60,12 +60,13 @@ Reduzir o tempo para detectar e diagnosticar falhas, com dashboards por persona,
 - Cada tela tem CSS próprio; evite editar CSS compartilhado (`global.css`). Hoje não há variáveis CSS (hex direto). Isso será revisado depois: não refatore sem pedir.
 - Sidebar compartilhada, filtrada por cargo. Layout responsivo (gaveta no mobile).
 - Mensagens de erro/sucesso claras e confirmação em ações destrutivas.
-- Dashboards hoje usam dados **mock** (`public/js/dashboard-data.js`). Meta: o back-end expor rotas com dados da camada gold e o front montar os gráficos a partir delas.
+- Os seis dashboards sobreviventes são `dash-geral`, `planejamento_financeiro`, `dashboard_versoes`, `investigacao-servidor`, `dashboard_noc` e `dashboard_sarah`. Páginas/scripts legados (`dash-especifica`, `dashboardV2`, `dashboard_dados`, `dashboard.html`, `dashboard-data.js`) foram removidos.
+- Os gráficos são montados a partir das rotas do back-end com dados da camada Gold; quando não há publicação, a tela mostra “sem dados”, nunca zero falso.
 
 ## 7. Critérios de aceitação (por fluxo)
 
 - **Login:** credenciais válidas levam à página do cargo; inválidas mostram erro; sem sessão, páginas protegidas redirecionam ao login.
-- **Empresas:** só `ADMIN` acessa; cadastro exige campos obrigatórios; desativar não apaga dados; a empresa interna não aparece.
+- **Empresas:** só `INFRATECH` acessa; cadastro exige campos obrigatórios; desativar não apaga dados; a empresa interna não aparece.
 - **Funcionários:** token só vale enquanto houver usos; gestor só vê e altera funcionários da própria empresa.
 - **Servidores:** cadastro com componentes e limites válidos; chave do agente gerada sob demanda; usuário não acessa servidor de outra empresa.
 - **Coleta e ETL:** CSV com cabeçalho exato chega ao prefixo `01-bronze/`; Lambdas geram `02-silver/` e `03-gold/` sem perder linhas.
@@ -79,13 +80,14 @@ Reduzir o tempo para detectar e diagnosticar falhas, com dashboards por persona,
 **Captura:** acordo: coleta a cada 1 min; ao acumular 10 capturas (10 min) envia o lote. O código pode estar com outros valores (`5s`/`5` capturas) — confirme em `captura_servidor.py` antes de assumir. Autentica com `x-chave-servidor`. Cabeçalhos do CSV (`dados`, `processos`) são definidos em `CABECALHOS` no `agenteController.js` e devem ser idênticos nos dois lados; o Java também consome esse cabeçalho (3º consumidor).
 
 **Site:**
-- `app.js` fixa `ambiente_processo = 'desenvolvimento'` e carrega `.env.dev` (a partir de `.env.example`); sem isso a porta e o banco não carregam. `npm install`, `npm start` ou `npm run dev`. Não há testes/lint/CI: valide manualmente.
+- `app.js` usa `AMBIENTE_PROCESSO` quando definido; por padrão carrega `.env.dev` (a partir de `.env.example`). Em Docker, o `infratech.env` da raiz define `AMBIENTE_PROCESSO=producao`, porta e banco. `npm install`, `npm start` ou `npm run dev`. Não há testes/lint/CI: valide manualmente.
+- Compose único na raiz (`docker-compose.yml`) com `build: .` para o site; `infratech.env` fica fora do git. Em volume novo aplica `infratech-init.sql` e `migracao-dashboards.sql`; em volume existente, rode a migração uma vez.
 - Fluxo `routes → controllers → models → database/config.js`; sempre use consultas parametrizadas. SQL em `snake_case`, JS em `camelCase` via alias.
 - Front é plano (`public/html|css|js`) mas as URLs são aninhadas; o middleware de `app.js` resolve pelo nome do arquivo. Não mova nem duplique nomes.
 - `public/js/permissoes.js` é a única fonte das regras de acesso (usada também no back-end).
 - Sessão: cookie HMAC `infratech_session` (12 h). Sem `AUTH_TOKEN_SECRET`, restart desloga todos.
-- Schema: fonte da verdade é `src/database/infratech-init.sql`; não altere schema sem alinhar. Atenção: o código usa a tabela `limite_alerta_global`, que só existe em `SCRIPT-INFRATECH.sql`.
-- O back-end lê `03-gold/empresa-{id}/dash-geral.json`; a seção 9 descreve quem grava esse arquivo.
+- Schema: fonte da verdade é `src/database/infratech-init.sql`; não altere schema sem alinhar. Banco já existente deve receber `src/database/migracao-dashboards.sql` uma vez: remapeia cargos, remove `servidor_funcionario`/`limite_alerta_global`/`parametro_monitoramento` e ajusta defaults. Limites globais passam a derivar de `metrica`.
+- Contratos Gold por dashboard: `dash-geral.json`, `dash-capacidade.json`, `dash-qa.json`, `dash-investigacao.json`, `dash-noc.json` em `empresa-{id}/`, e `dash-metricas.json` em `metricas/empresa_id={id}/servidor_id={id}/data={data}/`. Todos respeitam `S3_GOLD_PREFIX`.
 
 **ETL:** duas Lambdas Python (bronze→silver, silver→gold), prefixos `01-bronze`, `02-silver`, `03-gold`. A bronze→silver fica como está: sem `latest.json`, sem watermark e sem mudança de formato. A silver→gold roda a cada 30 min, usa janela de 40 dias e grava `03-gold/empresa-{id}/dash-geral.json` (nome que o site lê; não `dashboard.json`).
 

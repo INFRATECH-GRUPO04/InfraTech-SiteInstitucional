@@ -34,7 +34,7 @@ async function lerJson(chave, cliente = clienteS3, bucket = BUCKET) {
 }
 
 function chaveMetadados(idEmpresa) {
-    return `${PREFIXO_GOLD}empresa-${Number(idEmpresa)}/dashboard.json`;
+    return `${PREFIXO_GOLD}empresa-${Number(idEmpresa)}/dash-investigacao.json`;
 }
 
 async function obterMetadados(idEmpresa, cliente = clienteS3, bucket = BUCKET) {

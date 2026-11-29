@@ -38,21 +38,6 @@ function listar(idEmpresa) {
     return database.executar(instrucaoSql, [Number(idEmpresa)]);
 }
 
-function listarPorFuncionario(idEmpresa, idFuncionario) {
-    var instrucaoSql = `
-        SELECT s.id_servidor, s.nome, s.localizacao, s.status_sistema, s.status_sistema AS statusSistema 
-        FROM servidor s
-        WHERE s.fk_empresa = ?
-          AND (
-            NOT EXISTS (SELECT 1 FROM servidor_funcionario sf0 WHERE sf0.fk_funcionario = ?)
-            OR EXISTS (SELECT 1 FROM servidor_funcionario sf WHERE sf.fk_funcionario = ? AND sf.fk_servidor = s.id_servidor)
-          )
-        ORDER BY s.nome;
-    `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql, [Number(idEmpresa), Number(idFuncionario), Number(idFuncionario)]);
-}
-
 function listarComponentesPorServidor(idServidor) {
     var instrucaoSql = `
         SELECT 
@@ -139,11 +124,6 @@ function excluirPorEmpresa(idServidor, idEmpresa) {
                  WHERE s.id_servidor = ? AND s.fk_empresa = ?`, [servidor, empresa]
             );
         }).then(function () {
-            return database.executar(
-                `DELETE sf FROM servidor_funcionario sf JOIN servidor s ON s.id_servidor = sf.fk_servidor
-                 WHERE s.id_servidor = ? AND s.fk_empresa = ?`, [servidor, empresa]
-            );
-        }).then(function () {
             return database.executar('DELETE FROM servidor WHERE id_servidor = ? AND fk_empresa = ?', [servidor, empresa]);
         });
     });
@@ -226,7 +206,6 @@ module.exports = {
     cadastrarComponente,
     buscarPorNomeEEmpresa,
     listar,
-    listarPorFuncionario,
     listarComponentesPorServidor,
     servidorPertenceEmpresa,
     atualizarPorEmpresa,

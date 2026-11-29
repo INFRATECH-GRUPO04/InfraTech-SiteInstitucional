@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
@@ -7,59 +7,25 @@
     <link rel="stylesheet" href="../css/dashboard_sarah.css">
     <link rel="stylesheet" href="../css/global.css">
 
-    <script src="../js/permissoes.js"></script>
-    <script src="../js/sessao.js"></script>
-    <script src="../js/cadastro_token.js" defer></script>
+    <script src="/js/permissoes.js"></script>
+    <script src="/js/sessao.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <title>Dashboard</title>
+    <title>InfraTech | Investigação e Confiabilidade</title>
 </head>
 
 <body>
     <!-- BARRA LATERAL -->
-    <aside class="header-left">
+            <aside class="header-left" aria-label="Navegação principal">
         <div class="logo">
             <a href="/dashboard/dash-geral.html" title="InfraTech">
-                <img src="../../../../assets/icon/logo.png" alt="InfraTech">
+                <img src="/assets/icon/logo.png" alt="InfraTech">
             </a>
         </div>
 
         <hr class="linha">
 
-        <h3 class="nav-categoria">
-            <img src="../../../../assets/imgs/servidores.png" alt="" class="menu-icon-title">
-            Servidores
-        </h3>
-
-        <a href="../../servidores/cadastro_servidor.html" class="nav-item">
-            <img src="../../../../assets/imgs/modificar.png" alt="" class="menu-icon">
-            Cadastrar Host
-        </a>
-
-        <h3 class="nav-categoria secao-funcionarios">
-            <img src="../../../../assets/imgs/funcionarios.png" alt="" class="menu-icon-title">
-            Funcionários
-        </h3>
-
-        <a href="./cadastro_token.html" class="nav-item ativo" aria-current="page">
-            <img src="../../../../assets/imgs/token.png" alt="" class="menu-icon">
-            Cadastrar Token
-        </a>
-        <h3 class="nav-categoria secao-empresas">
-            <img src="../../../../assets/imgs/servidores.png" alt="" class="menu-icon-title">
-            Empresas
-        </h3>
-
-        <a href="../../empresas/gerenciar_empresa.html" class="nav-item">
-            <img src="../../../../assets/imgs/modificar.png" alt="" class="menu-icon">
-            Gerenciar
-        </a>
-        <a href="../../empresas/cadastro_empresa.html" class="nav-item">
-            <img src="../../../../assets/imgs/modificar.png" alt="" class="menu-icon">
-            Cadastrar Empresa
-        </a>
-
         <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
-            <img src="../../../../assets/imgs/logout.png" alt="Sair" class="logout-icon">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
         </div>
     </aside>
 
@@ -300,9 +266,6 @@
 
     <script>
 
-        var idEmpresa = sessionStorage.ID_EMPRESA;
-        var idUsuario = sessionStorage.ID_USUARIO;
-
         var filtroServidor = document.getElementById('filtro_servidor');
         var corpoDashboard = document.getElementById('corpo_dashboard');
         var kpis = document.getElementById('kpis');
@@ -317,16 +280,14 @@
         mostrarPedidoDatas('Selecione o servidor e o período para carregar os dados');
         carregarHistoricoJira();
 
-        fetch(`/dashboardSarah/buscarServidoresPorEmpresa/${idEmpresa}/${idUsuario}`, { cache: 'no-store' })
+        fetch('/dashboardSarah/servidores', { cache: 'no-store' })
             .then(function (response) {
                 if (response.ok) {
                     response.json().then(function (resposta) {
                         for (var i = 0; i < resposta.length; i++) {
-                            if (resposta[i].temAcesso == 1 && resposta[i].statusSistema == 1) {
-                                filtro_servidor.innerHTML += `
-                                <option value="${resposta[i].id_servidor}">${resposta[i].nome}</option>
-                                `;
-                            }
+                            filtro_servidor.innerHTML += `
+                            <option value="${resposta[i].id_servidor}">${resposta[i].nome}</option>
+                            `;
                         }
 
                         // Agora o select já tem opções: o value existe
@@ -574,14 +535,13 @@
 
         async function carregarHistoricoJira() {
             try {
-                var resposta = await fetch('/dash-geral', { cache: 'no-store' });
+                var resposta = await fetch('/dashboardSarah/incidentes', { cache: 'no-store' });
                 if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
                 var dados = await resposta.json();
-                var incidentes = dados && dados.incidentes;
-                if (!incidentes || !Array.isArray(incidentes.historico)) {
-                    throw new Error('incidentes.historico indisponível');
+                if (!dados || !Array.isArray(dados.historico)) {
+                    throw new Error('histórico de incidentes indisponível');
                 }
-                historicoJira = { carregado: true, erro: false, itens: incidentes.historico };
+                historicoJira = { carregado: true, erro: false, itens: dados.historico };
             } catch (erro) {
                 console.warn('Falha ao carregar histórico de alertas do Jira:', erro);
                 historicoJira = { carregado: false, erro: true, itens: [] };

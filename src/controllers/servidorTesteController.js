@@ -244,12 +244,12 @@ function montarMapaLimitesPorServidor(linhasBanco) {
 
 /* Cruza os servidores de teste e limites do Banco com as métricas do S3 */
 function obterDadosDashboard(req, res) {
-    var idEmpresa = (req.usuario && req.usuario.empresa) || 2;
+    var idEmpresa = req.usuario && req.usuario.empresa;
 
     Promise.all([
         servidorTesteModel.listarServidoresTeste(idEmpresa),
         servidorTesteModel.listarLimitesServidoresTeste(idEmpresa),
-        s3DashboardModel.buscarDashboardGeral()
+        s3DashboardModel.buscarDashboardGeral(idEmpresa)
     ])
         .then(([servidoresBanco, linhasLimites, dadosS3]) => {
             var mapaLimites = montarMapaLimitesPorServidor(linhasLimites);

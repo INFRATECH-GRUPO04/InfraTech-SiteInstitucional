@@ -3,6 +3,7 @@
  */
 var loginCadastroModel = require("../models/loginCadastroModel");
 var autorizacao = require("../seguranca/autorizacao");
+var InfraTechPermissoes = require("../../public/js/permissoes");
 
 
 /* Confere os campos enviados, consulta as credenciais e só cria a sessão para
@@ -25,7 +26,7 @@ function autenticar(req, res) {
                         var funcionario = resultadoAutenticar[0];
 
                         if (Number(funcionario.statusSistema) !== 1) return res.status(403).send("Este usuário está desativado.");
-                        if (!autorizacao.permissoesDoCargo(funcionario.tipoAcesso).monitorar) {
+                        if (!autorizacao.permissoesDoCargo(funcionario.tipoAcesso)) {
                             return res.status(403).send("O cargo deste usuário ainda não possui permissões configuradas.");
                         }
                         var sessao = autorizacao.criarSessao(funcionario);
@@ -134,7 +135,7 @@ function cadastrar(req, res) {
             .then(function (convites) {
                 if (!convites.length) return res.status(403).send("Convite inválido ou sem usos disponíveis.");
                 var convite = convites[0];
-                var cargosPermitidos = ['INFRATECH', 'GESTOR', 'ANALISTA_DADOS', 'ANALISTA_NOC', 'ADMIN', 'FUNCIONARIO', 'GERENTE_FINANCEIRO'];
+                var cargosPermitidos = InfraTechPermissoes.cargosDeCliente;
                 if (!cargosPermitidos.includes(String(convite.tipo_acesso).toUpperCase())) return res.status(403).send("O convite possui um cargo inválido.");
                 return loginCadastroModel.cadastrar(convite.idEmpresa ?? convite.fk_empresa, nome, dtNascimento, email, senha, cpf, convite.tipo_acesso)
                     .then(function (resultado) {

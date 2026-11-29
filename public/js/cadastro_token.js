@@ -61,7 +61,7 @@ function atualizarBotoes() {
 function focarEtapa(numero) {
     const alvo = {
         1: qtdInput,
-        2: permissaoSelecionada() || document.getElementById("perm_analista_dados") || document.getElementById("perm_gestor") || document.getElementById("perm_infratech"),
+        2: permissaoSelecionada() || document.getElementById("perm_analista_dados") || document.getElementById("perm_gestor"),
         3: tokenGerado ? btnCopiar : btnAvancar
     }[numero];
 
@@ -237,7 +237,9 @@ function voltarEtapa() {
         if (window.history.length > 1) {
             window.history.back();
         } else {
-            window.location.href = "../../../../dashboard/dash-geral.html";
+            window.location.href = (typeof InfraTechPermissoes !== 'undefined'
+                ? InfraTechPermissoes.destino(sessionStorage.TIPO_ACESSO)
+                : '/paginas/autenticacao/login/login.html');
         }
     } else if (etapaAtual > 1) {
         mostrarEtapa(etapaAtual - 1);

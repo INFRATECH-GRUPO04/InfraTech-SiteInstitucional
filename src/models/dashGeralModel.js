@@ -68,31 +68,17 @@ async function lerGold(idEmpresa) {
     }
 }
 
-/* O filtro de visibilidade usa apenas a sessão: gestor vê tudo, os demais
- * cargos veem os servidores vinculados (ou todos, se não houver vínculo).
- */
+/* Todos os funcionários da empresa enxergam a frota inteira. A sessão define
+ * apenas de qual empresa são os servidores. */
 async function buscarServidoresPermitidos(usuario) {
     var empresa = Number(usuario.empresa);
-    var servidores = await database.executar(
+    return database.executar(
         `SELECT s.id_servidor, s.nome, s.localizacao
          FROM servidor s
          WHERE s.fk_empresa = ? AND s.status_sistema = 1
          ORDER BY s.nome`,
         [empresa]
     );
-    if (String(usuario.cargo || '').toUpperCase() === 'GESTOR') return servidores;
-
-    var vinculos = await database.executar(
-        `SELECT sf.fk_servidor
-         FROM servidor_funcionario sf
-         JOIN servidor s ON s.id_servidor = sf.fk_servidor
-         WHERE sf.fk_funcionario = ? AND s.fk_empresa = ? AND s.status_sistema = 1`,
-        [Number(usuario.id), empresa]
-    );
-    if (!vinculos.length) return servidores;
-
-    var permitidos = new Set(vinculos.map(function (vinculo) { return Number(vinculo.fk_servidor); }));
-    return servidores.filter(function (servidor) { return permitidos.has(Number(servidor.id_servidor)); });
 }
 
 async function buscarLimitesPorServidor(idEmpresa) {

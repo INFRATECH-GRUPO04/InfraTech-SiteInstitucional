@@ -1,5 +1,5 @@
 /*
- * Este arquivo: Controla as consultas e ações da tela de funcionários, restringindo dados à empresa da sessão e validando alterações antes de chamar o model.
+ * Este arquivo: Controla as consultas da dashboard de investigação e confiabilidade, sempre no escopo da empresa da sessão.
  */
 var dashboardSarahModel = require("../models/dashboardSarahModel");
 var servidorModel = require("../models/servidorModel");
@@ -16,25 +16,8 @@ function buscarNomeEmpresa(req, res) {
   });
 }
 
-/* Encaminha a consulta dos vínculos entre funcionário e servidores da empresa. */
-function buscarServidoresPorEmpresa(req, res) {
-  var idEmpresa = req.params.idEmpresa;
-  var idFuncionario = req.params.idFuncionario;
-
-  dashboardSarahModel.buscarServidoresPorEmpresa(idEmpresa, idFuncionario)
-    .then((resultado) => res.status(200).json(resultado))
-    .catch((erro) => {
-      console.log(erro);
-      res.status(500).json(erro.sqlMessage || erro.message);
-    });
-}
-
 function servidoresAtivos(req) {
-  var cargo = String(req.usuario.cargo || '').toUpperCase();
-  var busca = ['GESTOR', 'ADMIN', 'INFRATECH'].includes(cargo)
-    ? servidorModel.listar(req.usuario.empresa)
-    : servidorModel.listarPorFuncionario(req.usuario.empresa, req.usuario.id);
-  return busca.then(function (rows) {
+  return servidorModel.listar(req.usuario.empresa).then(function (rows) {
     return rows.filter(function (servidor) { return Number(servidor.status_sistema) === 1; });
   });
 }
@@ -64,7 +47,7 @@ function historico(req, res) {
   }
   servidoresAtivos(req).then(function (permitidos) {
     var encontrado = permitidos.some(function (servidor) { return Number(servidor.id_servidor) === idServidor; });
-    if (!encontrado) return res.status(403).json({ erro: 'Servidor fora da sua empresa ou do seu vínculo.' });
+    if (!encontrado) return res.status(403).json({ erro: 'Servidor fora da empresa da sua conta.' });
     return s3GoldModel.lerServidor(req.usuario.empresa, idServidor, inicio, fim);
   }).then(function (resultado) {
     if (res.headersSent) return;   // já respondeu 403
@@ -99,7 +82,6 @@ function resumo(req, res) {
 
 module.exports = {
     buscarNomeEmpresa,
-    buscarServidoresPorEmpresa,
     servidores,
     historico,
     resumo

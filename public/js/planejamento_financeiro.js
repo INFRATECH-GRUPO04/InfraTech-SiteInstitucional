@@ -4,45 +4,30 @@
  * premissas em PUT /planejamento, mantendo os dados locais como fallback.
  */
 
+/* Estado da tela. Os valores vêm de GET /planejamento; sem resposta, a página
+ * mostra "sem dados" em vez de um conjunto ilustrativo. */
 var planejamento = {
-  gestor: 'Alberto Santos',
-  data: '10/11/2026',
-  plano: 'Profissional',
-  jogadores: 10000,
-  ticketMedio: 3.2,
-  custoInfraTech: 19200,
-  economiaInfraPropria: 8400,
-  orcamento: 20000,
-  metaUso: 75,
-  limiteSubutilizado: 40,
-  crescimento: 375,
-  provisionamento: 2,
-  capacidadeAtual: 2000,
-  capacidadeNova: 1250,
-  custoNovoServidor: 3200,
-  custoImplantacao: 2000,
-  origemTelemetria: 'simulado',
+  gestor: '—',
+  data: '—',
+  plano: '—',
+  jogadores: 0,
+  ticketMedio: 0,
+  custoInfraTech: 0,
+  economiaInfraPropria: 0,
+  orcamento: 0,
+  metaUso: 0,
+  limiteSubutilizado: 0,
+  crescimento: 0,
+  provisionamento: 0,
+  capacidadeAtual: 0,
+  capacidadeNova: 0,
+  custoNovoServidor: 0,
+  custoImplantacao: 0,
+  origemTelemetria: 'sem_dados',
   telemetriaGeradaEm: null,
-
-  servidores: [
-    { nome: 'SRV-SP-01', local: 'São Paulo - Paulista', custo: 3200, uso: 78, pico: 96 },
-    { nome: 'SRV-SP-02', local: 'São Paulo - Paulista', custo: 3200, uso: 58, pico: 58 },
-    { nome: 'SRV-RJ-01', local: 'Rio de Janeiro', custo: 3200, uso: 52, pico: 52 },
-    { nome: 'SRV-RJ-02', local: 'Rio de Janeiro', custo: 3200, uso: 44, pico: 44 },
-    { nome: 'SRV-FOR-01', local: 'Fortaleza', custo: 3200, uso: 41, pico: 41 },
-    { nome: 'SRV-FOR-02', local: 'Fortaleza', custo: 3200, uso: 18, pico: 18 }
-  ],
-
-  historico: [
-    { mes: 'Jun/26', valor: 12800 },
-    { mes: 'Jul/26', valor: 12800 },
-    { mes: 'Ago/26', valor: 16000 },
-    { mes: 'Set/26', valor: 16000 },
-    { mes: 'Out/26', valor: 19200 },
-    { mes: 'Nov/26', valor: 19200 }
-  ]
+  servidores: [],
+  historico: []
 };
-
 var graficoCusto = null;
 var toastTimer = null;
 var filtroServidorAtual = 'todos';
@@ -296,6 +281,19 @@ function renderBilling() {
 }
 
 function renderCards() {
+  if (!planejamento.servidores.length) {
+    definirTexto('runway-valor', 'Sem dados');
+    definirTexto('runway-uso', '—');
+    definirTexto('runway-percentual', '—');
+    definirTexto('runway-detalhe', 'Nenhum servidor ativo cadastrado para a empresa.');
+    definirTexto('expansao-servidor', 'Sem dados');
+    definirTexto('expansao-local', '—');
+    definirTexto('expansao-uso', '—');
+    definirTexto('expansao-pico', '—');
+    var barraVazia = el('runway-barra');
+    if (barraVazia) barraVazia.style.width = '0%';
+    return;
+  }
   var capacidadeTotal = planejamento.servidores.length * planejamento.capacidadeAtual;
   var runway = runwayMeses(capacidadeTotal);
   var percentual = 0;
@@ -707,9 +705,9 @@ function aplicarDadosServidor(dados) {
     servidoresRecebidos = dados.servidores;
   }
 
-  planejamento.gestor = dados.gestor || planejamento.gestor;
-  planejamento.data = dados.data || planejamento.data;
-  planejamento.plano = dados.plano || planejamento.plano;
+  planejamento.gestor = dados.gestor || '—';
+  planejamento.data = dados.data || '—';
+  planejamento.plano = dados.plano || '—';
   planejamento.jogadores = Number(dados.jogadores) || 0;
   planejamento.ticketMedio = Number(dados.ticketMedio) || 0;
   planejamento.custoInfraTech = Number(dados.custoInfraTech) || 0;
@@ -723,7 +721,7 @@ function aplicarDadosServidor(dados) {
   planejamento.capacidadeNova = Number(dados.capacidadeNova) || 0;
   planejamento.custoNovoServidor = Number(dados.custoNovoServidor) || 0;
   planejamento.custoImplantacao = Number(dados.custoImplantacao) || 0;
-  planejamento.origemTelemetria = dados.origemTelemetria || 'simulado';
+  planejamento.origemTelemetria = dados.origemTelemetria || 'sem_dados';
   planejamento.telemetriaGeradaEm = dados.telemetriaGeradaEm || null;
 
   planejamento.servidores = servidoresRecebidos.map(function (servidor) {
@@ -746,7 +744,7 @@ function aplicarDadosServidor(dados) {
       custo: Number(servidor.custo) || 0,
       uso: uso,
       pico: pico,
-      conexao: servidor.conexao || 'simulado',
+      conexao: servidor.conexao || 'sem_dados',
       semTelemetria: semTelemetria
     };
   });
@@ -769,8 +767,8 @@ function atualizarAvisoOrigem(conectadoAoBanco) {
       seloUso.textContent = 'Telemetria S3 · 30d';
       seloUso.title = 'Uso médio e pico calculados a partir da camada Gold (03-gold/)';
     } else {
-      seloUso.textContent = 'Uso simulado';
-      seloUso.title = 'Métricas de uso e pico são simuladas até a integração com 03-gold';
+      seloUso.textContent = 'Sem telemetria';
+      seloUso.title = 'Sem publicação na camada Gold (03-gold/): uso e pico não estão disponíveis';
     }
   }
 
@@ -778,7 +776,7 @@ function atualizarAvisoOrigem(conectadoAoBanco) {
     if (usandoGold) {
       subtituloServidores.textContent = 'Custo mensal (banco) · uso médio real de CPU (S3 Gold · 30 dias) · ordenado por prioridade.';
     } else {
-      subtituloServidores.textContent = 'Custo mensal (cadastro do gestor) · uso médio simulado (30 dias) · ordenado por prioridade.';
+      subtituloServidores.textContent = 'Custo mensal (cadastro do gestor) · uso médio indisponível sem telemetria Gold · ordenado por prioridade.';
     }
   }
 }
@@ -795,6 +793,9 @@ function carregarPlanejamentoBackend() {
       renderTudo();
     })
     .catch(function () {
+      planejamento.servidores = [];
+      planejamento.historico = [];
+      planejamento.origemTelemetria = 'sem_dados';
       atualizarAvisoOrigem(false);
       renderTudo();
     });
@@ -1112,8 +1113,8 @@ function renderizarRelatorio(pacote) {
         'lineares utilizam dados simulados/ilustrativos (sem sazonalidade).';
     } else {
       relTransparencia.innerHTML = '<strong>Transparência e governança de dados:</strong> custos de servidores e premissas de negócio são ' +
-        'cadastrados no banco de dados pelo gestor; métricas de uso/pico por servidor e contagem de jogadores simultâneos utilizam dados ' +
-        'simulados/ilustrativos para fins de projeção linear (sem sazonalidade).';
+        'cadastrados no banco de dados pelo gestor; sem publicação na camada Gold, uso/pico por servidor aparecem como “sem dados”. ' +
+        'Contagem de jogadores simultâneos e projeções lineares são ilustrativas (sem sazonalidade).';
     }
   }
 }

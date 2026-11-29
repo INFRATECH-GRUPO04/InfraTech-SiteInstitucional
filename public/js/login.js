@@ -20,7 +20,7 @@ async function entrar() {
         });
         if (!resposta.ok) throw new Error((await resposta.text()) || 'Não foi possível entrar.');
         const usuario = await resposta.json();
-        if (!InfraTechPermissoes.obter(usuario.tipoAcesso).monitorar) throw new Error('Cargo sem acesso configurado.');
+        if (!InfraTechPermissoes.obter(usuario.tipoAcesso)) throw new Error('Cargo sem acesso configurado.');
         sessionStorage.EMAIL_USUARIO = usuario.email;
         sessionStorage.NOME_USUARIO = usuario.nome || usuario.email;
         sessionStorage.ID_USUARIO = usuario.idFuncionario;

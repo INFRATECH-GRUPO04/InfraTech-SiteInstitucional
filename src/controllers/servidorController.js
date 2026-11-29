@@ -103,15 +103,7 @@ function listar(req, res) {
     var idEmpresa = Number(req.params.idEmpresa);
     if (idEmpresa !== req.usuario.empresa) return res.status(403).json({ erro: 'Acesso restrito à empresa da sua conta.' });
 
-    var idUsuario = req.usuario.id;
-    var cargo = String(req.usuario.cargo || '').toUpperCase();
-    var podeVerInventarioDaEmpresa = ['ANALISTA_DADOS', 'GESTOR', 'ADMIN', 'INFRATECH'].includes(cargo);
-
-    var busca = podeVerInventarioDaEmpresa
-        ? servidorModel.listar(idEmpresa)
-        : servidorModel.listarPorFuncionario(idEmpresa, idUsuario);
-
-    busca
+    servidorModel.listar(idEmpresa)
         .then(function (resultado) {
             if (resultado && resultado.length > 0) {
                 res.status(200).json(resultado);
@@ -327,8 +319,8 @@ function lerJsonNocS3(chave) {
     return Promise.resolve(JSON.parse(fs.readFileSync(caminhoLocal, "utf-8")));
 }
 
-/* Lê o JSON Gold (noc.json) da empresa autenticada, filtrando pelos servidores
- * que o usuário tem permissão de visualizar.
+/* Lê o JSON Gold (dash-noc.json) da empresa autenticada. Todos os funcionários
+ * da empresa enxergam a frota inteira, sem filtro por vínculo.
  */
 function obterTelemetriaNoc(req, res) {
     var idEmpresa = Number(req.usuario.empresa);
@@ -337,31 +329,18 @@ function obterTelemetriaNoc(req, res) {
     }
 
     var goldPrefix = (process.env.S3_GOLD_PREFIX || "03-gold/").replace(/\/+$/, "") + "/";
-    var chave = goldPrefix + "empresa-" + idEmpresa + "/noc.json";
-    var cargo = String(req.usuario.cargo || "").toUpperCase();
-    var ehGestao = ["GESTOR", "ADMIN", "INFRATECH"].includes(cargo);
+    var chave = goldPrefix + "empresa-" + idEmpresa + "/dash-noc.json";
 
-    var permitidosPromise = ehGestao
-        ? Promise.resolve(null)
-        : servidorModel.listarPorFuncionario(idEmpresa, req.usuario.id).then(function (rows) {
-            return new Set((rows || []).map(function (r) { return Number(r.id_servidor); }));
-        });
-
-    Promise.all([lerJsonNocS3(chave), permitidosPromise])
-        .then(function (resultados) {
-            var dados = resultados[0] || {};
-            var permitidos = resultados[1];
-            var lista = Array.isArray(dados.servidores) ? dados.servidores : [];
-            if (permitidos) {
-                lista = lista.filter(function (s) { return permitidos.has(Number(s.id_servidor)); });
-            }
+    lerJsonNocS3(chave)
+        .then(function (dados) {
+            dados = dados || {};
             return res.status(200).json({
                 disponivel: true,
                 fonte: process.env.S3_BUCKET ? "s3-gold" : "local-gold",
                 id_empresa: dados.id_empresa || idEmpresa,
                 gerado_em: dados.gerado_em || null,
                 offline_timeout_segundos: dados.offline_timeout_segundos || 900,
-                servidores: lista
+                servidores: Array.isArray(dados.servidores) ? dados.servidores : []
             });
         })
         .catch(function (erro) {
@@ -369,7 +348,7 @@ function obterTelemetriaNoc(req, res) {
             if (codigo === "NoSuchKey" || codigo === 404) {
                 return res.status(200).json({
                     disponivel: false,
-                    motivo: process.env.S3_BUCKET ? "noc.json ainda não gerado no S3" : "S3_BUCKET não configurado",
+                    motivo: process.env.S3_BUCKET ? "dash-noc.json ainda não gerado no S3" : "S3_BUCKET não configurado",
                     servidores: []
                 });
             }

@@ -52,15 +52,15 @@ CREATE TABLE empresa (
 CREATE TABLE funcionario (
     id_funcionario INT PRIMARY KEY AUTO_INCREMENT,
     fk_empresa INT NOT NULL,
-    tipo_acesso ENUM('INFRATECH', 'GESTOR', 'ANALISTA_DADOS', 'ANALISTA_NOC', 'ADMIN', 'FUNCIONARIO', 'ENGENHEIRO_QA', 'GERENTE_FINANCEIRO')
-        NOT NULL DEFAULT 'FUNCIONARIO',
+    tipo_acesso ENUM('INFRATECH', 'GESTOR', 'ANALISTA_DADOS', 'ANALISTA_NOC', 'ENGENHEIRO_QA', 'GERENTE_FINANCEIRO')
+        NOT NULL DEFAULT 'ANALISTA_DADOS',
     nome VARCHAR(45) NULL,
     dt_nascimento DATETIME NULL,
     email VARCHAR(45) NOT NULL,
     senha VARCHAR(45) NOT NULL,
     cpf CHAR(11) NULL,
     status_sistema TINYINT NOT NULL DEFAULT 1,
-    pode_editar_alertas TINYINT(1) NOT NULL DEFAULT 0, -- confirmar
+    pode_editar_alertas TINYINT(1) NOT NULL DEFAULT 0,
     dt_cadastro DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_funcionario_empresa
@@ -92,29 +92,6 @@ CREATE TABLE servidor (
 );
 
 -- =====================================================
--- TABELA: servidor_funcionario
--- FINALIDADE: Relaciona funcionarios aos servidores
--- aos quais possuem acesso.
--- RELACIONAMENTO: Muitos-para-muitos entre funcionario
--- e servidor.
--- CHAVE PRIMARIA: Composta pelas duas chaves estrangeiras.
--- =====================================================
-CREATE TABLE servidor_funcionario (
-    fk_funcionario INT NOT NULL,
-    fk_servidor INT NOT NULL,
-
-    PRIMARY KEY (fk_funcionario, fk_servidor),
-
-    CONSTRAINT fk_servidor_funcionario_funcionario1
-        FOREIGN KEY (fk_funcionario)
-        REFERENCES funcionario(id_funcionario),
-
-    CONSTRAINT fk_servidor_funcionario_servidor1
-        FOREIGN KEY (fk_servidor)
-        REFERENCES servidor(id_servidor)
-);
-
--- =====================================================
 -- TABELA: convite
 -- FINALIDADE: Armazena codigos de convite utilizados
 -- para permitir o cadastro de usuarios.
@@ -123,7 +100,7 @@ CREATE TABLE servidor_funcionario (
 CREATE TABLE convite (
     id_convite INT PRIMARY KEY AUTO_INCREMENT,
     codigo VARCHAR(100) NOT NULL,
-    tipo_acesso VARCHAR(20) NOT NULL DEFAULT 'FUNCIONARIO',
+    tipo_acesso VARCHAR(20) NOT NULL DEFAULT 'ANALISTA_DADOS',
     quantidade_uso INT NOT NULL,
     quantidade_usada INT NOT NULL DEFAULT 0,
     dt_criacao DATETIME DEFAULT NOW(),
@@ -172,22 +149,6 @@ CREATE TABLE metrica (
 
     FOREIGN KEY (fk_componente)
         REFERENCES componente(id_componente)
-);
-
--- =====================================================
--- TABELA: limite_alerta_global
--- FINALIDADE: Guarda os limites padrao de alerta de cada empresa.
--- RELACIONAMENTO: Cada registro pertence a uma empresa.
--- =====================================================
-
-CREATE TABLE IF NOT EXISTS limite_alerta_global (
-    id_limite_global INT PRIMARY KEY AUTO_INCREMENT,
-    fk_empresa INT NOT NULL,
-    tipo ENUM('cpu', 'ram', 'disco', 'rede') NOT NULL,
-    limite_atencao DECIMAL(5,2) NOT NULL,
-    limite_critico DECIMAL(5,2) NOT NULL,
-    UNIQUE KEY uq_limite_global_empresa_tipo (fk_empresa, tipo),
-    CONSTRAINT fk_limite_global_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa(id_empresa)
 );
 
 -- =====================================================
@@ -299,20 +260,20 @@ INSERT INTO funcionario (
     cpf,
     status_sistema
 ) VALUES
-(1, 'ADMIN', 'Felipe Santos', '2007-04-12', 'felipe@infratech.com', '123456', '12345678901', 1),
-(1, 'ADMIN', 'Manuella Arantes', '2007-01-15', 'manuella@infratech.com', '123456', '34567890123', 1),
+(1, 'INFRATECH', 'Felipe Santos', '2007-04-12', 'felipe@infratech.com', '123456', '12345678901', 1),
+(1, 'INFRATECH', 'Manuella Arantes', '2007-01-15', 'manuella@infratech.com', '123456', '34567890123', 1),
 (2, 'GESTOR', 'Alexandre Oliveira', '1997-06-03', 'alexandre@gamecloud.com', 'senha123', '28643895271', 1),
 (2, 'ANALISTA_NOC', 'Bianca Souza', '1999-02-10', 'bianca@gamecloud.com', '123456', '11122233396', 1),
 (2, 'ANALISTA_DADOS', 'Caio Lima', '1998-05-12', 'caio@gamecloud.com', '123456', '22233344495', 0),
 (2, 'ANALISTA_NOC', NULL, NULL, 'diego.temp@gamecloud.com', 'trocar123', NULL, 1),
 (3, 'GESTOR', 'Luana Pereira', '2003-03-18', 'luana@techplay.com', 'senhaLp1', '94784210876', 1),
-(3, 'FUNCIONARIO', 'Rafael Nunes', '1995-09-01', 'rafael@techplay.com', '123456', '33344455516', 1),
-(3, 'FUNCIONARIO', 'Debora Martins', '2000-12-20', 'debora@techplay.com', '123456', '44455566627', 1),
-(3, 'FUNCIONARIO', 'Fernanda Melo', '1994-07-08', 'fernanda@techplay.com', '123456', '55566677738', 1),
+(3, 'ANALISTA_DADOS', 'Rafael Nunes', '1995-09-01', 'rafael@techplay.com', '123456', '33344455516', 1),
+(3, 'ANALISTA_NOC', 'Debora Martins', '2000-12-20', 'debora@techplay.com', '123456', '44455566627', 1),
+(3, 'GERENTE_FINANCEIRO', 'Fernanda Melo', '1994-07-08', 'fernanda@techplay.com', '123456', '55566677738', 1),
 (4, 'GESTOR', NULL, NULL, 'gestor@arenanordeste.com.br', 'trocarSenha1', NULL, 1),
-(4, 'FUNCIONARIO', 'Igor Ramos', '1996-11-23', 'igor@arenanordeste.com.br', '123456', '66677788849', 1),
-(4, 'FUNCIONARIO', 'Juliana Prado', '1993-04-17', 'juliana@arenanordeste.com.br', '123456', '77788899950', 0),
-(4, 'FUNCIONARIO', 'Kaique Silva', '2001-01-30', 'kaique@arenanordeste.com.br', '123456', '88899900061', 1),
+(4, 'ENGENHEIRO_QA', 'Igor Ramos', '1996-11-23', 'igor@arenanordeste.com.br', '123456', '66677788849', 1),
+(4, 'ANALISTA_DADOS', 'Juliana Prado', '1993-04-17', 'juliana@arenanordeste.com.br', '123456', '77788899950', 0),
+(4, 'ANALISTA_NOC', 'Kaique Silva', '2001-01-30', 'kaique@arenanordeste.com.br', '123456', '88899900061', 1),
 (2, 'ANALISTA_DADOS', 'Cláudia Martins', '1991-04-12', 'claudia.telemetria@infratech.demo', '123456', '90100000001', 1),
 (2, 'ANALISTA_NOC', 'Júlio Almeida', '1994-08-23', 'julio.noc@infratech.demo', '123456', '90100000002', 1),
 (2, 'GESTOR', 'Alberto Costa', '1985-11-06', 'alberto.gestor@infratech.demo', '123456', '90100000003', 1),
@@ -350,19 +311,6 @@ INSERT INTO servidor (
 ('SRV-GAMECLOUD-06', 2, 1, "São Paulo", 1);
 
 -- =====================================================
--- INSERCAO DE DADOS: servidor_funcionario
--- FINALIDADE: Define os vinculos de acesso entre
--- funcionarios e servidores.
--- =====================================================
-INSERT INTO servidor_funcionario (
-    fk_funcionario,
-    fk_servidor
-) VALUES
-(4, 3),
-(9, 6);
-
-
--- =====================================================
 -- INSERCAO DE DADOS: convite
 -- FINALIDADE: Cadastra os codigos de convite e define
 -- os limites de utilizacao de cada codigo.
@@ -374,9 +322,9 @@ INSERT INTO convite (
     quantidade_usada,
     fk_empresa
 ) VALUES
-('B4E19F', 'FUNCIONARIO', 10, 4, 2),
-('7C2AD0', 'FUNCIONARIO', 5, 5, 3),
-('F0913B', 'FUNCIONARIO', 3, 0, 4);
+('B4E19F', 'ANALISTA_DADOS', 10, 4, 2),
+('7C2AD0', 'GERENTE_FINANCEIRO', 5, 5, 3),
+('F0913B', 'ENGENHEIRO_QA', 3, 0, 4);
 
 
 -- =====================================================

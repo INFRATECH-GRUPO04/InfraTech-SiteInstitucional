@@ -5,6 +5,7 @@ var express = require("express");
 var router = express.Router();
 
 var servidorController = require("../controllers/servidorController");
+var dashComplementosController = require("../controllers/dashComplementosController");
 var permitir = require("../seguranca/autorizacao").exigirPermissao;
 
 router.post("/cadastrar", permitir('administrar'), function (req, res) {
@@ -15,11 +16,11 @@ router.post("/cadastrar/componente", permitir('administrar'), function (req, res
     servidorController.cadastrarComponente(req, res);
 });
 
-router.get("/listar/:idEmpresa", permitir('monitorar'), function (req, res) {
+router.get("/listar/:idEmpresa", permitir('consultarServidores'), function (req, res) {
     servidorController.listar(req, res);
 });
 
-router.get("/listarComponentes/:idServidor", permitir('monitorar'), function (req, res) {
+router.get("/listarComponentes/:idServidor", permitir('consultarServidores'), function (req, res) {
     servidorController.listarComponentesPorServidor(req, res);
 });
 
@@ -30,7 +31,7 @@ router.put("/editar/:idServidor", permitir('modificarServidores'), servidorContr
 router.put("/editar/componente/:idComponente", permitir('modificarServidores'), servidorController.atualizarComponente);
 router.delete("/deletar/:idServidor", permitir('modificarServidores'), servidorController.excluir);
 
-router.get("/alertas/globais/:idEmpresa", permitir('monitorar'), servidorController.listarLimitesGlobais);
+router.get("/alertas/globais/:idEmpresa", permitir('consultarServidores'), servidorController.listarLimitesGlobais);
 router.put("/alertas/globais/:idEmpresa", permitir('editarLimites'), servidorController.salvarLimitesGlobais);
 
 router.put("/alertas/componentes/:idComponente", permitir('editarLimites'), function (req, res) {
@@ -41,6 +42,7 @@ router.post("/atualizar-chave/:idServidor", permitir('administrar'), function (r
     servidorController.atualizarChave(req, res);
 });
 
-router.get("/noc/telemetria", permitir('monitorar'), servidorController.obterTelemetriaNoc);
+router.get("/noc/telemetria", permitir('noc'), servidorController.obterTelemetriaNoc);
+router.get("/noc/incidentes", permitir('noc'), dashComplementosController.incidentesNoc);
 
 module.exports = router;

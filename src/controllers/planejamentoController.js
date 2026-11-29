@@ -5,15 +5,6 @@
  */
 var planejamentoModel = require("../models/planejamentoModel");
 
-var USOS_REFERENCIA = [
-    { uso: 78, pico: 96 },
-    { uso: 58, pico: 58 },
-    { uso: 52, pico: 52 },
-    { uso: 44, pico: 44 },
-    { uso: 41, pico: 41 },
-    { uso: 18, pico: 18 }
-];
-
 var CENARIOS_BASE = [
     { nome: 'Manter frota', detalhe: 'Sem expansão', adicionais: 0, capacidadeExtra: 0, prazoFixo: '—' },
     { nome: 'Otimizar frota', detalhe: 'Realocar carga, sem comprar', adicionais: 0, capacidadeExtra: 500, prazoFixo: 'Imediato' },
@@ -139,7 +130,7 @@ function montarResposta(plano, servidores, historico, gestor, telemetriaGold) {
         });
     }
 
-    var origemTelemetria = 'simulado';
+    var origemTelemetria = 'sem_dados';
     var telemetriaGeradaEm = null;
     if (temGold) {
         origemTelemetria = 's3_gold';
@@ -165,13 +156,13 @@ function montarResposta(plano, servidores, historico, gestor, telemetriaGold) {
         custoImplantacao: Number(primeiro.custo_implantacao) || 0,
         origemTelemetria: origemTelemetria,
         telemetriaGeradaEm: telemetriaGeradaEm,
-        servidores: listaServidores.map(function (s, indice) {
+        servidores: listaServidores.map(function (s) {
             var idServidor = Number(s.id_servidor);
             var uso = null;
             var pico = null;
             var ramMedia = null;
             var discoMedio = null;
-            var conexao = 'simulado';
+            var conexao = 'sem_dados';
             var semTelemetria = false;
 
             if (temGold) {
@@ -195,9 +186,9 @@ function montarResposta(plano, servidores, historico, gestor, telemetriaGold) {
                     }
                 }
             } else {
-                var ref = USOS_REFERENCIA[indice] || { uso: 0, pico: 0 };
-                uso = ref.uso;
-                pico = ref.pico;
+                /* Sem publicação Gold não existe leitura: uso e pico ficam nulos
+                 * e o front exibe "sem dados", nunca valores ilustrativos. */
+                semTelemetria = true;
             }
 
             return {
@@ -356,7 +347,7 @@ function calcularMetricasRelatorio(dados) {
             pico: pico,
             ramMedia: numeroOuNulo(srv.ramMedia),
             discoMedio: numeroOuNulo(srv.discoMedio),
-            conexao: srv.conexao || 'simulado',
+            conexao: srv.conexao || 'sem_dados',
             semTelemetria: semTelemetria,
             custoOcioso: Number(custoOcioso.toFixed(2)),
             situacao: situacao
@@ -751,7 +742,7 @@ function normalizarDadosFallback(corpoRequisicao) {
             pico: pico,
             ramMedia: numeroOuNulo(s && s.ramMedia),
             discoMedio: numeroOuNulo(s && s.discoMedio),
-            conexao: (s && s.conexao) || 'simulado',
+            conexao: (s && s.conexao) || 'sem_dados',
             semTelemetria: semTelemetria
         };
     });
@@ -778,7 +769,7 @@ function normalizarDadosFallback(corpoRequisicao) {
         capacidadeNova: Number(base.capacidadeNova) || 1,
         custoNovoServidor: Number(base.custoNovoServidor) || 0,
         custoImplantacao: Number(base.custoImplantacao) || 0,
-        origemTelemetria: base.origemTelemetria || 'simulado',
+        origemTelemetria: base.origemTelemetria || 'sem_dados',
         servidores: servidores,
         historico: historico
     };

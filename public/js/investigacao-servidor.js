@@ -206,6 +206,7 @@
     function renderizarServidores(lista) {
         var selecionadosAntes = new Set(obterSelecionados().map(function (item) { return item.id; }));
         var selecaoSalva = null;
+        var servidorDaUrl = new URLSearchParams(window.location.search).get('servidor');
 
         if (!primeiraListaCarregada && chaveSelecaoServidores) {
             try {
@@ -214,6 +215,11 @@
             } catch (_) {
                 selecaoSalva = null;
             }
+        }
+        /* Link "Investigar" da Visão Geral: o servidor da URL tem prioridade
+         * sobre a seleção lembrada na sessão. */
+        if (!primeiraListaCarregada && servidorDaUrl) {
+            selecaoSalva = new Set([String(servidorDaUrl)]);
         }
 
         servidoresEmpresa = (lista || []).map(function (servidor) {

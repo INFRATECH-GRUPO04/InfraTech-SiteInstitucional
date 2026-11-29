@@ -16,7 +16,7 @@
 </head>
 
 <body class="pagina-painel dashboard-compartilhada pagina-investigacao">
-    <aside class="header-left" aria-label="Navegação principal">
+        <aside class="header-left" aria-label="Navegação principal">
         <div class="logo">
             <a href="/dashboard/dash-geral.html" title="InfraTech">
                 <img src="/assets/icon/logo.png" alt="InfraTech">
@@ -25,66 +25,9 @@
 
         <hr class="linha">
 
-        <h2 class="nav-categoria secao-dashboards">
-            <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon-title">
-            Dashboards
-        </h2>
-        <a href="/dashboard/dash-geral.html" class="nav-item">
-            <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon">
-            Visão Geral
-        </a>
-        <a href="/dashboard/especifica-servidor/dash-especifica.html" class="nav-item">
-            <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon">
-            Dashboard Específica
-        </a>
-        <a href="/dashboard/analista/dashboardV2.html" class="nav-item">
-            <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon">
-            Saúde e Capacidade
-        </a>
-        <a href="/dashboard/especifica-servidor/investigacao-servidor.html" class="nav-item ativo" aria-current="page">
-            <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon">
-            Investigação e Diagnóstico
-        </a>
-
-        <h2 class="nav-categoria">
-            <img src="/assets/imgs/servidores.png" alt="" class="menu-icon-title">
-            Servidores
-        </h2>
-        <a href="/paginas/pos-login/servidores/cadastro_servidor.html" class="nav-item">
-            <img src="/assets/imgs/modificar.png" alt="" class="menu-icon">
-            Cadastrar Host
-        </a>
-
-        <h2 class="nav-categoria secao-funcionarios">
-            <img src="/assets/imgs/funcionarios.png" alt="" class="menu-icon-title">
-            Funcionários
-        </h2>
-        <a href="/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html" class="nav-item">
-            <img src="/assets/imgs/funcionarios.png" alt="" class="menu-icon">
-            Gerenciar acesso
-        </a>
-        <a href="/paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html" class="nav-item">
-            <img src="/assets/imgs/token.png" alt="" class="menu-icon">
-            Cadastrar Token
-        </a>
-
-        <h2 class="nav-categoria secao-empresas">
-            <img src="/assets/imgs/servidores.png" alt="" class="menu-icon-title">
-            Empresas
-        </h2>
-        <a href="/paginas/pos-login/empresas/gerenciar_empresa.html" class="nav-item">
-            <img src="/assets/imgs/modificar.png" alt="" class="menu-icon">
-            Gerenciar
-        </a>
-        <a href="/paginas/pos-login/empresas/cadastro_empresa.html" class="nav-item">
-            <img src="/assets/imgs/modificar.png" alt="" class="menu-icon">
-            Cadastrar Empresa
-        </a>
-
-        <button class="btn-logout" type="button" onclick="limparSessao()" title="Sair do sistema">
-            <img src="/assets/imgs/logout.png" alt="" class="logout-icon">
-            <span>Sair</span>
-        </button>
+        <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
+        </div>
     </aside>
 
     <div class="container-dash">
@@ -315,7 +258,6 @@
         </main>
     </div>
 
-    <script src="/js/dashboard-data.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/js/investigacao-servidor.js"></script>
 </body>

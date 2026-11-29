@@ -7,7 +7,7 @@
 var dashComplementosModel = require("../models/dashComplementosModel");
 var dashGeralModel = require("../models/dashGeralModel");
 
-var CARGOS_INTERNOS = ['ADMIN', 'INFRATECH'];
+var CARGOS_INTERNOS = ['INFRATECH'];
 
 function empresaDaSessao(req, res) {
     var usuario = req.usuario || {};
@@ -44,4 +44,59 @@ async function incidentes(req, res) {
     }
 }
 
-module.exports = { incidentes };
+
+/* Incidents da Central NOC: mesmo contrato da Visão Geral, porém liberado
+ * somente para quem tem acesso à dashboard de NOC.
+ */
+async function incidentesNoc(req, res) {
+    var idEmpresa = empresaDaSessao(req, res);
+    if (idEmpresa == null) return;
+
+    try {
+        var servidores = await dashGeralModel.buscarServidoresPermitidos(req.usuario || {});
+        var dados = await dashComplementosModel.incidentes({
+            idEmpresa: idEmpresa,
+            servidoresVisiveis: servidores
+        });
+        return res.status(200).json(dados);
+    } catch (erro) {
+        console.warn('[dashboard-noc] falha ao carregar incidentes do Jira', erro && erro.name);
+        return res.status(200).json(dashComplementosModel.incidentesVazios());
+    }
+}
+
+/* Histórico de incidentes consumido pela dashboard de confiabilidade. Usa a
+ * mesma consulta do Jira da Visão Geral, mas devolve o contrato de histórico
+ * que aquela tela espera — sem liberar a API exclusiva da Visão Geral.
+ */
+async function incidentesSarah(req, res) {
+    var idEmpresa = empresaDaSessao(req, res);
+    if (idEmpresa == null) return;
+
+    try {
+        var servidores = await dashGeralModel.buscarServidoresPermitidos(req.usuario || {});
+        var dados = await dashComplementosModel.incidentes({
+            idEmpresa: idEmpresa,
+            servidoresVisiveis: servidores
+        });
+        var historico = (Array.isArray(dados.abertos) ? dados.abertos : []).map(function (item) {
+            var criado = item.criado_em || new Date(Date.now() - Number(item.minutos || 0) * 60000).toISOString();
+            return {
+                id: item.id,
+                servidor: item.servidor,
+                recurso: item.recurso || '',
+                valor: item.valor == null ? null : item.valor,
+                prioridade: item.prioridade,
+                estado: 'aberto',
+                criado_em: criado,
+                url_jira: item.url_jira
+            };
+        });
+        return res.status(200).json({ historico: historico });
+    } catch (erro) {
+        console.warn('[dashboard-sarah] falha ao carregar incidentes do Jira', erro && erro.name);
+        return res.status(200).json({ historico: [] });
+    }
+}
+
+module.exports = { incidentes, incidentesNoc, incidentesSarah };

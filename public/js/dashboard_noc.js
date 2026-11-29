@@ -28,89 +28,6 @@
   };
 
   /* =====================================================================
-   * FALLBACK DEMONSTRATIVO (usado só se S3_BUCKET / noc.json indisponível)
-   * ===================================================================== */
-  const MOCK_HOSTS = [
-    { id_servidor: 101, nome: 'SRV-BR-04', localizacao: 'São Paulo · Zona A' },
-    { id_servidor: 102, nome: 'SRV-BR-03', localizacao: 'São Paulo · Zona B' },
-    { id_servidor: 103, nome: 'SRV-BR-02', localizacao: 'Campinas · Edge' },
-    { id_servidor: 104, nome: 'SRV-BR-05', localizacao: 'Rio de Janeiro · Zona A' },
-    { id_servidor: 105, nome: 'SRV-BR-01', localizacao: 'São Paulo · Core' },
-    { id_servidor: 106, nome: 'SRV-BR-06', localizacao: 'Curitiba · Backup' }
-  ];
-
-  const PERFIS_MOCK = {
-    'SRV-BR-04': { semTelemetria: true, ultimoEnvio: '21:30', atrasoMin: 15, cpu: null, ram: null, disco: null, down: null, up: null, processos: [] },
-    'SRV-BR-03': { ultimoEnvio: '21:45', atrasoMin: 0, cpu: 92, ram: 84, disco: 71, down: 110, up: 95, processos: [{ pid: 4812, nome: 'game-server', user: 'ubuntu' }, { pid: 1464, nome: 'redis-server', user: 'redis' }, { pid: 9021, nome: 'match_logger', user: 'ubuntu' }] },
-    'SRV-BR-02': { ultimoEnvio: '21:45', atrasoMin: 0, cpu: 64, ram: 81, disco: 58, down: 48, up: 32, processos: [{ pid: 2210, nome: 'postgres', user: 'postgres' }, { pid: 3104, nome: 'node-api', user: 'app' }, { pid: 1180, nome: 'nginx', user: 'www-data' }] },
-    'SRV-BR-05': { ultimoEnvio: '21:45', atrasoMin: 0, cpu: 52, ram: 61, disco: 83, down: 24, up: 18, processos: [{ pid: 5512, nome: 'backup-agent', user: 'root' }, { pid: 1922, nome: 'minio', user: 'minio' }] },
-    'SRV-BR-01': { ultimoEnvio: '21:45', atrasoMin: 0, cpu: 38, ram: 49, disco: 44, down: 16, up: 12, processos: [{ pid: 1044, nome: 'haproxy', user: 'haproxy' }, { pid: 2890, nome: 'auth-service', user: 'app' }] },
-    'SRV-BR-06': { ultimoEnvio: '21:45', atrasoMin: 0, cpu: 29, ram: 41, disco: 39, down: 7, up: 5, processos: [{ pid: 812, nome: 'systemd-journald', user: 'root' }, { pid: 2041, nome: 'prometheus-node', user: 'nobody' }] }
-  };
-
-  const hash = (str) => Math.abs([...str].reduce((h, ch) => ((h << 5) - h + ch.charCodeAt(0)) | 0, 0));
-
-  function gerarMockNocServidor(srv) {
-    const nome = String(srv.nome || 'SRV');
-    let p = PERFIS_MOCK[nome];
-    if (!p) {
-      const s = hash(nome);
-      const semTel = s % 11 === 0;
-      p = {
-        semTelemetria: semTel,
-        ultimoEnvio: semTel ? '21:25' : '21:45',
-        atrasoMin: semTel ? 20 : 0,
-        cpu: semTel ? null : 32 + (s % 63),
-        ram: semTel ? null : 40 + ((s >> 3) % 48),
-        disco: semTel ? null : 35 + ((s >> 5) % 52),
-        down: semTel ? null : 15 + (s % 85),
-        up: semTel ? null : 10 + (s % 65),
-        processos: semTel ? [] : [
-          { pid: 1200 + (s % 900), nome: 'game-worker', user: 'app' },
-          { pid: 3200 + (s % 500), nome: 'telemetry-agent', user: 'root' }
-        ]
-      };
-    }
-
-    // Gera série de 24h a cada 5 min (288 pontos) no formato exato de noc.json
-    const series = [];
-    const agora = new Date();
-    const s = hash(nome);
-    const totalPts = 288;
-    for (let i = 0; i < totalPts; i++) {
-      const t = new Date(agora.getTime() - (totalPts - 1 - i) * 5 * 60000);
-      if (p.semTelemetria && i >= totalPts - 4) continue;
-      const frac = i / (totalPts - 1);
-      const onda = Math.sin(i * 0.35 + (s % 5)) * 8 + Math.cos(i * 0.2) * 4;
-      const ultimo = !p.semTelemetria && i === totalPts - 1;
-      const baseCpu = p.cpu ?? 45;
-      const baseRam = p.ram ?? 55;
-      const baseDisco = p.disco ?? 48;
-      const baseDown = p.down ?? 20;
-      const baseUp = p.up ?? 14;
-      const horario = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-
-      series.push({
-        horario,
-        cpu_pct: ultimo ? baseCpu : Math.max(8, Math.min(99, Math.round(baseCpu - 12 + frac * 12 + onda))),
-        ram_pct: ultimo ? baseRam : Math.max(15, Math.min(97, Math.round(baseRam - 8 + frac * 8 + onda * 0.5))),
-        disco_pct: ultimo ? baseDisco : Math.max(10, Math.min(95, Math.round(baseDisco + onda * 0.15))),
-        download_mbps: ultimo ? baseDown : Math.max(2, Math.round(baseDown * (0.6 + 0.4 * Math.sin(i * 0.4 + 1)))),
-        upload_mbps: ultimo ? baseUp : Math.max(1, Math.round(baseUp * (0.6 + 0.35 * Math.cos(i * 0.35))))
-      });
-    }
-
-    return {
-      sem_telemetria: p.semTelemetria,
-      atraso_segundos: p.atrasoMin * 60,
-      ultimo_envio_hhmm: p.ultimoEnvio,
-      metricas_atuais: { cpu_pct: p.cpu, ram_pct: p.ram, disco_pct: p.disco, download_mbps: p.down, upload_mbps: p.up },
-      series_24h: series,
-      processos: p.processos
-    };
-  }
-
-  /* =====================================================================
    * CARREGAMENTO DO BANCO (MYSQL) + S3 GOLD (/servidor/noc/telemetria)
    * ===================================================================== */
   const aplicarLimites = (destino, itens) => {
@@ -151,7 +68,7 @@
         fetchJson(`/servidor/listar/${usuario.idEmpresa}`),
         fetchJson(`/servidor/alertas/globais/${usuario.idEmpresa}`),
         fetchJson('/servidor/noc/telemetria'),
-        fetchJson('/dash-geral/incidentes')
+        fetchJson('/servidor/noc/incidentes')
       ]);
       aplicarLimites(state.limitesGlobais, globais);
 
@@ -184,23 +101,19 @@
       }
     }
 
-    if (!usouBanco) {
-      listaHosts = MOCK_HOSTS.map((srv) => ({ ...srv, limites: clone(state.limitesGlobais) }));
-    }
-
     state.usouBanco = usouBanco;
     state.usouS3Real = usouS3Real;
 
     $('data-source-badge').textContent = usouS3Real
       ? 'S3 GOLD + MYSQL'
-      : usouBanco ? 'MYSQL + DEMONSTRAÇÃO (S3 NÃO CONFIGURADO)' : 'MODO DEMONSTRAÇÃO · DADOS SIMULADOS';
+      : usouBanco ? 'MYSQL · SEM TELEMETRIA GOLD' : 'SEM DADOS';
 
     state.servidores = listaHosts.map((srv) => {
       let raw = nocPorId.get(Number(srv.id_servidor));
+      /* Sem publicação Gold para este servidor, o estado é "sem telemetria":
+       * nunca substituímos a leitura ausente por valores inventados. */
       if (!raw) {
-        raw = usouS3Real
-          ? { sem_telemetria: true, atraso_segundos: null, ultima_coleta: null, metricas_atuais: {}, series_24h: [], processos: [] }
-          : gerarMockNocServidor(srv);
+        raw = { sem_telemetria: true, atraso_segundos: null, ultima_coleta: null, metricas_atuais: {}, series_24h: [], processos: [] };
       }
 
       const chamadosRota = jiraPorServidorId.get(Number(srv.id_servidor))
@@ -314,6 +227,11 @@
    * ===================================================================== */
   function renderizarDestaques() {
     const srvs = state.servidores;
+    if (!srvs.length) {
+      ['hl-critical-val', 'hl-offline-val', 'hl-warning-val'].forEach((id) => { $(id).textContent = 'Sem dados'; });
+      ['hl-critical-sub', 'hl-offline-sub', 'hl-warning-sub'].forEach((id) => { $(id).textContent = 'Aguardando servidores e telemetria publicada'; });
+      return;
+    }
     const criticos = srvs.filter((s) => s.estado === 'critical');
     const semTel = srvs.filter((s) => s.estado === 'neutral');
     const atencao = srvs.filter((s) => s.estado === 'warning');
@@ -400,7 +318,9 @@
 
     const container = $('fleet-rows');
     if (!filtrados.length) {
-      container.innerHTML = '<div class="fleet-empty">Nenhum servidor corresponde aos filtros atuais.</div>';
+      container.innerHTML = state.servidores.length
+        ? '<div class="fleet-empty">Nenhum servidor corresponde aos filtros atuais.</div>'
+        : '<div class="fleet-empty">Sem dados: nenhum servidor ativo encontrado para a empresa.</div>';
     } else {
       container.innerHTML = filtrados.map((s) => {
         const tel = s.telemetria;
@@ -484,12 +404,13 @@
       : series24h;
 
     if (passo <= 1 || filtrados.length <= 2) {
+      const numero = (v) => v == null ? null : Math.round(v);
       return filtrados.map((pt) => ({
         hora: String(pt.horario).slice(11, 16) || '—',
-        cpu: Math.round(pt.cpu_pct ?? 0),
-        ram: Math.round(pt.ram_pct ?? 0),
-        down: Math.round(pt.download_mbps ?? 0),
-        up: Math.round(pt.upload_mbps ?? 0)
+        cpu: numero(pt.cpu_pct),
+        ram: numero(pt.ram_pct),
+        down: numero(pt.download_mbps),
+        up: numero(pt.upload_mbps)
       }));
     }
 
@@ -505,7 +426,7 @@
 
     const media = (arr, k) => {
       const validos = arr.map((x) => x[k]).filter((v) => v != null);
-      return validos.length ? Math.round(validos.reduce((a, b) => a + b, 0) / validos.length) : 0;
+      return validos.length ? Math.round(validos.reduce((a, b) => a + b, 0) / validos.length) : null;
     };
 
     return Array.from(grupos.values()).map(({ bucket, pts }) => ({
@@ -531,7 +452,7 @@
     $('network-chart-title').textContent = `Rede — ${srv.nome}`;
     $('incidents-title').textContent = `Alertas e diagnóstico — ${srv.nome}`;
     $('resources-title').textContent = `Recursos e processos — ${srv.nome}`;
-    $('network-source-note').textContent = state.usouS3Real ? 'Leitura real S3 Gold (noc.json)' : 'Modo demonstração (S3 não configurado)';
+    $('network-source-note').textContent = state.usouS3Real ? 'Leitura real S3 Gold (dash-noc.json)' : 'Sem telemetria publicada no S3 Gold';
 
     // Gráfico 1: Recursos (CPU e RAM)
     if (tel.semTelemetria || series.length < 2) {

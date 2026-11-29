@@ -4,7 +4,7 @@
  */
 var dashGeralModel = require("../models/dashGeralModel");
 
-var CARGOS_INTERNOS = ['ADMIN', 'INFRATECH'];
+var CARGOS_INTERNOS = ['INFRATECH'];
 
 function obter(req, res) {
     var usuario = req.usuario || {};

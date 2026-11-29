@@ -18,7 +18,7 @@ async function carregarServidores(idEmpresa) {
 // identifica o objeto gold consultado
 function origemGold(idEmpresa) {
     const prefixo = (process.env.S3_GOLD_PREFIX || '03-gold/').replace(/^\/+|\/+$/g, '');
-    const objetoMetadados = `${prefixo}/empresa-${Number(idEmpresa)}/dashboard.json`;
+    const objetoMetadados = `${prefixo}/empresa-${Number(idEmpresa)}/dash-investigacao.json`;
     return {
         provedor: 'Amazon S3',
         camada: 'Gold',

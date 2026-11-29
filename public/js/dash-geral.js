@@ -432,7 +432,7 @@
   /* ---------- Tabela de incidentes (Jira) ---------- */
   function linkServidor(id, nome) {
     const link = el('a', 'fr-link-servidor', nome || String(id));
-    link.href = './especifica-servidor/dash-especifica.html?servidor=' + encodeURIComponent(id);
+    link.href = '/dashboard/especifica-servidor/investigacao-servidor.html?servidor=' + encodeURIComponent(id);
     return link;
   }
 

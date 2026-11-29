@@ -38,19 +38,19 @@
     </defs>
   </svg>
 
-  <aside class="header-left">
-    <div class="logo"><a href="#"><img src="/assets/icon/logo.png" alt="InfraTech"></a></div>
-    <hr class="linha">
-    <h3 class="nav-categoria secao-dashboards">
-      <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon-title"> Dashboards
-    </h3>
-    <a href="#" class="nav-item ativo">
-      <img src="/assets/imgs/dashboards.png" alt="" class="menu-icon"> Dashboard NOC
-    </a>
-    <div class="btn-logout" onclick="if (typeof limparSessao === 'function') limparSessao();" title="Sair do Sistema">
-      <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
-    </div>
-  </aside>
+          <aside class="header-left" aria-label="Navegação principal">
+        <div class="logo">
+            <a href="/dashboard/dash-geral.html" title="InfraTech">
+                <img src="/assets/icon/logo.png" alt="InfraTech">
+            </a>
+        </div>
+
+        <hr class="linha">
+
+        <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
+        </div>
+    </aside>
 
   <main class="conteudo-painel">
     <header class="barra-superior-painel">
@@ -250,7 +250,7 @@
           <div class="chart-scroll" id="network-chart-container"></div>
           <div class="chart-notes">
             <span>Descartes da interface: sem coleta no agente atual</span>
-            <em id="network-source-note">Telemetria S3 Gold (03-gold/noc.json)</em>
+            <em id="network-source-note">Telemetria S3 Gold (03-gold/empresa-{id}/dash-noc.json)</em>
           </div>
         </section>
 
@@ -311,7 +311,7 @@
 
             <div class="note-inline" style="font-size:12px;color:var(--noc-muted);display:flex;align-items:center;gap:6px;">
               <svg class="noc-icon" style="width:16px;height:16px" aria-hidden="true"><use href="#i-info"/></svg>
-              <em>Limites de atenção/crítico obtidos da tabela <code>metrica</code> / <code>limite_alerta_global</code>.</em>
+              <em>Limites de atenção/crítico obtidos da tabela <code>metrica</code>.</em>
             </div>
           </section>
         </div>
