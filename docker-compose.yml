@@ -18,7 +18,7 @@ services:
       retries: 10
 
   site:
-    image: luizdsilva/infratech-site:1.2
+    image: luizdsilva/infratech-site:1.5
     restart: unless-stopped
     env_file: ./infratech.env
     depends_on:
