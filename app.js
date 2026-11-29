@@ -33,6 +33,7 @@ var dashGeralRouter = require("./src/routes/dashGeral");
 var cadastroEmpresaRouter = require("./src/routes/cadastroEmpresa");
 var gerenciarEmpresaRouter = require("./src/routes/gerenciarEmpresa");
 var gerenciarFuncionarioRouter = require("./src/routes/gerenciarFuncionario");
+var dashboardSarahRouter = require("./src/routes/dashboardSarah");
 var agenteRouter = require("./src/routes/agente");
 var investigacaoRouter = require("./src/routes/investigacao");
 
@@ -94,6 +95,7 @@ app.use("/gerenciar_funcionario", autorizacao.autenticar, autorizacao.exigirPerm
 app.use("/agente", agenteRouter);
 app.use("/planejamento", autorizacao.autenticar, planejamentoRouter);
 app.use("/servidorTeste", autorizacao.autenticar, autorizacao.exigirPermissao('administrar'), servidoresTesteRouter);
+app.use("/dashboardSarah", autorizacao.autenticar, dashboardSarahRouter);
 
 module.exports = app;
 
