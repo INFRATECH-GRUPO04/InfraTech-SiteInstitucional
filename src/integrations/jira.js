@@ -72,6 +72,50 @@ function nomeFallback(summary, descricao) {
     return encontrado ? encontrado[1].trim() : null;
 }
 
+function normalizarRecurso(textoRecurso) {
+    var limpo = String(textoRecurso || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    if (limpo === 'memoria') return 'ram';
+    if (limpo === 'cpu' || limpo === 'ram' || limpo === 'disco' || limpo === 'rede') return limpo;
+    return '';
+}
+
+function extrairRecurso(summary, descricao) {
+    var fontes = [summary, descricao];
+    for (var i = 0; i < fontes.length; i += 1) {
+        var fonte = String(fontes[i] || '');
+        var explicito = /(?:recurso|componente|m[eé]trica)\s*[:=-]\s*(cpu|ram|mem[oó]ria|disco|rede)/i.exec(fonte);
+        if (explicito) return normalizarRecurso(explicito[1]);
+    }
+    for (var j = 0; j < fontes.length; j += 1) {
+        var fonteToken = String(fontes[j] || '');
+        var token = /\b(CPU|RAM|DISCO|REDE|MEM[ÓO]RIA)\b/i.exec(fonteToken);
+        if (token) return normalizarRecurso(token[1]);
+    }
+    return '';
+}
+
+function extrairValor(summary, descricao) {
+    var fontes = [summary, descricao];
+    var padroes = [
+        /(?:leitura|m[eé]dia|valor|uso)[^\n%]{0,40}?(\d+(?:[.,]\d+)?)\s*%/i,
+        /\b(?:cpu|ram|disco|rede)\b[^\n%]{0,25}?(\d+(?:[.,]\d+)?)\s*%/i,
+        /(\d+(?:[.,]\d+)?)\s*%/
+    ];
+    for (var p = 0; p < padroes.length; p += 1) {
+        for (var i = 0; i < fontes.length; i += 1) {
+            var m = padroes[p].exec(String(fontes[i] || ''));
+            if (!m) continue;
+            var numero = Number(m[1].replace(',', '.'));
+            if (Number.isFinite(numero)) return numero;
+        }
+    }
+    return null;
+}
+
 function normalizarIssue(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var key = String(raw.key || '').trim();
@@ -101,7 +145,9 @@ function normalizarIssue(raw) {
         responsavel: assignee && texto(assignee.displayName) ? texto(assignee.displayName) : null,
         empresaId: empresaId,
         servidorId: servidorId,
-        nomeFallback: nomeFallback(summary, descricao)
+        nomeFallback: nomeFallback(summary, descricao),
+        recurso: extrairRecurso(summary, descricao),
+        valor: extrairValor(summary, descricao)
     };
 }
 

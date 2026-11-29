@@ -51,10 +51,10 @@ function listarComponentesPorServidor(idServidor) {
             m.limite_critico 
         FROM componente c
         LEFT JOIN metrica m ON m.fk_componente = c.id_componente AND (m.nome = 'uso_percentual' OR (c.tipo = 'rede' AND m.nome = 'perda_pacotes'))
-        WHERE c.fk_servidor = ${idServidor};
+        WHERE c.fk_servidor = ?;
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [Number(idServidor)]);
 }
 
 function servidorPertenceEmpresa(idServidor, idEmpresa) {

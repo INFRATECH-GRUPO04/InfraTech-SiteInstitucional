@@ -49,7 +49,7 @@ async function metadados(req, res) {
                 capturasValidas: Number(historico && historico.capturas_validas || 0),
                 frequenciaEsperadaSegundos: Number(historico && historico.frequencia_esperada_segundos
                     || gold && gold.frequencia_esperada_segundos || 60),
-                temHistorico: Boolean(historico && historico.particoes && historico.particoes.length)
+                temHistorico: Boolean(historico && ((Array.isArray(historico.particoes) && historico.particoes.length) || Number(historico.capturas_validas) > 0))
             };
         });
         return res.status(200).json({

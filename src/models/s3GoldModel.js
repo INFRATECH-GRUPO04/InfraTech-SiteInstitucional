@@ -1,14 +1,40 @@
+var fs = require("fs");
+var path = require("path");
 var sdk = require("@aws-sdk/client-s3");
 var s3 = require("../database/s3Config");
-var PREFIXO = (process.env.S3_GOLD_PREFIX || "03-gold/").replace(/\/+$/, "") + "/";
-var RAIZ = PREFIXO + "metricas/";
-var ARQUIVO = "dash-metricas.json";
 
-function prefixo(idEmpresa, idServidor, data) {
-    return RAIZ + "empresa_id=" + idEmpresa + "/servidor_id=" + idServidor + "/data=" + data + "/";
+function obterPrefixo() {
+    return String(process.env.S3_GOLD_PREFIX || "03-gold/").replace(/^\/+|\/+$/g, "") + "/";
+}
+
+function usarLocal() {
+    var bucket = String(process.env.S3_BUCKET || "").trim();
+    return process.env.DASH_GOLD_LOCAL === "1" || !bucket || bucket === "nome_bucket";
+}
+
+function chaveIndice(idEmpresa) {
+    return obterPrefixo() + "empresa-" + Number(idEmpresa) + "/dash-metricas.json";
+}
+
+function prefixoServidor(idEmpresa, idServidor) {
+    return obterPrefixo() + "metricas/empresa_id=" + Number(idEmpresa) + "/servidor_id=" + Number(idServidor) + "/";
+}
+
+function chaveParticao(idEmpresa, idServidor, data) {
+    return prefixoServidor(idEmpresa, idServidor) + "data=" + data + "/dash-metricas.json";
 }
 
 async function listar(prefix, delimiter) {
+    if (usarLocal()) {
+        var dir = path.join(process.cwd(), prefix);
+        try {
+            var nomes = await fs.promises.readdir(dir);
+            return nomes.map(function (nome) { return prefix + nome; });
+        } catch (erro) {
+            if (erro.code === "ENOENT") return [];
+            throw erro;
+        }
+    }
     var token;
     var chaves = [];
     do {
@@ -36,12 +62,29 @@ function dias(inicio, fim) {
     return saida;
 }
 
-async function lerObjeto(chave) {
-    var objeto = await s3.send(new sdk.GetObjectCommand({
-        Bucket: process.env.S3_BUCKET,
-        Key: chave
-    }));
-    return JSON.parse(await objeto.Body.transformToString());
+async function lerObjetoOpcional(chave) {
+    if (usarLocal()) {
+        var caminho = path.join(process.cwd(), chave);
+        try {
+            return JSON.parse(await fs.promises.readFile(caminho, "utf8"));
+        } catch (erro) {
+            if (erro.code === "ENOENT") return null;
+            throw erro;
+        }
+    }
+    try {
+        var objeto = await s3.send(new sdk.GetObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: chave
+        }));
+        return JSON.parse(await objeto.Body.transformToString());
+    } catch (erro) {
+        var status = erro.$metadata && erro.$metadata.httpStatusCode;
+        if (erro.name === "NoSuchKey" || erro.name === "NotFound" || status === 404) {
+            return null;
+        }
+        throw erro;
+    }
 }
 
 function horarios(documento) {
@@ -76,22 +119,24 @@ function mediasDe(lista) {
 }
 
 async function lerServidor(idEmpresa, idServidor, inicio, fim) {
-    var chaves = [];
-    for (var data of dias(inicio, fim)) {
-        var encontradas = await listar(prefixo(idEmpresa, idServidor, data));
-        encontradas.forEach(function (chave) {
-            if (chave.endsWith("/" + ARQUIVO)) chaves.push(chave);
-        });
+    var datas = dias(inicio, fim);
+    var chaves = datas.map(function (data) {
+        return chaveParticao(idEmpresa, idServidor, data);
+    });
+
+    var lidos = await Promise.all(chaves.map(lerObjetoOpcional));
+    var pares = [];
+    for (var i = 0; i < lidos.length; i += 1) {
+        if (lidos[i]) {
+            pares.push({ data: datas[i], chave: chaves[i], doc: lidos[i] });
+        }
     }
-    if (!chaves.length) return null;
-    chaves.sort();
+    if (!pares.length) return null;
 
-    var documentos = await Promise.all(chaves.map(lerObjeto));
-
-    var listaDias = documentos.map(function (doc, i) {
-        var m = chaves[i].match(/data=(\d{4}-\d{2}-\d{2})\//);
+    var listaDias = pares.map(function (item) {
+        var doc = item.doc;
         return {
-            data: doc.data || (m ? m[1] : null),
+            data: doc.data || item.data,
             nomeServidor: doc.nome_servidor || null,
             geradoEm: doc.gerado_em || null,
             medias: doc.medias || null,
@@ -99,8 +144,8 @@ async function lerServidor(idEmpresa, idServidor, inicio, fim) {
         };
     });
 
-    var todas = documentos.reduce(function (acc, doc) {
-        return acc.concat(capturas(doc, idServidor));
+    var todas = pares.reduce(function (acc, item) {
+        return acc.concat(capturas(item.doc, idServidor));
     }, []).sort(function (a, b) {
         return String(a.dataHora).localeCompare(String(b.dataHora));
     });
@@ -115,21 +160,36 @@ async function lerServidor(idEmpresa, idServidor, inicio, fim) {
 }
 
 async function ultimaLeitura(idEmpresa, idServidor) {
-    var pastas = await listar(RAIZ + "empresa_id=" + idEmpresa + "/servidor_id=" + idServidor + "/", "/");
-    var data = pastas.map(function (pasta) {
-        var parte = pasta.match(/data=(\d{4}-\d{2}-\d{2})\//);
-        return parte ? parte[1] : null;
-    }).filter(Boolean).sort().pop();
-    if (!data) return null;
-    var chaves = (await listar(prefixo(idEmpresa, idServidor, data))).filter(function (chave) {
-        return chave.endsWith("/" + ARQUIVO);
-    }).sort();
-    if (!chaves.length) return null;
-    var documento = await lerObjeto(chaves[chaves.length - 1]);
+    var chaveUltima = null;
+    var indice = await lerObjetoOpcional(chaveIndice(idEmpresa));
+    if (indice && Array.isArray(indice.servidores)) {
+        var servidorIndice = indice.servidores.find(function (s) {
+            return Number(s && s.id_servidor) === Number(idServidor);
+        });
+        if (servidorIndice && Array.isArray(servidorIndice.particoes) && servidorIndice.particoes.length) {
+            chaveUltima = servidorIndice.particoes.slice().sort().pop();
+        }
+    }
+
+    if (!chaveUltima) {
+        var dataMaisRecente = (await listar(prefixoServidor(idEmpresa, idServidor), "/"))
+            .map(function (pasta) {
+                var parte = pasta.match(/data=(\d{4}-\d{2}-\d{2})(?:\/|$)/);
+                return parte ? parte[1] : null;
+            })
+            .filter(Boolean)
+            .sort()
+            .pop();
+        if (!dataMaisRecente) return null;
+        chaveUltima = chaveParticao(idEmpresa, idServidor, dataMaisRecente);
+    }
+
+    var documento = await lerObjetoOpcional(chaveUltima);
+    if (!documento) return null;
     var lista = capturas(documento, idServidor);
     var ultima = lista[lista.length - 1];
     if (!ultima) return null;
-        var hs = horarios(documento);
+    var hs = horarios(documento);
     var ultimoHorario = hs[hs.length - 1] || {};
     return Object.assign({}, ultima, {
         nomeServidor: documento.nome_servidor || null,

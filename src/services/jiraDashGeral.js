@@ -25,6 +25,7 @@ var cacheEmpresa = new Map();
 function stub() {
     return {
         abertos: [],
+        historico: [],
         por_dia: {
             '7d': { rotulos: [], valores: [] },
             '30d': { rotulos: [], valores: [] }
@@ -181,6 +182,26 @@ function montarAbertos(issues, nomesPorId) {
         });
 }
 
+function montarHistorico(issues, nomesPorId) {
+    return issues.filter(function (issue) { return Boolean(issue && issue.criadoEm); })
+        .sort(function (a, b) {
+            return b.criadoEm.getTime() - a.criadoEm.getTime() || a.key.localeCompare(b.key);
+        })
+        .map(function (issue) {
+            return {
+                id: issue.key,
+                id_servidor: issue.servidorId,
+                servidor: nomeServidor(issue, nomesPorId),
+                recurso: issue.recurso || '',
+                valor: issue.valor == null ? null : issue.valor,
+                prioridade: prioridadeFront(issue.prioridadeNome),
+                estado: estaConcluida(issue) ? 'resolvido' : 'aberto',
+                criado_em: issue.criadoEm ? issue.criadoEm.toISOString() : null,
+                url_jira: jira.urlIssue(issue.key)
+            };
+        });
+}
+
 function montarPorDia(issues, todosOsDias) {
     var contadores = {};
     todosOsDias.forEach(function (dia) { contadores[dia.chave] = 0; });
@@ -278,6 +299,7 @@ async function obterDadosJiraEmpresa(opcoes) {
 
     return {
         abertos: montarAbertos(issues, nomesPorId),
+        historico: montarHistorico(issues, nomesPorId),
         por_dia: montarPorDia(issues, todosOsDias),
         mttr: montarMttr(issues),
         ranking_problematicos: montarRanking(issues, servidores, chaves30d)

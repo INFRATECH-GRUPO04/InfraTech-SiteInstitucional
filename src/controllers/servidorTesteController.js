@@ -254,16 +254,20 @@ function obterDadosDashboard(req, res) {
         .then(([servidoresBanco, linhasLimites, dadosS3]) => {
             var mapaLimites = montarMapaLimitesPorServidor(linhasLimites);
 
-            var empresaS3 = (dadosS3 && Array.isArray(dadosS3.empresas))
-                ? dadosS3.empresas.find((emp) => Number(emp.id_empresa) === Number(idEmpresa))
-                : null;
+            var servidoresS3 = [];
+            if (dadosS3 && Array.isArray(dadosS3.servidores)) {
+                servidoresS3 = dadosS3.servidores;
+            } else if (dadosS3 && Array.isArray(dadosS3.empresas)) {
+                var empresaS3 = dadosS3.empresas.find((emp) => Number(emp.id_empresa) === Number(idEmpresa));
+                if (empresaS3 && Array.isArray(empresaS3.servidores)) {
+                    servidoresS3 = empresaS3.servidores;
+                }
+            }
 
             var mapaServidoresS3 = {};
-            if (empresaS3 && Array.isArray(empresaS3.servidores)) {
-                empresaS3.servidores.forEach((srv) => {
-                    mapaServidoresS3[srv.id_servidor] = srv;
-                });
-            }
+            servidoresS3.forEach((srv) => {
+                mapaServidoresS3[srv.id_servidor] = srv;
+            });
 
             var servidoresFiltrados = servidoresBanco.map((srvBanco) => {
                 var dadosMetricas = mapaServidoresS3[srvBanco.id_servidor];

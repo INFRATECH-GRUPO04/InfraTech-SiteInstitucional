@@ -5,9 +5,8 @@
 var fs = require("fs");
 var path = require("path");
 var clientS3 = require("@aws-sdk/client-s3");
+var s3 = require("../database/s3Config");
 var database = require("../database/config");
-
-var s3 = new clientS3.S3Client({ region: process.env.AWS_REGION || "us-east-1" });
 
 /* Busca as premissas financeiras da empresa, incluindo o responsável quando
  * houver um gestor vinculado. */
@@ -139,7 +138,7 @@ function obterPrefixoGold() {
 
 /* Lê um arquivo JSON específico da camada Gold (bucket único S3 ou pasta local em dev). */
 function lerArquivoGold(bucket, chave) {
-    if (bucket && bucket !== "nome_bucket") {
+    if (process.env.DASH_GOLD_LOCAL !== "1" && bucket && bucket !== "nome_bucket") {
         return s3.send(new clientS3.GetObjectCommand({ Bucket: bucket, Key: chave }))
             .then(function (resposta) {
                 return resposta.Body.transformToString();

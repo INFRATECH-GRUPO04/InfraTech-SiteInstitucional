@@ -5,9 +5,8 @@ var crypto = require("crypto");
 var fs = require("fs");
 var path = require("path");
 var clientS3 = require("@aws-sdk/client-s3");
+var s3 = require("../database/s3Config");
 var servidorModel = require("../models/servidorModel");
-
-var s3 = new clientS3.S3Client({ region: process.env.AWS_REGION || "us-east-1" });
 
 
 /* Valida o nome e a empresa da sessão antes de solicitar ao model a criação
@@ -301,8 +300,13 @@ function atualizarChave(req, res) {
         });
 }
 
+function usarGoldLocalNoc() {
+    var bucket = String(process.env.S3_BUCKET || "").trim();
+    return process.env.DASH_GOLD_LOCAL === "1" || !bucket || bucket === "nome_bucket";
+}
+
 function lerJsonNocS3(chave) {
-    if (process.env.S3_BUCKET) {
+    if (!usarGoldLocalNoc()) {
         return s3.send(new clientS3.GetObjectCommand({
             Bucket: process.env.S3_BUCKET,
             Key: chave
@@ -336,7 +340,7 @@ function obterTelemetriaNoc(req, res) {
             dados = dados || {};
             return res.status(200).json({
                 disponivel: true,
-                fonte: process.env.S3_BUCKET ? "s3-gold" : "local-gold",
+                fonte: usarGoldLocalNoc() ? "local-gold" : "s3-gold",
                 id_empresa: dados.id_empresa || idEmpresa,
                 gerado_em: dados.gerado_em || null,
                 offline_timeout_segundos: dados.offline_timeout_segundos || 900,
@@ -348,7 +352,7 @@ function obterTelemetriaNoc(req, res) {
             if (codigo === "NoSuchKey" || codigo === 404) {
                 return res.status(200).json({
                     disponivel: false,
-                    motivo: process.env.S3_BUCKET ? "dash-noc.json ainda não gerado no S3" : "S3_BUCKET não configurado",
+                    motivo: usarGoldLocalNoc() ? "dash-noc.json ainda não gerado localmente" : "dash-noc.json ainda não gerado no S3",
                     servidores: []
                 });
             }

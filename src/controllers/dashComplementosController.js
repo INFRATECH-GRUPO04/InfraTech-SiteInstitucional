@@ -75,24 +75,13 @@ async function incidentesSarah(req, res) {
 
     try {
         var servidores = await dashGeralModel.buscarServidoresPermitidos(req.usuario || {});
-        var dados = await dashComplementosModel.incidentes({
+        var dados = await jiraDashGeral.obterDadosJiraEmpresa({
             idEmpresa: idEmpresa,
             servidoresVisiveis: servidores
         });
-        var historico = (Array.isArray(dados.abertos) ? dados.abertos : []).map(function (item) {
-            var criado = item.criado_em || new Date(Date.now() - Number(item.minutos || 0) * 60000).toISOString();
-            return {
-                id: item.id,
-                servidor: item.servidor,
-                recurso: item.recurso || '',
-                valor: item.valor == null ? null : item.valor,
-                prioridade: item.prioridade,
-                estado: 'aberto',
-                criado_em: criado,
-                url_jira: item.url_jira
-            };
+        return res.status(200).json({
+            historico: Array.isArray(dados && dados.historico) ? dados.historico : []
         });
-        return res.status(200).json({ historico: historico });
     } catch (erro) {
         console.warn('[dashboard-sarah] falha ao carregar incidentes do Jira', erro && erro.name);
         return res.status(200).json({ historico: [] });

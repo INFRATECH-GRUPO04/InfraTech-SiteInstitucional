@@ -54,19 +54,19 @@
             <div class="kpis" id="kpis">
                 <div class="kpi cards">
                     <div class="titulo-conteudo">Componente com mais alertas</div>
-                    <div class="conteudo">RAM</div>
+                    <div class="conteudo">—</div>
                     <div class="especificacao">
-                        <div class="alerta" style="color: #fbbf24;">10 Atenção</div>
-                        <div class="alerta" style="color: #f04a55;">10 Crítico</div>
+                        <div class="alerta" style="color: #fbbf24;">— Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">— Crítico</div>
                     </div>
                 </div>
                 <div class="kpi cards">
                     <div class="titulo-conteudo">Saúde do servidor</div>
                     <div class="conteudo-saude">
-                        <div class="conteudo" style="color: #fbbf24;">80%</div>
+                        <div class="conteudo">—</div>
                         <div class="especificacao">
                             <div class="barra-fundo">
-                                <div class="barra-preenchida" style="width: 80%; background-color: #fbbf24;"></div>
+                                <div class="barra-preenchida" style="width: 0%;"></div>
                             </div>
                         </div>
                     </div>
@@ -74,15 +74,15 @@
 
                 <div class="kpi cards">
                     <div class="titulo-conteudo">Maior variação</div>
-                    <div class="conteudo" style="color: #f04a55;;">CPU 89%</div>
-                    <div class="especificacao" style="color: #f04a55;">+21</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">—</div>
                 </div>
                 <div class="kpi cards" id="kpi_alertas_jira">
                     <div class="titulo-conteudo">Alertas registrados</div>
-                    <div class="conteudo">4</div>
+                    <div class="conteudo">0</div>
                     <div class="especificacao">
-                        <div class="alerta" style="color: #fbbf24;">2 Atenção</div>
-                        <div class="alerta" style="color: #f04a55;">1 Crítico</div>
+                        <div class="alerta" style="color: #fbbf24;">0 Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">0 Crítico</div>
                     </div>
                 </div>
             </div>
@@ -105,60 +105,7 @@
                         <div class="titulo-card">Maior variação dos componentes</div>
                         <div class="subtitulo-ocorrencias">Maior variação no período (atual - anterior)</div>
 
-                        <div class="lista-ranking" id="lista_ranking">
-                            <div class="item-ranking">
-                                <div class="ranking-topo">
-                                    <span class="ranking-nome">CPU</span>
-                                    <span class="ranking-percentual valor-critico">89%</span>
-                                    <span class="ranking-hora">16:40</span>
-                                </div>
-                                <div class="variacao">
-                                    <div class="barra-fundo">
-                                        <div class="barra-preenchida critico" style="width: 89%"></div>
-                                    </div>
-                                    <span class="ranking-variacao valor-critico">+ 21</span>
-                                </div>
-                            </div>
-                            <div class="item-ranking">
-                                <div class="ranking-topo">
-                                    <span class="ranking-nome">RAM</span>
-                                    <span class="ranking-percentual valor-critico">76%</span>
-                                    <span class="ranking-hora">12:27</span>
-                                </div>
-                                <div class="variacao">
-                                    <div class="barra-fundo">
-                                        <div class="barra-preenchida critico" style="width: 76%"></div>
-                                    </div>
-                                    <span class="ranking-variacao valor-critico">+ 18</span>
-                                </div>
-                            </div>
-                            <div class="item-ranking">
-                                <div class="ranking-topo">
-                                    <span class="ranking-nome">Disco</span>
-                                    <span class="ranking-percentual valor-atencao">79%</span>
-                                    <span class="ranking-hora">20:54</span>
-                                </div>
-                                <div class="variacao">
-                                    <div class="barra-fundo">
-                                        <div class="barra-preenchida atencao" style="width: 79%"></div>
-                                    </div>
-                                    <span class="ranking-variacao valor-atencao">+ 15</span>
-                                </div>
-                            </div>
-                            <div class="item-ranking">
-                                <div class="ranking-topo">
-                                    <span class="ranking-nome">Rede</span>
-                                    <span class="ranking-percentual valor-atencao">76%</span>
-                                    <span class="ranking-hora">17:38</span>
-                                </div>
-                                <div class="variacao">
-                                    <div class="barra-fundo">
-                                        <div class="barra-preenchida atencao" style="width: 76%"></div>
-                                    </div>
-                                    <span class="ranking-variacao valor-atencao">+ 12</span>
-                                </div>
-                            </div>
-                        </div>
+                        <div class="lista-ranking" id="lista_ranking"></div>
                     </div>
                     <div class="card-uso-recursos cards">
                         <div class="titulo-card">Uso de recursos</div>
@@ -174,8 +121,6 @@
                         <div class="cabecalho-logs">
                             <div>
                                 <div class="titulo-card">Alertas registrados</div>
-                                <!-- <div class="subtitulo-ocorrencias">Leituras registradas no mesmo período e nas séries do
-                                gráfico.</div> -->
                             </div>
                             <div class="contador-logs" id="contador_logs">0</div>
                         </div>
@@ -198,63 +143,12 @@
                     <div class="card-demanda-mapa-calor cards">
                         <div class="titulo-card">Saúde por Período</div>
                         <div class="mapa-calor" id="mapa_calor">
-                            <!-- cabeçalho -->
                             <div class="linha-calor linha-calor-topo">
                                 <div class="legenda-calor">DIA / SAÚDE (%)</div>
                                 <div class="coluna-periodo">Manhã<span>06-12h</span></div>
                                 <div class="coluna-periodo">Tarde<span>12-18h</span></div>
                                 <div class="coluna-periodo">Noite<span>18-24h</span></div>
                                 <div class="coluna-periodo">Madrugada<span>00-06h</span></div>
-                            </div>
-
-                            <div class="linha-calor">
-                                <div class="dia-calor">Segunda · 19/10</div>
-                                <div class="celula-calor normal">56%</div>
-                                <div class="celula-calor normal">68%</div>
-                                <div class="celula-calor atencao">84%</div>
-                                <div class="celula-calor normal">48%</div>
-                            </div>
-                            <div class="linha-calor">
-                                <div class="dia-calor">Terça · 20/10</div>
-                                <div class="celula-calor normal">58%</div>
-                                <div class="celula-calor normal">72%</div>
-                                <div class="celula-calor critico">88%</div>
-                                <div class="celula-calor normal">51%</div>
-                            </div>
-                            <div class="linha-calor">
-                                <div class="dia-calor">Quarta · 21/10</div>
-                                <div class="celula-calor normal">61%</div>
-                                <div class="celula-calor atencao">76%</div>
-                                <div class="celula-calor critico">91%</div>
-                                <div class="celula-calor normal">55%</div>
-                            </div>
-                            <div class="linha-calor">
-                                <div class="dia-calor">Quinta · 22/10</div>
-                                <div class="celula-calor normal">60%</div>
-                                <div class="celula-calor atencao">79%</div>
-                                <div class="celula-calor critico">92%</div>
-                                <div class="celula-calor normal">57%</div>
-                            </div>
-                            <div class="linha-calor">
-                                <div class="dia-calor">Sexta · 23/10</div>
-                                <div class="celula-calor normal">64%</div>
-                                <div class="celula-calor atencao">85%</div>
-                                <div class="celula-calor critico">96%</div>
-                                <div class="celula-calor normal">68%</div>
-                            </div>
-                            <div class="linha-calor">
-                                <div class="dia-calor">Sábado · 24/10</div>
-                                <div class="celula-calor normal">69%</div>
-                                <div class="celula-calor critico">93%</div>
-                                <div class="celula-calor critico">99%</div>
-                                <div class="celula-calor atencao">82%</div>
-                            </div>
-                            <div class="linha-calor">
-                                <div class="dia-calor">Domingo · 25/10</div>
-                                <div class="celula-calor normal">65%</div>
-                                <div class="celula-calor atencao">86%</div>
-                                <div class="celula-calor critico">97%</div>
-                                <div class="celula-calor atencao">77%</div>
                             </div>
                         </div>
                     </div>
@@ -282,29 +176,36 @@
 
         fetch('/dashboardSarah/servidores', { cache: 'no-store' })
             .then(function (response) {
+                if (response.status === 204) {
+                    mostrarSemServidor();
+                    return;
+                }
                 if (response.ok) {
                     response.json().then(function (resposta) {
+                        if (!Array.isArray(resposta) || resposta.length === 0) {
+                            mostrarSemServidor();
+                            return;
+                        }
                         for (var i = 0; i < resposta.length; i++) {
                             filtro_servidor.innerHTML += `
-                            <option value="${resposta[i].id_servidor}">${resposta[i].nome}</option>
+                            <option value="${resposta[i].id_servidor}">${escapeHtml(resposta[i].nome)}</option>
                             `;
                         }
 
-                        // Agora o select já tem opções: o value existe
                         if (filtro_servidor.options.length > 0) {
                             filtro_servidor.selectedIndex = 0;
-                            atualizarDashboard();       //  era carregarServidor(filtro_servidor.value)
-
+                            atualizarDashboard();
                         } else {
                             mostrarSemServidor();
                         }
                     });
                 } else {
-                    console.log("Não funfou");
+                    mostrarSemServidor();
                 }
             })
             .catch(function (error) {
                 console.error("Erro na obtenção de dados", error);
+                mostrarSemServidor();
             });
 
 
@@ -446,14 +347,20 @@
 
         function alertasFiltradosJira() {
             if (!historicoJira.carregado) return [];
+            var idSelecionado = Number(filtroServidor && filtroServidor.value);
             var nomeServidor = servidorSelecionado();
             var inicio = filtroDataInicio.value;
             var fim = filtroDataFinal.value;
             if (!nomeServidor || !inicio || !fim) return [];
 
             return historicoJira.itens.filter(function (item) {
-                var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
-                if (servidor !== nomeServidor) return false;
+                var idItem = Number(item && item.id_servidor);
+                if (Number.isInteger(idItem) && idItem > 0 && Number.isInteger(idSelecionado) && idSelecionado > 0) {
+                    if (idItem !== idSelecionado) return false;
+                } else {
+                    var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
+                    if (servidor !== nomeServidor) return false;
+                }
                 var recurso = String((item && (item.recurso || item.componente)) || '').trim();
                 if (!recursoCombinaJira(recurso, filtroComponentes.value)) return false;
                 var criada = dataCriacaoJira(item);
@@ -774,7 +681,7 @@
                             }).join('')}
                         </div>`;
                 }).join('')
-                : `<div class="linha-calor"><div class="dia-calor">Sem dados</div><div class="celula-calor" colspan="4">—</div></div>`;
+                : `<div class="linha-calor"><div class="dia-calor">Sem dados</div><div class="celula-calor">—</div><div class="celula-calor">—</div><div class="celula-calor">—</div><div class="celula-calor">—</div></div>`;
 
             return `${cabecalhoCalor}${corpoCalor}`;
         }
@@ -910,9 +817,11 @@
         async function carregarLimites(idServidor) {
             COMPONENTES.forEach(function (comp) { limites[comp.chave] = { atencao: null, critico: null }; });
             var response = await fetch(`/servidor/listarComponentes/${idServidor}`, { cache: 'no-store' });
+            if (response.status === 204) return;
             if (!response.ok) throw new Error("Falha ao buscar limites");
 
             var resposta = await response.json();
+            if (!Array.isArray(resposta)) return;
 
             for (var i = 0; i < resposta.length; i++) {
                 var tipo = String(resposta[i].tipo).toLowerCase();
@@ -921,7 +830,6 @@
                     limites[tipo].critico = Number(resposta[i].limite_critico);
                 }
             }
-            console.log("Limites:", limites);
         }
 
         function esconderKpis() {
@@ -1170,13 +1078,11 @@
         }
 
         filtroDataInicio.addEventListener('change', function () {
-            console.log(filtro_data_inicio.value);
             atualizarDashboard();
         });
 
         filtroDataFinal.addEventListener('change', function () {
-            console.log(filtro_data_inicio.value);
-            atualizarDashboard()
+            atualizarDashboard();
         });
 
         function validarDatas() {

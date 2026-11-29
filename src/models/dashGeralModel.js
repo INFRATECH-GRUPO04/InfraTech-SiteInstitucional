@@ -9,6 +9,8 @@
  */
 var fs = require('fs/promises');
 var path = require('path');
+var S3 = require('@aws-sdk/client-s3');
+var s3 = require('../database/s3Config');
 var database = require('../database/config');
 var servidorModel = require('./servidorModel');
 var jiraDashGeral = require('../services/jiraDashGeral');
@@ -36,8 +38,12 @@ function erroGoldNaoEncontrado(mensagem) {
  * 03-gold/empresa-{id}/dash-geral.json na raiz do projeto.
  */
 async function lerGold(idEmpresa) {
+    var prefixo = String(process.env.S3_GOLD_PREFIX || '03-gold/').replace(/^\/+/, '');
+    if (prefixo && !prefixo.endsWith('/')) prefixo += '/';
+    var chave = prefixo + 'empresa-' + idEmpresa + '/dash-geral.json';
+
     if (process.env.DASH_GOLD_LOCAL === '1') {
-        var arquivo = path.join(process.cwd(), '03-gold', 'empresa-' + idEmpresa, 'dash-geral.json');
+        var arquivo = path.join(process.cwd(), chave);
         try {
             return JSON.parse(await fs.readFile(arquivo, 'utf8'));
         } catch (erro) {
@@ -50,14 +56,8 @@ async function lerGold(idEmpresa) {
     if (!bucket) throw new Error('S3_BUCKET não configurado.');
 
     // Caminho final: s3://<S3_BUCKET>/<S3_GOLD_PREFIX>/empresa-{id}/dash-geral.json
-    var prefixo = String(process.env.S3_GOLD_PREFIX || '03-gold/').replace(/^\/+/, '');
-    if (prefixo && !prefixo.endsWith('/')) prefixo += '/';
-    var chave = prefixo + 'empresa-' + idEmpresa + '/dash-geral.json';
-    var S3 = require('@aws-sdk/client-s3');
-    var cliente = new S3.S3Client({ region: process.env.AWS_REGION || 'us-east-1' });
-
     try {
-        var resposta = await cliente.send(new S3.GetObjectCommand({ Bucket: bucket, Key: chave }));
+        var resposta = await s3.send(new S3.GetObjectCommand({ Bucket: bucket, Key: chave }));
         return JSON.parse(await resposta.Body.transformToString());
     } catch (erro) {
         var status = erro.$metadata && erro.$metadata.httpStatusCode;

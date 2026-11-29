@@ -2,28 +2,25 @@
  * Este arquivo: Conecta ao bucket S3 da AWS e recupera o arquivo dash-qa.json
  * gerado pela ETL na camada Gold para a empresa autenticada.
  */
-var { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
-
-var configS3 = {
-    region: process.env.AWS_REGION || "us-east-1"
-};
-
-// Só usa credenciais explícitas se estiverem preenchidas no .env (ambiente local).
-// Na EC2, sem essas variáveis, o SDK usa a IAM Role da máquina automaticamente.
-if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
-    configS3.credentials = {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        sessionToken: process.env.AWS_SESSION_TOKEN || undefined
-    };
-}
-
-var s3Client = new S3Client(configS3);
+var fs = require("fs");
+var path = require("path");
+var { GetObjectCommand } = require("@aws-sdk/client-s3");
+var s3Client = require("../database/s3Config");
 
 async function buscarDashboardGeral(idEmpresa) {
-    var bucket = process.env.S3_BUCKET;
+    var bucket = String(process.env.S3_BUCKET || "").trim();
     var prefixoGold = (process.env.S3_GOLD_PREFIX || "03-gold/").replace(/\/+$/, "") + "/";
     var chaveArquivo = `${prefixoGold}empresa-${Number(idEmpresa)}/dash-qa.json`;
+
+    if (process.env.DASH_GOLD_LOCAL === "1" || !bucket || bucket === "nome_bucket") {
+        var caminhoLocal = path.join(process.cwd(), chaveArquivo);
+        try {
+            return JSON.parse(await fs.promises.readFile(caminhoLocal, "utf-8"));
+        } catch (erro) {
+            if (erro && erro.code === "ENOENT") return null;
+            throw erro;
+        }
+    }
 
     try {
         var comando = new GetObjectCommand({
