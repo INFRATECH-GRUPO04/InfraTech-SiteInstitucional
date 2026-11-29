@@ -240,7 +240,7 @@ header.cabecalho.scrolled {
     height: 100vh;
     display: flex;
     flex-direction: column;
-    padding: 24px 16px;
+    padding: 16px 10px;
     background-color: var(--cor-fundo-sidebar);
     border-right: 1px solid var(--cor-borda);
     box-sizing: border-box;
@@ -283,11 +283,11 @@ body aside.header-left [hidden] {
     width: 100%;
     display: flex;
     justify-content: center;
-    margin-bottom: 16px;
+    margin-bottom: 10px;
 }
 
 .header-left .logo img {
-    max-width: 120px;
+    max-width: 110px;
     height: auto;
 }
 
@@ -296,15 +296,16 @@ body aside.header-left [hidden] {
     border: none;
     height: 1px;
     background-color: var(--cor-borda-suave);
-    margin: 4px 0 16px 0;
+    margin: 2px 0 10px 0;
 }
 
 .nav-categoria {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 14px 0 6px;
+    gap: 7px;
+    padding: 0 6px;
+    margin: 10px 0 4px;
     color: var(--cor-cyan);
     font-size: 11px;
     font-weight: 700;
@@ -323,23 +324,30 @@ body aside.header-left [hidden] {
 
 .nav-item {
     width: 100%;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    margin-bottom: 3px;
+    gap: 8px;
+    padding: 0 10px;
+    margin-bottom: 2px;
     border-radius: var(--raio);
     color: var(--cor-texto-suave);
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.2;
     font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     border: 1px solid transparent;
-    transition: all var(--transicao);
+    transition: color var(--transicao), background-color var(--transicao), border-color var(--transicao);
     font-family: var(--fonte-principal);
 }
 
 .menu-icon {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     flex-shrink: 0;
     opacity: 0.7;
     transition: opacity var(--transicao);
@@ -359,7 +367,7 @@ body aside.header-left [hidden] {
     color: var(--cor-branco);
     background-color: rgb(0 207 255 / 0.12);
     border-color: rgb(0 207 255 / 0.25);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .nav-item.ativo .menu-icon {
@@ -684,7 +692,7 @@ input::placeholder, textarea::placeholder {
         overflow-y: auto !important;
         flex-direction: column !important;
         flex-wrap: nowrap !important;
-        padding: 24px 16px !important;
+        padding: 16px 10px !important;
         gap: 0 !important;
         box-shadow: none !important;
     }
@@ -698,30 +706,37 @@ input::placeholder, textarea::placeholder {
         width: 100% !important;
         display: flex !important;
         justify-content: center !important;
-        margin-bottom: 16px !important;
+        margin-bottom: 10px !important;
     }
 
     .header-left .logo img {
-        max-width: 120px !important;
+        max-width: 110px !important;
     }
 
     .header-left hr.linha {
         display: block !important;
         width: 100% !important;
-        margin: 4px 0 16px 0 !important;
+        margin: 2px 0 10px 0 !important;
     }
 
     .nav-categoria {
         display: flex !important;
         width: 100% !important;
-        margin: 14px 0 6px !important;
+        padding: 0 6px !important;
+        margin: 10px 0 4px !important;
     }
 
     .nav-item {
         width: 100% !important;
-        padding: 10px 14px !important;
-        margin-bottom: 4px !important;
-        font-size: 13px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        max-height: 40px !important;
+        padding: 0 10px !important;
+        margin-bottom: 2px !important;
+        font-size: 12px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
         display: flex !important;
     }
 
@@ -749,7 +764,7 @@ input::placeholder, textarea::placeholder {
         width: calc(100% - 24px);
     }
 
-    .nav-item { font-size: 13px; }
+    .nav-item { font-size: 12px; }
 }
 
 /* ----------- Preenchimento automático ----------- */
@@ -1019,7 +1034,7 @@ body.pagina-modificar-funcionario .conteudo-painel {
     }
 
     .header-left .nav-item {
-        min-height: 44px;
+        min-height: 40px;
     }
 
     .header-left .btn-logout {
