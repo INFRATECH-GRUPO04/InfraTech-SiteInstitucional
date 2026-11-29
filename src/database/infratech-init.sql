@@ -239,12 +239,12 @@ INSERT INTO funcionario (
     id_funcionario, fk_empresa, tipo_acesso, nome, dt_nascimento,
     email, senha, cpf, status_sistema, pode_editar_alertas
 ) VALUES
-(1, 1, 'INFRATECH', 'Felipe Santos', '2007-04-12', 'felipe@infratech.com', '123456', '12345678901', 1, 0),
-(2, 2, 'GESTOR', 'Alexandre Oliveira', '1997-06-03', 'alexandre@gamecloud.com', 'senha123', '28643895271', 1, 0),
-(3, 2, 'ANALISTA_DADOS', 'Caio Lima', '1998-05-12', 'caio@gamecloud.com', '123456', '22233344495', 1, 0),
-(4, 2, 'ANALISTA_NOC', 'Bianca Souza', '1999-02-10', 'bianca@gamecloud.com', '123456', '11122233396', 1, 0),
-(5, 2, 'ENGENHEIRO_QA', 'Lucas Motta', '1992-01-20', 'lucas.qa@gamecloud.com', '123456', '90100000005', 1, 0),
-(6, 2, 'GERENTE_FINANCEIRO', 'Fernanda Melo', '1994-07-08', 'fernanda@gamecloud.com', '123456', '55566677738', 1, 0);
+(1, 1, 'INFRATECH', 'Felipe Santos', '2007-04-12', 'felipe@infratech.com', 'senha123', '12345678901', 1, 0),
+(2, 2, 'GESTOR', 'Alberto Costa', '1997-06-03', 'alberto@gamecloud.com', 'senha123', '28643895271', 1, 0),
+(3, 2, 'ANALISTA_DADOS', 'Claudia Britto', '1998-05-12', 'claudia@gamecloud.com', 'senha123', '22233344495', 1, 0),
+(4, 2, 'ANALISTA_NOC', 'Julio Almeida', '1999-02-10', 'julio@gamecloud.com', 'senha123', '11122233396', 1, 0),
+(5, 2, 'ENGENHEIRO_QA', 'Lucas Motta', '1992-01-20', 'lucas@gamecloud.com', 'senha123', '90100000005', 1, 0),
+(6, 2, 'GERENTE_FINANCEIRO', 'Renata Abreu', '1994-07-08', 'renata@gamecloud.com', 'senha123', '55566677738', 1, 0);
 
 -- =====================================================
 -- SERVIDORES: 12 ativos da GameCloud. Os tres ultimos tambem sao
