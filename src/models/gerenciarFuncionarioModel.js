@@ -70,12 +70,12 @@ function alterarPermissaoAlertas(idFuncionario, idEmpresa, habilitada) {
   });
 }
 
-/* Exclui a conta elegível dentro da empresa, preservando gestores e a administração. */
+/* Desativa logicamente a conta elegível dentro da empresa, preservando gestores e a administração. */
 function deletarUsuario(id, idEmpresa, idGestor) {
-  var apagarFuncionario = `DELETE FROM funcionario
+  var desativarConta = `UPDATE funcionario SET status_sistema = 0
     WHERE id_funcionario = ? AND fk_empresa = ? AND id_funcionario <> ?
-      AND tipo_acesso NOT IN ('GESTOR', 'INFRATECH');`;
-  return database.executar(apagarFuncionario, [Number(id), Number(idEmpresa), Number(idGestor)]);
+      AND tipo_acesso NOT IN ('GESTOR', 'INFRATECH') AND status_sistema = 1;`;
+  return database.executar(desativarConta, [Number(id), Number(idEmpresa), Number(idGestor)]);
 }
 
 function desativarUsuario(id, idEmpresa) {

@@ -21,19 +21,19 @@ function cadastrarComponente(fkServidor, tipoComponente, capacidade, limiteAtenc
     console.log("ACESSEI O SERVIDOR MODEL \n \n\t\t >> Se aqui der erro de 'Error: connect ECONNREFUSED',\n \t\t >> verifique suas credenciais de acesso ao banco\n \t\t >> e se o servidor de seu BD está rodando corretamente. \n\n function cadastrarComponente():", fkServidor, tipoComponente, capacidade);
 
     var unidadeCapacidade = tipoComponente === 'cpu' ? 'Cores' : (tipoComponente === 'rede' ? 'Mbps' : 'GB');
-    var inst1 = `INSERT INTO componente (tipo, capacidade_total, unidade_capacidade, fk_servidor, status_monitoramento) VALUES ('${tipoComponente}', ${capacidade}, '${unidadeCapacidade}', ${fkServidor}, 1);`;
+    var inst1 = `INSERT INTO componente (tipo, capacidade_total, unidade_capacidade, fk_servidor, status_monitoramento) VALUES (?, ?, ?, ?, 1);`;
     console.log("Executando a instrução SQL: \n" + inst1);
 
-    return database.executar(inst1).then(function (resultadoComponente) {
+    return database.executar(inst1, [tipoComponente, Number(capacidade), unidadeCapacidade, Number(fkServidor)]).then(function (resultadoComponente) {
         var idComponente = resultadoComponente.insertId;
-        var inst2 = `INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico, status_monitoramento) VALUES (${idComponente}, 'uso_percentual', '%', ${limiteAtencao}, ${limiteCritico}, 1);`;
+        var inst2 = `INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico, status_monitoramento) VALUES (?, 'uso_percentual', '%', ?, ?, 1);`;
         console.log("Executando a instrução SQL: \n" + inst2);
-        return database.executar(inst2);
+        return database.executar(inst2, [Number(idComponente), Number(limiteAtencao), Number(limiteCritico)]);
     });
 }
 
 function listar(idEmpresa) {
-    var instrucaoSql = `SELECT id_servidor, nome, localizacao, status_sistema, status_sistema AS statusSistema FROM servidor WHERE fk_empresa = ?;`;
+    var instrucaoSql = `SELECT id_servidor, nome, localizacao, status_sistema, status_sistema AS statusSistema FROM servidor WHERE fk_empresa = ? AND status_sistema = 1;`;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql, [Number(idEmpresa)]);
 }
@@ -105,8 +105,8 @@ function atualizarComponenteEmpresa(idComponente, idEmpresa, capacidade, idMetri
     });
 }
 
-/* Remove dependências na ordem exigida pelas chaves estrangeiras. Antes de
- * qualquer remoção, confirma que o servidor pertence à empresa solicitante.
+/* Desativa logicamente o servidor (status_sistema = 0), preservando histórico,
+ * componentes e métricas no banco. Confirma pertencimento à empresa solicitante.
  */
 function excluirPorEmpresa(idServidor, idEmpresa) {
     var servidor = Number(idServidor);
@@ -114,18 +114,9 @@ function excluirPorEmpresa(idServidor, idEmpresa) {
     return servidorPertenceEmpresa(servidor, empresa).then(function (servidores) {
         if (!servidores.length) return null;
         return database.executar(
-            `DELETE m FROM metrica m
-             JOIN componente c ON c.id_componente = m.fk_componente
-             JOIN servidor s ON s.id_servidor = c.fk_servidor
-             WHERE s.id_servidor = ? AND s.fk_empresa = ?`, [servidor, empresa]
-        ).then(function () {
-            return database.executar(
-                `DELETE c FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
-                 WHERE s.id_servidor = ? AND s.fk_empresa = ?`, [servidor, empresa]
-            );
-        }).then(function () {
-            return database.executar('DELETE FROM servidor WHERE id_servidor = ? AND fk_empresa = ?', [servidor, empresa]);
-        });
+            'UPDATE servidor SET status_sistema = 0 WHERE id_servidor = ? AND fk_empresa = ? AND status_sistema = 1',
+            [servidor, empresa]
+        );
     });
 }
 
@@ -149,7 +140,7 @@ function listarLimitesGlobais(idEmpresa) {
         FROM metrica m
         JOIN componente c ON c.id_componente = m.fk_componente
         JOIN servidor s ON s.id_servidor = c.fk_servidor
-        WHERE s.fk_empresa = ? AND m.nome = 'uso_percentual'
+        WHERE s.fk_empresa = ? AND s.status_sistema = 1 AND m.nome = 'uso_percentual'
         GROUP BY c.tipo;
     `;
     return database.executar(sql, [Number(idEmpresa)]);
@@ -188,18 +179,18 @@ function atualizarLimitesComponenteEmpresa(idComponente, idEmpresa, idMetrica, l
 }
 
 function buscarPorNomeEEmpresa(nome, idEmpresa) {
-    var instrucaoSql = `SELECT id_servidor FROM servidor WHERE nome = '${nome}' AND fk_empresa = ${idEmpresa};`;
+    var instrucaoSql = `SELECT id_servidor FROM servidor WHERE nome = ? AND fk_empresa = ? AND status_sistema = 1;`;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [nome, Number(idEmpresa)]);
 }
 
-    function atualizarChave(idServidor, codigo) {
-        var instrucaoSql = `
-            UPDATE servidor SET chave_hash = SHA2('${codigo}', 256) WHERE id_servidor = ${idServidor};
-        `;
-        console.log("Executando a instrução SQL: \n" + instrucaoSql);
-        return database.executar(instrucaoSql);
-    }
+function atualizarChave(idServidor, codigo) {
+    var instrucaoSql = `
+        UPDATE servidor SET chave_hash = SHA2(?, 256) WHERE id_servidor = ?;
+    `;
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql, [codigo, Number(idServidor)]);
+}
 
 module.exports = {
     cadastrar,

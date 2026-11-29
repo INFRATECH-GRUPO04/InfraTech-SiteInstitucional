@@ -19,6 +19,7 @@ function listarServidores(idEmpresa) {
         JOIN empresa e ON e.id_empresa = s.fk_empresa
         LEFT JOIN endereco en ON en.id_endereco = e.fk_endereco
         WHERE s.fk_empresa = ?
+          AND s.status_sistema = 1
           AND COALESCE(s.${COLUNA_TESTE}, 0) = 0
         ORDER BY s.nome;`;
 
@@ -38,6 +39,7 @@ function listarServidoresTeste(idEmpresa) {
         JOIN empresa e ON e.id_empresa = s.fk_empresa
         LEFT JOIN endereco en ON en.id_endereco = e.fk_endereco
         WHERE s.fk_empresa = ?
+          AND s.status_sistema = 1
           AND s.${COLUNA_TESTE} = 1
         ORDER BY s.nome;`;
 
@@ -64,6 +66,7 @@ function listarLimitesServidoresTeste(idEmpresa) {
             ON m.fk_componente = c.id_componente
            AND m.status_monitoramento = 1
         WHERE s.fk_empresa = ?
+          AND s.status_sistema = 1
           AND s.${COLUNA_TESTE} = 1
           AND (m.limite_atencao IS NOT NULL OR m.limite_critico IS NOT NULL)
         ORDER BY s.id_servidor, c.id_componente, m.id_metrica;`;
@@ -78,7 +81,8 @@ function definirServidorTeste(idServidor, idEmpresa, novoNome) {
         SET nome = ?,
             ${COLUNA_TESTE} = 1
         WHERE id_servidor = ?
-          AND fk_empresa = ?;`;
+          AND fk_empresa = ?
+          AND status_sistema = 1;`;
 
     return database.executar(instrucaoSql, [novoNome, Number(idServidor), Number(idEmpresa)]);
 }
@@ -91,6 +95,7 @@ function removerServidorTeste(idServidor, idEmpresa, novoNome) {
             ${COLUNA_TESTE} = 0
         WHERE id_servidor = ?
           AND fk_empresa = ?
+          AND status_sistema = 1
           AND ${COLUNA_TESTE} = 1;`;
 
     return database.executar(instrucaoSql, [novoNome, Number(idServidor), Number(idEmpresa)]);
