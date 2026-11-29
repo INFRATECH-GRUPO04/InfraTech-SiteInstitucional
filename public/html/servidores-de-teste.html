@@ -45,9 +45,20 @@
         </div>
 
         <div class="corpo-pagina">
-            <header class="intro-pagina">
-                <h1>Gerenciar servidores de teste</h1>
-                <p>Selecione um servidor cadastrado para torná-lo ambiente de testes ou reverta servidores de teste ativos.</p>
+            <header class="intro-pagina intro-servidor-com-acao">
+                <div class="intro-servidor-texto">
+                    <h1>Gerenciar servidores de teste</h1>
+                    <p>Selecione um servidor cadastrado para torná-lo ambiente de testes ou reverta servidores de teste ativos.</p>
+                </div>
+                <a href="/assets/agente/captura_servidor.py" download="captura_servidor.py" class="btn-baixar-script" title="Baixar script de captura Python (captura_servidor.py)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Baixar script de captura</span>
+                    <span class="btn-baixar-script__ext">.py</span>
+                </a>
             </header>
 
             <!-- Banner de Feedback (Sucesso / Erro) -->

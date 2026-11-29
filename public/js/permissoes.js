@@ -136,6 +136,7 @@
         if (!perfil) return false;
 
         var rota = String(caminho || '').toLowerCase().split('?')[0];
+        if (rota === '/assets/manuais/manual_instalacao_pdf.pdf') return true;
         var alvo = dashboards.find(function (item) { return item.href.toLowerCase() === rota; });
         if (alvo) return perfil.dashboards.indexOf(alvo.id) !== -1;
 
