@@ -2,6 +2,10 @@
  * Este arquivo: Valida operações de servidores e seus componentes, aplica os limites recebidos e prepara respostas para as rotas de monitoramento.
  */
 var crypto = require("crypto");
+var fs = require("fs");
+var path = require("path");
+var clientS3 = require("@aws-sdk/client-s3");
+var s3 = require("../database/s3Config");
 var servidorModel = require("../models/servidorModel");
 
 
@@ -98,15 +102,7 @@ function listar(req, res) {
     var idEmpresa = Number(req.params.idEmpresa);
     if (idEmpresa !== req.usuario.empresa) return res.status(403).json({ erro: 'Acesso restrito à empresa da sua conta.' });
 
-    var idUsuario = req.usuario.id;
-    var cargo = String(req.usuario.cargo || '').toUpperCase();
-    var ehGestao = ['GESTOR', 'ADMIN', 'INFRATECH'].includes(cargo);
-
-    var busca = ehGestao
-        ? servidorModel.listar(idEmpresa)
-        : servidorModel.listarPorFuncionario(idEmpresa, idUsuario);
-
-    busca
+    servidorModel.listar(idEmpresa)
         .then(function (resultado) {
             if (resultado && resultado.length > 0) {
                 res.status(200).json(resultado);
@@ -304,6 +300,67 @@ function atualizarChave(req, res) {
         });
 }
 
+function usarGoldLocalNoc() {
+    var bucket = String(process.env.S3_BUCKET || "").trim();
+    return process.env.DASH_GOLD_LOCAL === "1" || !bucket || bucket === "nome_bucket";
+}
+
+function lerJsonNocS3(chave) {
+    if (!usarGoldLocalNoc()) {
+        return s3.send(new clientS3.GetObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: chave
+        })).then(function (resposta) {
+            return resposta.Body.transformToString("utf-8").then(JSON.parse);
+        });
+    }
+    var caminhoLocal = path.join(process.cwd(), chave);
+    if (!fs.existsSync(caminhoLocal)) {
+        var erro = new Error("Arquivo local não encontrado");
+        erro.name = "NoSuchKey";
+        return Promise.reject(erro);
+    }
+    return Promise.resolve(JSON.parse(fs.readFileSync(caminhoLocal, "utf-8")));
+}
+
+/* Lê o JSON Gold (dash-noc.json) da empresa autenticada. Todos os funcionários
+ * da empresa enxergam a frota inteira, sem filtro por vínculo.
+ */
+function obterTelemetriaNoc(req, res) {
+    var idEmpresa = Number(req.usuario.empresa);
+    if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        return res.status(400).json({ erro: "Empresa da sessão inválida." });
+    }
+
+    var goldPrefix = (process.env.S3_GOLD_PREFIX || "03-gold/").replace(/\/+$/, "") + "/";
+    var chave = goldPrefix + "empresa-" + idEmpresa + "/dash-noc.json";
+
+    lerJsonNocS3(chave)
+        .then(function (dados) {
+            dados = dados || {};
+            return res.status(200).json({
+                disponivel: true,
+                fonte: usarGoldLocalNoc() ? "local-gold" : "s3-gold",
+                id_empresa: dados.id_empresa || idEmpresa,
+                gerado_em: dados.gerado_em || null,
+                offline_timeout_segundos: dados.offline_timeout_segundos || 900,
+                servidores: Array.isArray(dados.servidores) ? dados.servidores : []
+            });
+        })
+        .catch(function (erro) {
+            var codigo = erro && (erro.name || erro.Code || (erro.$metadata && erro.$metadata.httpStatusCode));
+            if (codigo === "NoSuchKey" || codigo === 404) {
+                return res.status(200).json({
+                    disponivel: false,
+                    motivo: usarGoldLocalNoc() ? "dash-noc.json ainda não gerado localmente" : "dash-noc.json ainda não gerado no S3",
+                    servidores: []
+                });
+            }
+            console.log("Erro ao buscar telemetria NOC no S3:", erro);
+            return res.status(500).json({ erro: "Falha ao carregar telemetria da camada Gold." });
+        });
+}
+
 module.exports = {
     cadastrar,
     cadastrarComponente,
@@ -315,5 +372,6 @@ module.exports = {
     atualizar,
     atualizarComponente,
     excluir,
-    atualizarChave
+    atualizarChave,
+    obterTelemetriaNoc
 };

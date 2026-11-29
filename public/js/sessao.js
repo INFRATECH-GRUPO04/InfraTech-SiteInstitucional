@@ -25,7 +25,14 @@ function validarSessao() {
 }
 
 function rotuloCargo(cargo) {
-    return ({ ANALISTA_DADOS: "ENGENHEIRO DE TELEMETRIA", ANALISTA_NOC: "ANALISTA DE NOC", GESTOR: "GESTOR", FUNCIONARIO: "FUNCIONÁRIO", ADMIN: "ADMINISTRADOR", INFRATECH: "ADMINISTRADOR INFRATECH" })[String(cargo || "").toUpperCase()] || "";
+    return ({
+        INFRATECH: "ADMINISTRADOR INFRATECH",
+        GESTOR: "GESTOR",
+        ANALISTA_DADOS: "ANALISTA DE DADOS",
+        ANALISTA_NOC: "ANALISTA NOC",
+        ENGENHEIRO_QA: "ENGENHEIRO DE QA",
+        GERENTE_FINANCEIRO: "GERENTE FINANCEIRO"
+    })[String(cargo || "").toUpperCase()] || "";
 }
 
 /* Consulta o backend, que valida o cookie e devolve os dados atuais do usuário.
@@ -54,21 +61,27 @@ function carregarSessaoConfiavel() {
  * atual e funcionário conectado, sem depender do texto fixo no HTML de cada tela.
  */
 function padronizarCabecalhoPosLogin(usuario) {
-    if (!usuario || window.location.pathname.startsWith('/dashboard/')) return;
-    var cabecalho = document.querySelector('.barra-topo, .barra-superior-painel, .content > header, .container_main > .header');
+    if (!usuario) return;
+    var cabecalho = document.querySelector('.cabecalho-padrao, .barra-topo, .barra-superior-painel, .content > header, .container_main > .header');
     if (!cabecalho) return;
 
     var rotulos = {
+        '/dashboard/dash-geral.html': 'Visão Geral',
+        '/dashboard/planejamento_financeiro.html': 'Planejamento Financeiro',
+        '/dashboard/dashboard_versoes.html': 'Versões',
+        '/dashboard/especifica-servidor/investigacao-servidor.html': 'Investigação e Diagnóstico',
+        '/paginas/pos-login/dashboards/dashboard_noc.html': 'Central NOC',
+        '/dashboard/analista/dashboard_sarah.html': 'Investigação e Confiabilidade',
         '/paginas/pos-login/empresas/gerenciar_empresa.html': 'Gerenciar empresas',
         '/paginas/pos-login/empresas/cadastro_empresa.html': 'Cadastrar empresa',
         '/paginas/pos-login/servidores/cadastro_servidor.html': 'Cadastrar servidor',
         '/paginas/pos-login/servidores/modificar_servidor.html': 'Modificar servidor',
-        '/paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html': 'Gerar token',
-        '/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html': 'Gerenciar funcionários',
-        '/paginas/pos-login/dashboards/dashboard_dados.html': 'Dashboard de Dados',
-        '/paginas/pos-login/dashboards/dashboard_noc.html': 'Dashboard NOC'
+        '/paginas/pos-login/dashboards/servidores-de-teste.html': 'Servidores de teste',
+        '/paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html': 'Cadastrar token',
+        '/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html': 'Gerenciar acesso'
     };
-    var titulo = rotulos[window.location.pathname] || document.body.dataset.funcionalidade || document.title.split('|')[0].trim();
+    var caminho = String(window.location.pathname || '').toLowerCase();
+    var titulo = rotulos[caminho] || document.body.dataset.funcionalidade || document.title.split('|')[0].trim();
     var empresa = usuario.nomeEmpresa || sessionStorage.NOME_EMPRESA || 'Empresa';
     cabecalho.className = 'cabecalho-padrao';
     cabecalho.setAttribute('aria-label', 'Contexto da página');
@@ -112,165 +125,171 @@ function protegerRotaPorPerfil(tipoAcesso) {
     }
 }
 
-/* Monta os links de dashboard a partir das permissões do cargo e os insere na
- * sidebar compartilhada, mantendo o destaque da tela atualmente aberta.
- */
-function adicionarMenuDashboards(sidebar) {
-    if (!sidebar) return;
+var ICONES_SIDEBAR = {
+    "layout-grid": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    "layout-dashboard": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    "trending-up": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    "git-compare": '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/>',
+    "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "activity": '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    "server": '<rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>',
+    "plus-circle": '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+    "sliders-horizontal": '<line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/>',
+    "flask-conical": '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+    "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    "user-cog": '<circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m21.7 16.4-.9-.3"/><path d="m15.2 13.9-.9-.3"/><path d="m16.6 18.7.3-.9"/><path d="m19.1 12.2.3-.9"/><path d="m19.6 18.7-.4-1"/><path d="m16.8 12.3-.4-1"/><path d="m14.3 16.6 1-.4"/><path d="m20.7 13.8 1-.4"/>',
+    "key-round": '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+    "building-2": '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+    "building": '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
+    "plus-square": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+    "log-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+};
 
-    var categoria = sidebar.querySelector(".secao-dashboards");
-    if (!categoria) {
-        categoria = document.createElement("h3");
-        categoria.className = "nav-categoria secao-dashboards";
+var ICONES_DASHBOARD = {
+    geral: "layout-dashboard",
+    planejamento: "trending-up",
+    versoes: "git-compare",
+    investigacao: "search",
+    noc: "activity",
+    sarah: "shield-check"
+};
 
-        var iconeCategoria = document.createElement("img");
-        iconeCategoria.src = "/assets/imgs/dashboards.png";
-        iconeCategoria.alt = "";
-        iconeCategoria.className = "menu-icon-title";
-        categoria.appendChild(iconeCategoria);
-        categoria.appendChild(document.createTextNode("Dashboards"));
-    }
-
-    var perfil = InfraTechPermissoes.obter(sessionStorage.TIPO_ACESSO);
-    var dashboards = InfraTechPermissoes.dashboards.filter(function (item) { return perfil.dashboards.includes(item.id); });
-    var fragmento = document.createDocumentFragment();
-    if (!categoria.parentElement) fragmento.appendChild(categoria);
-
-    dashboards.forEach(function (dashboard) {
-        var linkExistente = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-            try {
-                return new URL(item.getAttribute("href"), window.location.href).pathname === dashboard.href;
-            } catch (erro) {
-                return false;
-            }
-        });
-        var link = linkExistente || document.createElement("a");
-        var icone = link.querySelector("img") || document.createElement("img");
-
-        link.href = dashboard.href;
-        link.classList.add("nav-item");
-        icone.src = "/assets/imgs/dashboards.png";
-        icone.alt = "";
-        icone.className = "menu-icon";
-        link.textContent = "";
-        link.appendChild(icone);
-        link.appendChild(document.createTextNode(dashboard.label));
-
-        if (linkExistente) linkExistente.remove();
-
-        if (window.location.pathname === dashboard.href) {
-            link.classList.add("ativo");
-            link.setAttribute("aria-current", "page");
-        } else {
-            link.classList.remove("ativo");
-            link.removeAttribute("aria-current");
-        }
-
-        fragmento.appendChild(link);
-    });
-
-    var logout = sidebar.querySelector(".btn-logout");
-    if (!categoria.parentElement) {
-        var divisor = sidebar.querySelector("hr.linha");
-        sidebar.insertBefore(fragmento, divisor ? divisor.nextElementSibling : logout || null);
-    } else {
-        sidebar.insertBefore(fragmento, categoria.nextElementSibling || logout || null);
-    }
+function criarIconeSidebar(nomeIcone, classe) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.9");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", classe);
+    svg.innerHTML = ICONES_SIDEBAR[nomeIcone] || ICONES_SIDEBAR["layout-grid"];
+    return svg;
 }
 
-/* Filtra os itens administrativos e as dashboards da sidebar. A interface mostra
- * somente opções permitidas, enquanto o backend continua protegendo as APIs.
- */
+function criarCategoriaSidebar(classeSecao, nomeIcone, titulo) {
+    var categoria = document.createElement("h3");
+    categoria.className = "nav-categoria " + classeSecao;
+
+    categoria.appendChild(criarIconeSidebar(nomeIcone, "menu-icon-title"));
+    categoria.appendChild(document.createTextNode(titulo));
+    return categoria;
+}
+
+function criarItemSidebar(item, caminhoAtual) {
+    var link = document.createElement("a");
+    link.href = item.href;
+    link.className = "nav-item";
+
+    link.appendChild(criarIconeSidebar(item.icone, "menu-icon"));
+    link.appendChild(document.createTextNode(item.label));
+
+    if (String(item.href || "").toLowerCase() === caminhoAtual) {
+        link.classList.add("ativo");
+        link.setAttribute("aria-current", "page");
+    }
+    return link;
+}
+
+function montarSecoesSidebar(tipoAcesso) {
+    var dashboards = InfraTechPermissoes.dashboards.map(function (dashboard) {
+        return {
+            href: dashboard.href,
+            label: dashboard.label,
+            icone: ICONES_DASHBOARD[dashboard.id] || "layout-dashboard"
+        };
+    });
+
+    var secoes = [
+        {
+            classe: "secao-dashboards",
+            icone: "layout-grid",
+            titulo: "Dashboards",
+            itens: dashboards
+        },
+        {
+            classe: "secao-servidores",
+            icone: "server",
+            titulo: "Servidores",
+            itens: [
+                { href: "/paginas/pos-login/servidores/cadastro_servidor.html", label: "Cadastrar servidor", icone: "plus-circle" },
+                { href: "/paginas/pos-login/servidores/modificar_servidor.html", label: "Modificar servidor", icone: "sliders-horizontal" },
+                { href: "/paginas/pos-login/dashboards/servidores-de-teste.html", label: "Servidores de teste", icone: "flask-conical" }
+            ]
+        },
+        {
+            classe: "secao-funcionarios",
+            icone: "users",
+            titulo: "Funcionários",
+            itens: [
+                { href: "/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html", label: "Gerenciar acesso", icone: "user-cog" },
+                { href: "/paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html", label: "Cadastrar token", icone: "key-round" }
+            ]
+        },
+        {
+            classe: "secao-empresas",
+            icone: "building-2",
+            titulo: "Empresas",
+            itens: [
+                { href: "/paginas/pos-login/empresas/gerenciar_empresa.html", label: "Gerenciar empresas", icone: "building" },
+                { href: "/paginas/pos-login/empresas/cadastro_empresa.html", label: "Cadastrar empresa", icone: "plus-square" }
+            ]
+        }
+    ];
+
+    return secoes.map(function (secao) {
+        return {
+            classe: secao.classe,
+            icone: secao.icone,
+            titulo: secao.titulo,
+            itens: secao.itens.filter(function (item) {
+                return InfraTechPermissoes.podeAcessar(tipoAcesso, item.href);
+            })
+        };
+    }).filter(function (secao) {
+        return secao.itens.length > 0;
+    });
+}
+
+/* Monta os itens permitidos da sidebar em ordem fixa e sem duplicação. */
 function configurarMenusPorPerfil(tipoAcesso) {
     var sidebar = document.querySelector("aside.header-left");
     if (!sidebar) return;
-    adicionarMenuDashboards(sidebar);
-    adicionarMenuGerenciarAcesso(sidebar);
-    adicionarMenuModificarServidor(sidebar);
-    sidebar.querySelectorAll("a.nav-item").forEach(function (link) {
-        var rota = new URL(link.getAttribute("href") || "#", window.location.href).pathname;
-        var liberado = InfraTechPermissoes.podeAcessar(tipoAcesso, rota);
-        link.hidden = !liberado;
-        link.style.display = liberado ? "flex" : "none";
-        link.classList.toggle("ativo", liberado && rota === window.location.pathname);
-        if (liberado && rota === window.location.pathname) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
+
+    var cargoNormalizado = String(tipoAcesso || "").toUpperCase();
+    var caminhoAtual = String(window.location.pathname || "").toLowerCase();
+    if (sidebar.dataset.perfilMontado === cargoNormalizado && sidebar.dataset.caminhoMontado === caminhoAtual) {
+        return;
+    }
+    sidebar.dataset.perfilMontado = cargoNormalizado;
+    sidebar.dataset.caminhoMontado = caminhoAtual;
+
+    sidebar.querySelectorAll(".nav-categoria, a.nav-item").forEach(function (elemento) {
+        elemento.remove();
     });
-    sidebar.querySelectorAll(".nav-categoria").forEach(function (categoria) {
-        var item = categoria.nextElementSibling;
-        var visivel = false;
-        while (item && !item.classList.contains("nav-categoria") && !item.classList.contains("btn-logout")) {
-            if (item.matches("a.nav-item") && item.style.display !== "none") visivel = true;
-            item = item.nextElementSibling;
+
+    var fragmento = document.createDocumentFragment();
+    montarSecoesSidebar(tipoAcesso).forEach(function (secao) {
+        fragmento.appendChild(criarCategoriaSidebar(secao.classe, secao.icone, secao.titulo));
+        secao.itens.forEach(function (item) {
+            fragmento.appendChild(criarItemSidebar(item, caminhoAtual));
+        });
+    });
+
+    var logout = sidebar.querySelector(".btn-logout");
+    if (logout) {
+        var iconeLogout = logout.querySelector(".logout-icon");
+        if (iconeLogout && iconeLogout.tagName.toLowerCase() === "img") {
+            iconeLogout.replaceWith(criarIconeSidebar("log-out", "logout-icon"));
         }
-        categoria.style.display = visivel ? "flex" : "none";
-        categoria.hidden = !visivel;
-    });
+    }
+    sidebar.insertBefore(fragmento, logout || null);
+
     var logo = sidebar.querySelector(".logo a");
     if (logo) logo.href = obterDestinoInicial(tipoAcesso);
     window.dispatchEvent(new CustomEvent('infratech:sessao-validada', { detail: { tipoAcesso: tipoAcesso } }));
-}
-
-function adicionarMenuGerenciarAcesso(sidebar) {
-    var caminho = "/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html";
-    var link = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-        return new URL(item.getAttribute("href"), window.location.href).pathname === caminho;
-    });
-    var categoria = sidebar.querySelector(".secao-funcionarios");
-    if (!categoria) {
-        categoria = document.createElement("h3");
-        categoria.className = "nav-categoria secao-funcionarios";
-        categoria.innerHTML = '<img src="/assets/imgs/funcionarios.png" alt="" class="menu-icon-title">Funcionários';
-        sidebar.insertBefore(categoria, sidebar.querySelector(".btn-logout"));
-    }
-    if (!link) {
-        link = document.createElement("a");
-        link.className = "nav-item";
-    }
-    link.href = caminho;
-    link.innerHTML = '<img src="/assets/imgs/funcionarios.png" alt="" class="menu-icon">Gerenciar acesso';
-    categoria.after(link);
-}
-
-/* Recoloca a entrada de manutenção de servidores na sidebar compartilhada.
- * Como a função roda nas páginas pós-login, o link também aparece nas dashboards;
- * a regra de cargo o mantém visível somente para contas autorizadas.
- */
-function adicionarMenuModificarServidor(sidebar) {
-    var caminho = "/paginas/pos-login/servidores/modificar_servidor.html";
-    var link = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-        return new URL(item.getAttribute("href"), window.location.href).pathname === caminho;
-    });
-    var cadastro = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-        return new URL(item.getAttribute("href"), window.location.href).pathname === "/paginas/pos-login/servidores/cadastro_servidor.html";
-    });
-    var categoria = sidebar.querySelector(".secao-servidores");
-
-    if (!categoria && cadastro) {
-        var anterior = cadastro.previousElementSibling;
-        while (anterior && !anterior.matches("h3.nav-categoria")) anterior = anterior.previousElementSibling;
-        categoria = anterior;
-        if (categoria) categoria.classList.add("secao-servidores");
-    }
-    if (!categoria) {
-        categoria = document.createElement("h3");
-        categoria.className = "nav-categoria secao-servidores";
-        categoria.innerHTML = '<img src="/assets/imgs/servidores.png" alt="" class="menu-icon-title">Servidores';
-        sidebar.insertBefore(categoria, sidebar.querySelector(".btn-logout"));
-    }
-
-    if (!link) link = document.createElement("a");
-    link.href = caminho;
-    link.className = "nav-item";
-    link.innerHTML = '<img src="/assets/imgs/modificar.png" alt="" class="menu-icon">Modificar servidor';
-    if (window.location.pathname === caminho) {
-        link.classList.add("ativo");
-        link.setAttribute("aria-current", "page");
-    } else {
-        link.removeAttribute("aria-current");
-    }
-    if (cadastro) cadastro.after(link);
-    else categoria.after(link);
 }
 
 /* Adiciona os controles necessários para abrir e fechar a sidebar em telas
@@ -336,8 +355,10 @@ function inicializarMenuLateralResponsivo() {
         if (window.matchMedia("(min-width: 992px)").matches) fechar();
     });
 
-    sidebar.querySelectorAll(".nav-item, .btn-logout").forEach(function (item) {
-        item.addEventListener("click", fechar);
+    sidebar.addEventListener("click", function (evento) {
+        if (evento.target && evento.target.closest(".nav-item, .btn-logout")) {
+            fechar();
+        }
     });
 }
 
@@ -349,11 +370,57 @@ function limparSessao() {
     });
 }
 
+// Atualiza o relógio das dashboards que exibem a hora da leitura.
+function atualizarRelogio() {
+    var relogio = document.getElementById("relogio");
+    if (!relogio) return;
+    relogio.textContent = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+    }).format(new Date());
+}
+
+var _fmtDadosGerados = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: false
+});
+
+function formatarDataGeradoEm(valor) {
+    if (!valor) return "—";
+    var data = new Date(valor);
+    if (Number.isNaN(data.getTime())) return "—";
+    var partes = {};
+    _fmtDadosGerados.formatToParts(data).forEach(function (parte) {
+        if (parte.type !== "literal") partes[parte.type] = parte.value;
+    });
+    var hora = partes.hour === "24" ? "00" : partes.hour;
+    return partes.day + "/" + partes.month + "/" + partes.year + " " + hora + ":" + partes.minute;
+}
+
+function atualizarDadosGeradosEm(valor, idElemento) {
+    var no = document.getElementById(idElemento || "dados-gerados");
+    if (!no) return;
+    no.textContent = "Dados gerados em " + formatarDataGeradoEm(valor);
+    var data = valor ? new Date(valor) : null;
+    if (data && !Number.isNaN(data.getTime())) {
+        no.dateTime = data.toISOString();
+    } else {
+        no.removeAttribute("datetime");
+    }
+}
+
 // Algumas telas pós-login não chamam validarSessao() no body. Ainda assim,
 // quando já existe uma sessão, elas recebem a mesma navegação lateral.
 document.addEventListener("DOMContentLoaded", function () {
+    atualizarRelogio();
+    window.setInterval(atualizarRelogio, 60000);
     var sidebar = document.querySelector("aside.header-left");
     if (!sidebar) return;
+    if (sessionStorage.TIPO_ACESSO) {
+        configurarMenusPorPerfil(sessionStorage.TIPO_ACESSO);
+        inicializarMenuLateralResponsivo();
+    }
     carregarSessaoConfiavel().then(function (usuario) {
         if (!usuario) return window.location.replace("/paginas/autenticacao/login/login.html");
         padronizarCabecalhoPosLogin(usuario);

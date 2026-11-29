@@ -5,7 +5,7 @@ async function entrar() {
     const card = document.getElementById('cardErro');
     const mensagem = document.getElementById('mensagem_erro');
     function informar(texto, sucesso = false) {
-        if (!card || !mensagem) return alert(texto);
+        if (!card || !mensagem) return;
         card.style.display = 'block';
         card.style.borderColor = sucesso ? 'var(--cor-sucesso, #05df72)' : 'var(--cor-perigo, #ff3366)';
         mensagem.textContent = texto;
@@ -20,7 +20,7 @@ async function entrar() {
         });
         if (!resposta.ok) throw new Error((await resposta.text()) || 'Não foi possível entrar.');
         const usuario = await resposta.json();
-        if (!InfraTechPermissoes.obter(usuario.tipoAcesso).monitorar) throw new Error('Cargo sem acesso configurado.');
+        if (!InfraTechPermissoes.obter(usuario.tipoAcesso)) throw new Error('Cargo sem acesso configurado.');
         sessionStorage.EMAIL_USUARIO = usuario.email;
         sessionStorage.NOME_USUARIO = usuario.nome || usuario.email;
         sessionStorage.ID_USUARIO = usuario.idFuncionario;

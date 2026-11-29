@@ -19,50 +19,17 @@
 <body class="pagina-servidores">
 
     <!-- BARRA LATERAL -->
-    <aside class="header-left">
+    <aside class="header-left" aria-label="Navegação principal">
         <div class="logo">
             <a href="/dashboard/dash-geral.html" title="InfraTech">
-                <img src="../../../../assets/icon/logo.png" alt="InfraTech">
+                <img src="/assets/icon/logo.png" alt="InfraTech">
             </a>
         </div>
 
         <hr class="linha">
 
-        <h3 class="nav-categoria">
-            <img src="../../../../assets/imgs/servidores.png" alt="" class="menu-icon-title">
-            Servidores
-        </h3>
-
-        <a href="../../servidores/cadastro_servidor.html" class="nav-item">
-            <img src="../../../../assets/imgs/modificar.png" alt="" class="menu-icon">
-            Cadastrar Host
-        </a>
-
-        <h3 class="nav-categoria secao-funcionarios">
-            <img src="../../../../assets/imgs/funcionarios.png" alt="" class="menu-icon-title">
-            Funcionários
-        </h3>
-
-        <a href="./cadastro_token.html" class="nav-item ativo" aria-current="page">
-            <img src="../../../../assets/imgs/token.png" alt="" class="menu-icon">
-            Cadastrar Token
-        </a>
-        <h3 class="nav-categoria secao-empresas">
-            <img src="../../../../assets/imgs/servidores.png" alt="" class="menu-icon-title">
-            Empresas
-        </h3>
-
-        <a href="../../empresas/gerenciar_empresa.html" class="nav-item">
-            <img src="../../../../assets/imgs/modificar.png" alt="" class="menu-icon">
-            Gerenciar
-        </a>
-        <a href="../../empresas/cadastro_empresa.html" class="nav-item">
-            <img src="../../../../assets/imgs/modificar.png" alt="" class="menu-icon">
-            Cadastrar Empresa
-        </a>
-
         <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
-            <img src="../../../../assets/imgs/logout.png" alt="Sair" class="logout-icon">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
         </div>
     </aside>
 
@@ -154,17 +121,20 @@
                             <legend class="span_token">Qual o nível de permissão que o usuário possuirá?</legend>
 
                             <div class="radios">
-                                <input type="radio" id="perm_infratech" name="permissao" value="INFRATECH">
-                                <label for="perm_infratech"><strong>Funcionário InfraTech</strong><span>Acesso administrativo à plataforma.</span></label>
-
                                 <input type="radio" id="perm_gestor" name="permissao" value="GESTOR">
                                 <label for="perm_gestor"><strong>Gestor da Empresa</strong><span>Gerencia a empresa e acompanha suas dashboards.</span></label>
 
                                 <input type="radio" id="perm_analista_dados" name="permissao" value="ANALISTA_DADOS" checked>
-                                <label for="perm_analista_dados"><strong>Engenheiro(a) de Telemetria</strong><span>Acompanha telemetria e recursos dos servidores.</span></label>
+                                <label for="perm_analista_dados"><strong>Analista de Dados</strong><span>Investiga servidores e indicadores de confiabilidade.</span></label>
 
                                 <input type="radio" id="perm_analista_noc" name="permissao" value="ANALISTA_NOC">
                                 <label for="perm_analista_noc"><strong>Analista NOC</strong><span>Acompanha saúde e capacidade da infraestrutura.</span></label>
+
+                                <input type="radio" id="perm_engenheiro_qa" name="permissao" value="ENGENHEIRO_QA">
+                                <label for="perm_engenheiro_qa"><strong>Engenheiro de QA</strong><span>Acompanha versões e servidores de teste.</span></label>
+
+                                <input type="radio" id="perm_gerente_financeiro" name="permissao" value="GERENTE_FINANCEIRO">
+                                <label for="perm_gerente_financeiro"><strong>Gerente Financeiro</strong><span>Acompanha planejamento financeiro, custos e projeções.</span></label>
                             </div>
                         </fieldset>
 

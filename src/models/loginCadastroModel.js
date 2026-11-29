@@ -44,8 +44,10 @@ function buscarPermissaoAlertas(idFuncionario, idEmpresa) {
 
 /* Insere a conta com a empresa e o cargo concedidos pelo convite já validado. */
 function cadastrar(fkEmpresa, nome, dtNascimento, email, senha, cpf, tipoAcesso) {
-    var tiposValidos = ['INFRATECH', 'GESTOR', 'ANALISTA_DADOS', 'ANALISTA_NOC', 'ADMIN', 'FUNCIONARIO'];
-    var tipoFinal = tiposValidos.includes(tipoAcesso) ? tipoAcesso : 'ANALISTA_DADOS';
+    var tiposValidos = require('../../public/js/permissoes').cargosDeCliente;
+    var tipoFinal = tiposValidos.includes(String(tipoAcesso || '').toUpperCase())
+        ? String(tipoAcesso).toUpperCase()
+        : 'ANALISTA_DADOS';
     var instrucaoSql = `
         INSERT INTO funcionario (fk_empresa, tipo_acesso, nome, dt_nascimento, email, senha, cpf)
         VALUES (?, ?, ?, ?, ?, ?, ?);

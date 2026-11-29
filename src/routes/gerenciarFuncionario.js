@@ -39,16 +39,4 @@ router.put("/permissao-alertas/:id", function (req, res) {
   gerenciarFuncionarioController.alterarPermissaoAlertas(req, res);
 });
 
-router.get("/buscarServidoresPorEmpresa/:id", function (req, res) {
-  gerenciarFuncionarioController.buscarServidoresPorEmpresa(req, res);
-});
-
-router.get("/buscarServidoresPorEmpresa/:idEmpresa/:id", function (req, res) {
-  gerenciarFuncionarioController.buscarServidoresPorEmpresa(req, res);
-});
-
-router.put("/alterarServidores/:id", function (req, res) {
-  gerenciarFuncionarioController.alterarServidores(req, res);
-});
-
 module.exports = router;

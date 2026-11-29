@@ -158,7 +158,6 @@ function exibirErro(mensagem) {
     let spanMensagemErro = document.getElementById("mensagem_erro");
 
     if (!divCardErro || !spanMensagemErro) {
-        alert(mensagem);
         return;
     }
 

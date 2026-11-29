@@ -4,5 +4,15 @@ package-lock.json
 
 .github
 
+# Saída local do ETL (JSON gold gerado)
+03-gold/
+
 .env
 .env.dev
+infratech.env
+deploy/infratech.env
+docs/
+
+# Arquivos temporários de Python
+__pycache__/
+*.pyc

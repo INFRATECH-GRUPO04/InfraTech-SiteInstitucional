@@ -1,595 +1,564 @@
 /*
- * Controla a Dashboard Geral: lê o conjunto compartilhado, atualiza os cartões,
- * os estados de saúde, os gráficos e o histórico exibido ao gestor.
+ * Dashboard Geral (gestor) — "Monitoramento da Frota".
+ * O front consome três rotas:
+ *   GET /dash-geral              agregados de saúde, série e ranking
+ *   GET /dash-geral/incidentes   incidentes/MTTR (Jira)
+ *
+ * Campos do dashboard principal:
+ *   gerado_em, saude_frota, disponibilidade_frota, ranking_problematicos
+ *   saude_frota             { total, normais, atencao, critico, offline, pct_saudavel }
+ *   disponibilidade_frota   { "7d" | "30d": { rotulos, valores } }
+ *   ranking_problematicos[] { id_servidor, nome, situacao, incidentes }
+ *
+ * Campos complementares:
+ *   incidentes.abertos[]    { id, id_servidor, servidor, prioridade, minutos, responsavel, url_jira }
+ *   incidentes.por_dia      { "7d" | "30d": { rotulos, valores } }
+ *   incidentes.mttr         { minutos, periodo, anterior_minutos }
+ *
+ * Nenhuma regra de limite é calculada no navegador: aqui só há apresentação.
  */
-let graficoRede = null;
-let graficoSaude = null;
+(function () {
+  'use strict';
 
-const CORES_ALERTA = { saudavel: '#22c55e', atencao: '#f59e0b', critico: '#ef4444', 'sem-dados': '#94a3b8' };
-const NOMES_RECURSOS_ALERTA = { cpu: 'CPU', ram: 'RAM', disco: 'Disco' };
-function classificarMetrica(recurso, valor, servidorId) { return window.InfraTechAlertas.classificar(recurso, valor, servidorId); }
-function obterCorAlerta(recurso, valor) { return CORES_ALERTA[classificarMetrica(recurso, valor)] || CORES_ALERTA['sem-dados']; }
-function faixaTexto(limites, recurso) { return `Atenção ≥${limites[recurso].atencao}% · Crítico ≥${limites[recurso].critico}%`; }
+  const URL_DADOS = '/dash-geral';
+  const URL_INCIDENTES = '/dash-geral/incidentes';
 
-/* Reclassifica as leituras atuais usando os limites compartilhados e atualiza
- * cores, rótulos, totais de atenção e o resumo de saúde da frota.
- */
-function atualizarCoresMetricas() {
-  const dados = window.InfraTechDashboardData;
-  if (!dados) return;
+  const INTERVALO_ATUALIZACAO_MS = 5 * 60 * 1000;
 
-  let totalAtencao = 0;
-  let totalCritico = 0;
-  dados.servidores.forEach((servidor) => {
-    const linha = document.querySelector(`[data-servidor="${servidor.id}"]`);
-    if (!linha) return;
+  let dados = null;
+  let carregando = false;
 
-    const estados = [];
-    ['cpu', 'ram', 'disco'].forEach((recurso, indice) => {
-      const valor = servidor[recurso];
-      if (valor == null) return;
-      const celula = linha.querySelectorAll('.celula-metrica__valor')[indice];
-      const barra = linha.querySelectorAll('.barra-progresso__fill')[indice];
-      const faixa = classificarMetrica(recurso, valor, servidor.id);
-      const celulaMetricas = linha.querySelectorAll('.celula-metrica')[indice];
-      let estadoTexto = celulaMetricas && celulaMetricas.querySelector('.celula-metrica__estado');
-      if (celulaMetricas && !estadoTexto) {
-        estadoTexto = document.createElement('small');
-        estadoTexto.className = 'celula-metrica__estado';
-        celulaMetricas.append(estadoTexto);
-      }
-      if (estadoTexto) {
-        estadoTexto.className = `celula-metrica__estado metric-color--${faixa}`;
-        estadoTexto.textContent = faixa === 'saudavel' ? 'Saudável' : faixa === 'atencao' ? 'Atenção' : faixa === 'critico' ? 'Crítico' : 'Sem dados';
-      }
-      estados.push(faixa);
-      if (celula) {
-        celula.classList.remove('metric-color--saudavel', 'metric-color--atencao', 'metric-color--critico', 'metric-color--sem-dados');
-        celula.classList.add(`metric-color--${faixa}`);
-        const limites = window.InfraTechAlertas.obter(servidor.id);
-        celula.title = `${NOMES_RECURSOS_ALERTA[recurso]} ${valor}% · ${faixa} · ${faixaTexto(limites, recurso)}`;
-      }
-      if (barra) {
-        barra.classList.remove('metric-color--saudavel', 'metric-color--atencao', 'metric-color--critico', 'metric-color--sem-dados');
-        barra.classList.add(`metric-color--${faixa}`);
-        barra.setAttribute('aria-label', `${NOMES_RECURSOS_ALERTA[recurso]} ${valor}%: ${faixa}`);
-      }
-    });
-    const piorEstado = estados.includes('critico') ? 'critico' : estados.includes('atencao') ? 'atencao' : 'saudavel';
-    linha.classList.remove('metric-row--atencao', 'metric-row--critico', 'metric-row--offline');
-    if (servidor.status === 'offline') linha.classList.add('metric-row--offline');
-    else if (estados.includes('critico')) linha.classList.add('metric-row--critico');
-    else if (estados.includes('atencao')) linha.classList.add('metric-row--atencao');
-    if (servidor.status !== 'offline') {
-      if (piorEstado === 'critico') totalCritico++;
-      if (piorEstado === 'atencao' || piorEstado === 'critico') totalAtencao++;
-    }
-  });
-  const online = dados.servidores.filter((servidor) => servidor.status !== 'offline').length;
-  const offline = dados.servidores.length - online;
-  const servidoresOffline = dados.servidores.filter((servidor) => servidor.status === 'offline');
-  const resumoAtencao = document.getElementById('resumo-atencao');
-  const resumoOffline = document.getElementById('resumo-offline');
-  if (resumoAtencao) resumoAtencao.textContent = `• ${totalAtencao} atenção`;
-  if (resumoOffline) resumoOffline.textContent = `• ${offline} offline`;
-  const problema = document.getElementById('kpi-problemas');
-  if (problema) problema.textContent = totalAtencao + offline;
-  const offlineBadge = document.getElementById('servidores-offline-badge');
-  if (offlineBadge) offlineBadge.textContent = offline ? `↗ ${offline} offline` : 'Todos online';
-  const offlineDetalhe = document.getElementById('servidores-offline-detalhe');
-  const linkOffline = document.getElementById('investigar-offline');
-  if (offlineDetalhe) offlineDetalhe.textContent = offline ? `${dados.servidores.find((servidor) => servidor.status === 'offline')?.id} offline` : 'Todos online';
-  if (linkOffline) {
-    linkOffline.hidden = !offline;
-    if (offline) linkOffline.href = `./especifica-servidor/dash-especifica.html?servidor=${encodeURIComponent(dados.servidores.find((servidor) => servidor.status === 'offline').id)}`;
-  }
-  const problemasBadge = document.getElementById('alerta-problemas-badge');
-  if (problemasBadge) problemasBadge.textContent = `${offline} offline · ${totalAtencao} em alerta`;
-  const cardProblemas = document.getElementById('kpi-problemas-card');
-  if (cardProblemas) {
-    cardProblemas.dataset.severidade = offline > 0 || totalCritico > 0
-      ? 'critico'
-      : totalAtencao > 0 ? 'atencao' : 'saudavel';
-  }
-  const problemasDetalhe = document.getElementById('problemas-detalhe');
-  if (problemasDetalhe) {
-    const atencaoPrincipal = dados.servidores.find((servidor) => servidor.status === 'online'
-      && ['cpu', 'ram', 'disco'].some((recurso) => ['atencao', 'critico'].includes(classificarMetrica(recurso, servidor[recurso], servidor.id))));
-    const recursoPrincipal = atencaoPrincipal && ['cpu', 'ram', 'disco'].map((recurso) => ({ recurso, valor: atencaoPrincipal[recurso], estado: classificarMetrica(recurso, atencaoPrincipal[recurso], atencaoPrincipal.id) }))
-      .filter((item) => ['atencao', 'critico'].includes(item.estado)).sort((a, b) => (a.estado === 'critico' ? 1 : 0) - (b.estado === 'critico' ? 1 : 0)).pop();
-    problemasDetalhe.textContent = atencaoPrincipal && recursoPrincipal
-      ? `${atencaoPrincipal.id} · ${recursoPrincipal.recurso.toUpperCase()} ${recursoPrincipal.valor}% · ${recursoPrincipal.estado}`
-      : offline ? 'Servidor indisponível' : 'Nenhum alerta ativo';
-    problemasDetalhe.title = 'A classificação mostra a leitura atual; a confirmação de incidente depende de persistência temporal.';
-  }
-  const saudaveisNaLeitura = online - totalAtencao;
-  const contagemSaudavel = document.getElementById('saude-online');
-  const contagemAtencao = document.getElementById('saude-atencao');
-  const contagemOffline = document.getElementById('saude-offline');
-  if (contagemSaudavel) contagemSaudavel.textContent = saudaveisNaLeitura;
-  if (contagemAtencao) contagemAtencao.textContent = totalAtencao;
-  if (contagemOffline) contagemOffline.textContent = offline;
-  if (graficoSaude) {
-    graficoSaude.data.datasets[0].data = [online - totalAtencao, totalAtencao, offline];
-    graficoSaude.update();
-  }
-  atualizarIndicadorRede();
-  atualizarIndicadorDisponibilidade();
-  atualizarCorGraficoRede();
-}
+  const fmt1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const ROTULO_PRIORIDADE = { normal: 'Normal', atencao: 'Atenção', critico: 'Crítico', offline: 'Offline' };
+  const ICONE_SETA = '<svg class="fr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
-function atualizarIndicadorDisponibilidade() {
-  const servidores = window.InfraTechDashboardData.servidores;
-  const leituras = servidores.filter((servidor) => servidor.disponibilidade != null)
-    .map((servidor) => Number(servidor.disponibilidade)).filter(Number.isFinite);
-  const valor = document.getElementById('disponibilidade-valor');
-  const badge = document.getElementById('disponibilidade-badge');
-  const detalhe = document.getElementById('disponibilidade-detalhe');
-  const ponto = document.getElementById('disponibilidade-ponto');
-  if (!valor || !badge || !detalhe || !ponto) return;
-  if (!leituras.length) {
-    valor.textContent = 'Sem dados';
-    badge.textContent = 'Período indisponível';
-    detalhe.textContent = 'Não há disponibilidade registrada para a frota.';
-    return;
-  }
-  const media = leituras.reduce((soma, item) => soma + item, 0) / leituras.length;
-  const formatado = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(media);
-  const estado = media >= 99 ? 'estavel' : 'atencao';
-  valor.textContent = `${formatado}%`;
-  badge.textContent = media >= 99 ? 'Estável · frota' : 'Atenção · frota';
-  badge.className = `kpi-card__alerta ${media >= 99 ? 'kpi-card__alerta--ok' : 'kpi-card__alerta--laranja'}`;
-  ponto.className = `ponto ${media >= 99 ? 'ponto--online' : 'ponto--atencao'}`;
-  detalhe.textContent = `Média · ${leituras.length} servidores`;
-  valor.setAttribute('aria-label', `Disponibilidade média da frota ${formatado}%, faixa ${estado}`);
-}
+  const CIANO = '#00d8ff';
+  const VERDE = '#22c55e';
+  const AMARELO = '#fbbf24';
+  const VERMELHO = '#ef4444';
+  const CINZA = '#8b98a5';
+  const COR_TEXTO = '#9db4c6';
+  const COR_GRADE = 'rgb(145 165 183 / 0.14)';
 
-function atualizarIndicadorRede() {
-  const rede = window.InfraTechDashboardData.rede;
-  const indicador = window.InfraTechAlertas.classificarRede(rede.picoMbps, rede.capacidadeMbps);
-  const valor = document.getElementById('kpi-rede-valor');
-  const badge = document.getElementById('alerta-rede-badge');
-  const detalhe = document.getElementById('alerta-rede-faixas');
-  if (!valor || !badge || !detalhe) return;
-  valor.classList.remove('metric-color--saudavel', 'metric-color--atencao', 'metric-color--critico');
-  badge.classList.remove('metric-color--saudavel', 'metric-color--atencao', 'metric-color--critico');
-  if (indicador.percentual == null) {
-    valor.title = 'Tráfego em Mbps; sem capacidade cadastrada não é possível classificar saturação.';
-    badge.textContent = 'Sem limite';
-    detalhe.textContent = 'Capacidade não cadastrada';
-    return;
-  }
-  const estado = indicador.estado;
-  valor.classList.add(`metric-color--${estado}`);
-  badge.classList.add(`metric-color--${estado}`);
-  badge.textContent = `${estado.toUpperCase()} · ${Math.round(indicador.percentual)}%`;
-  const formatoMbps = new Intl.NumberFormat('pt-BR');
-  detalhe.textContent = `${formatoMbps.format(rede.picoMbps)} / ${formatoMbps.format(rede.capacidadeMbps)} Mbps`;
-  valor.title = detalhe.textContent;
-}
+  const graficos = { disp: null, inc: null, saude: null };
+  const periodo = { disp: '7d', inc: '7d' };
 
-function atualizarCorGraficoRede() {
-  if (!graficoRede) return;
-  const capacidadeAtual = Number(window.InfraTechDashboardData.rede.capacidadeMbps);
-  const maiorPonto = Math.max(...graficoRede.data.datasets[0].data.map(Number));
-  const maximoEixo = Number.isFinite(capacidadeAtual) && capacidadeAtual > 0
-    ? capacidadeAtual
-    : Math.max(25, Math.ceil(maiorPonto * 1.15 / 25) * 25);
-  graficoRede.options.scales.y.max = maximoEixo;
-  graficoRede.options.scales.y.ticks.stepSize = Math.max(1, Math.ceil(maximoEixo / 4 / 25) * 25);
-  const serie = graficoRede.data.datasets[0];
-  serie.segment = {
-    borderColor(contexto) {
-      const capacidade = window.InfraTechDashboardData.rede.capacidadeMbps;
-      if (!Number.isFinite(Number(capacidade)) || capacidade <= 0) return '#9333ea';
-      const mediaSegmento = (contexto.p0.parsed.y + contexto.p1.parsed.y) / 2 / capacidade * 100;
-      const estado = window.InfraTechAlertas.classificar('rede', mediaSegmento);
-      return CORES_ALERTA[estado];
-    }
-  };
-  serie.pointRadius = 3;
-  serie.pointHoverRadius = 6;
-  serie.pointBackgroundColor = (contexto) => {
-    const capacidade = window.InfraTechDashboardData.rede.capacidadeMbps;
-    return !Number.isFinite(Number(capacidade)) || capacidade <= 0 ? '#9333ea'
-      : CORES_ALERTA[window.InfraTechAlertas.classificar('rede', Number(contexto.raw) / capacidade * 100)];
-  };
-  serie.pointBorderColor = serie.pointBackgroundColor;
-  serie.pointBorderWidth = 1;
-  graficoRede.options.plugins.tooltip.callbacks.label = (contexto) => {
-    const capacidade = window.InfraTechDashboardData.rede.capacidadeMbps;
-    if (!Number.isFinite(Number(capacidade)) || capacidade <= 0) return ` ${contexto.parsed.y} Mbps · sem capacidade cadastrada; saturação não classificada`;
-    const percentual = contexto.parsed.y / capacidade * 100;
-    return ` ${contexto.parsed.y} Mbps · ${percentual.toFixed(1)}% da capacidade · ${classificarMetrica('rede', percentual)}`;
-  };
-  graficoRede.update();
-}
-
-// Carrega dados da sessão do usuário logado
-function carregarUsuario() {
-  const nomeSalvo = sessionStorage.NOME_USUARIO;
-  const acessoSalvo = sessionStorage.TIPO_ACESSO;
-
-  const elNome = document.getElementById('nome_usuario');
-  const elCargo = document.getElementById('cargo_usuario');
-
-  if (nomeSalvo) {
-    if (elNome) {
-      elNome.textContent = nomeSalvo.toUpperCase();
-    }
+  /* ---------- Utilitários ---------- */
+  function el(tag, classe, texto) {
+    const no = document.createElement(tag);
+    if (classe) no.className = classe;
+    if (texto != null) no.textContent = texto;
+    return no;
   }
 
-  if (acessoSalvo) {
-    const cargoFormatado = typeof formatarCargoDashboard === 'function'
-      ? formatarCargoDashboard(acessoSalvo)
-      : acessoSalvo.toUpperCase();
-
-    if (elCargo) {
-      elCargo.textContent = cargoFormatado;
-    }
+  function definirTexto(id, texto) {
+    const no = document.getElementById(id);
+    if (no) no.textContent = texto;
   }
-}
 
-/* Copia os valores da fonte comum para as linhas da tabela e para os indicadores
- * de frota, evitando que a dashboard apresente números diferentes do histórico.
- */
-function aplicarLeiturasFrota() {
-  const dados = window.InfraTechDashboardData;
-  if (!dados) return;
+  function numeroOuNull(valor) {
+    if (valor === null || valor === undefined || valor === '') return null;
+    const numero = Number(valor);
+    return Number.isFinite(numero) ? numero : null;
+  }
 
-  const totais = { online: 0, atencao: 0, offline: 0 };
-  dados.servidores.forEach((servidor) => {
-    totais[servidor.status === 'offline' ? 'offline' : 'online'] += 1;
-    const linha = document.querySelector(`[data-servidor="${servidor.id}"]`);
-    if (!linha) return;
+  function media(lista) {
+    return lista.length ? lista.reduce((t, v) => t + v, 0) / lista.length : null;
+  }
 
-    const status = linha.querySelector('.status');
-    const ponto = linha.querySelector('.celula-servidor .ponto');
-    const metricas = linha.querySelectorAll('.celula-metrica__valor');
-    const metricasVazias = linha.querySelectorAll('.celula-metrica__vazio');
-    const disponibilidade = linha.querySelector('.disponibilidade');
-    const detalheDisponibilidade = linha.querySelector('.disponibilidade__detalhe');
+  function temCampo(objeto, campo) {
+    return objeto != null && Object.prototype.hasOwnProperty.call(objeto, campo);
+  }
 
-    linha.classList.toggle('tabela-servidores__linha--atencao', false);
-    linha.classList.toggle('tabela-servidores__linha--offline', servidor.status === 'offline');
-    const nomeServidor = linha.querySelector('.celula-servidor__nome');
-    if (nomeServidor) nomeServidor.textContent = servidor.id;
-    if (linha.cells[1]) linha.cells[1].textContent = servidor.cidade;
-    if (status) {
-      status.className = `status status--${servidor.status === 'offline' ? 'offline' : 'online'}`;
-      status.textContent = servidor.status === 'offline' ? 'Offline' : 'Online';
-    }
-    if (ponto) {
-      ponto.classList.remove('ponto--online', 'ponto--atencao', 'ponto--offline');
-      ponto.classList.add(`ponto--${servidor.status === 'offline' ? 'offline' : 'online'}`);
-    }
+  /* "37 min", "1h12", "2h03", "3d 4h" */
+  function formatarDuracao(min) {
+    const numero = numeroOuNull(min);
+    if (numero == null) return '—';
+    const total = Math.round(numero);
+    if (total < 60) return total + ' min';
+    if (total < 1440) return Math.floor(total / 60) + 'h' + String(total % 60).padStart(2, '0');
+    return Math.floor(total / 1440) + 'd ' + Math.floor((total % 1440) / 60) + 'h';
+  }
 
-    ['cpu', 'ram', 'disco'].forEach((recurso, indice) => {
-      if (servidor[recurso] == null) {
-        if (metricasVazias[indice]) metricasVazias[indice].textContent = '—';
-        return;
-      }
-      const valor = metricas[indice];
-      if (valor) {
-        valor.textContent = `${servidor[recurso]}%`;
-        valor.classList.remove('celula-metrica__valor--ok', 'celula-metrica__valor--atencao');
-      }
-      const barra = linha.querySelectorAll('.barra-progresso__fill')[indice];
-      if (barra) {
-        barra.style.width = `${servidor[recurso]}%`;
-        barra.classList.remove('barra-progresso__fill--ok', 'barra-progresso__fill--atencao');
-      }
-    });
+  function iniciais(nome) {
+    return String(nome).trim().split(/\s+/).slice(0, 2).map((parte) => parte.charAt(0)).join('').toUpperCase();
+  }
 
-    if (servidor.status === 'offline') {
-      if (disponibilidade) {
-        disponibilidade.className = 'disponibilidade disponibilidade--offline';
-        disponibilidade.textContent = 'Fora do ar';
-      }
-      if (detalheDisponibilidade) detalheDisponibilidade.remove();
-    } else if (disponibilidade) {
-      if (servidor.disponibilidade == null) {
-        disponibilidade.className = 'disponibilidade disponibilidade--sem-dados';
-        disponibilidade.textContent = 'Sem histórico';
-        if (detalheDisponibilidade) detalheDisponibilidade.textContent = 'Período não informado';
-      } else {
-        const estavel = servidor.disponibilidade >= 99;
-        disponibilidade.className = `disponibilidade disponibilidade--${estavel ? 'estavel' : 'instavel'}`;
-        disponibilidade.textContent = estavel ? 'Estável' : 'Instável';
-        if (detalheDisponibilidade) detalheDisponibilidade.textContent = `${servidor.disponibilidade.toFixed(1)}% no período informado`;
-      }
-    }
+  const fmtGerado = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false
   });
 
-  document.getElementById('resumo-online').textContent = `• ${totais.online} online`;
-  document.getElementById('resumo-atencao').textContent = `• ${totais.atencao} atenção`;
-  document.getElementById('resumo-offline').textContent = `• ${totais.offline} offline`;
-  document.getElementById('kpi-problemas').textContent = totais.atencao + totais.offline;
-  document.getElementById('servidores-online').textContent = totais.online;
-  document.getElementById('servidores-total').textContent = `/${dados.servidores.length}`;
-  document.getElementById('kpi-rede-atual').textContent = dados.rede.picoMbps;
-  const badgeRede = document.getElementById('rede-pico-badge');
-  if (badgeRede) {
-    badgeRede.textContent = `● ${dados.rede.picoMbps} Mbps`;
+  function formatarGeradoEm(valor) {
+    if (!valor) return '—';
+    const data = new Date(valor);
+    if (Number.isNaN(data.getTime())) return '—';
+    const partes = Object.fromEntries(fmtGerado.formatToParts(data).map((p) => [p.type, p.value]));
+    const hora = partes.hour === '24' ? '00' : partes.hour;
+    return `${partes.day}/${partes.month}/${partes.year} ${hora}:${partes.minute}`;
   }
-  atualizarCoresMetricas();
-}
 
-// Atualização do relógio em tempo real
-function atualizarRelogio() {
-  const agora = new Date();
-  const dia = String(agora.getDate()).padStart(2, '0');
-  const mes = String(agora.getMonth() + 1).padStart(2, '0');
-  const ano = agora.getFullYear();
-  const horas = String(agora.getHours()).padStart(2, '0');
-  const minutos = String(agora.getMinutes()).padStart(2, '0');
-  const el = document.getElementById('relogio');
-  if (el) {
-    el.textContent = `${dia}/${mes}/${ano} ${horas}:${minutos}`;
+  function renderizarGeradoEm() {
+    const no = document.getElementById('dados-gerados');
+    if (!no) return;
+    no.textContent = 'Dados gerados em ' + formatarGeradoEm(dados && dados.gerado_em);
+    const data = dados && dados.gerado_em ? new Date(dados.gerado_em) : null;
+    if (data && !Number.isNaN(data.getTime())) no.dateTime = data.toISOString();
+    else no.removeAttribute('datetime');
   }
-}
 
-// Gráfico de linha e área do tráfego de rede
-/* Cria o gráfico de rede da frota com as séries compartilhadas. A capacidade e
- * a classificação visual são atualizadas conforme os limites configurados.
- */
-function inicializarGraficoRede() {
-  const ctxRede = document.getElementById('grafico-rede');
-  if (!ctxRede) return;
+  /* ---------- Carregamento ---------- */
+  function mostrarCarregando() {
+    ['saude-pct', 'disp-valor', 'kpi-incidentes', 'kpi-mttr'].forEach((id) => definirTexto(id, '…'));
+  }
 
-  const gradiente = ctxRede.getContext('2d').createLinearGradient(0, 0, 0, 180);
-  gradiente.addColorStop(0, 'rgb(168 85 247 / 0.22)');
-  gradiente.addColorStop(1, 'rgb(168 85 247 / 0.00)');
+  function linhaVazia(colunas, texto) {
+    const linha = el('tr');
+    const celula = el('td', 'fr-vazio', texto);
+    celula.colSpan = colunas;
+    linha.append(celula);
+    return linha;
+  }
 
-  graficoRede = new Chart(ctxRede, {
-    type: 'line',
-    data: {
-      labels: window.InfraTechDashboardData.rede.horas,
-      datasets: [{
-        label: 'Tráfego',
-        data: window.InfraTechDashboardData.rede.mbps,
-        borderColor: '#9333ea',
-        borderWidth: 2.2,
-        backgroundColor: gradiente,
-        fill: true,
-        tension: 0.45,
-        pointRadius: 0,
-        pointHoverRadius: 5,
-        pointBackgroundColor: '#9333ea'
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return ` ${context.parsed.y} Mbps`;
+  function mostrarErro() {
+    ['saude-pct', 'disp-valor', 'kpi-incidentes', 'kpi-mttr', 'donut-numero'].forEach((id) => definirTexto(id, '—'));
+    definirTexto('mttr-delta', '—');
+
+    const corpo = document.getElementById('corpo-incidentes');
+    if (corpo) corpo.replaceChildren(linhaVazia(6, 'Não foi possível carregar os incidentes.'));
+    const lista = document.getElementById('lista-problematicos');
+    if (lista) lista.replaceChildren(el('li', 'fr-vazio', 'Sem dados.'));
+  }
+
+  async function buscarJSON(url) {
+    const resposta = await fetch(url, { cache: 'no-store' });
+    if (!resposta.ok) {
+      let detalhe = '';
+      try { detalhe = (await resposta.json()).erro || ''; } catch (_) { /* resposta sem JSON */ }
+      throw new Error(detalhe || 'Falha ao carregar ' + url + ' (' + resposta.status + ').');
+    }
+    return resposta.json();
+  }
+
+  // Complemento independente: se falhar, o dashboard principal segue.
+  async function carregarComplementos() {
+    try {
+      dados.incidentes = await buscarJSON(URL_INCIDENTES);
+    } catch (erro) {
+      console.warn('[dash-geral] não foi possível carregar os incidentes:', erro);
+    }
+  }
+
+  async function carregarDados(silent = false) {
+    if (carregando) return;
+    carregando = true;
+    if (!silent) mostrarCarregando();
+    try {
+      dados = await buscarJSON(URL_DADOS);
+      await carregarComplementos();
+      renderizarTudo();
+    } catch (erro) {
+      console.error('[dash-geral] falha ao carregar dados:', erro);
+      if (!silent) mostrarErro();
+    } finally {
+      carregando = false;
+    }
+  }
+
+  /* ---------- Topo e saúde da frota ---------- */
+  function renderizarSaude() {
+    const saude = dados.saude_frota || {};
+    const total = numeroOuNull(saude.total) || 0;
+    const normais = numeroOuNull(saude.normais) || 0;
+    const atencao = numeroOuNull(saude.atencao) || 0;
+    const critico = numeroOuNull(saude.critico) || 0;
+    const offline = numeroOuNull(saude.offline) || 0;
+
+    definirTexto('topo-normais', total ? normais + ' normais' : '— normais');
+    definirTexto('topo-atencao', total ? atencao + ' atenção' : '— atenção');
+    definirTexto('topo-critico', total ? critico + ' crítico' : '— crítico');
+    definirTexto('topo-offline', total ? offline + ' offline' : '— offline');
+
+    const pct = numeroOuNull(saude.pct_saudavel);
+    const tom = pct == null || pct >= 70 ? '' : pct >= 40 ? 'fr-saude--atencao' : 'fr-saude--critico';
+    const card = document.getElementById('card-saude');
+    if (card) card.className = 'fr-card fr-saude' + (tom ? ' ' + tom : '');
+
+    definirTexto('saude-pct', pct == null ? '—' : pct + '%');
+    definirTexto('saude-rotulo', pct == null ? 'Sem dados' : pct >= 70 ? 'Saudável' : pct >= 40 ? 'Atenção' : 'Crítico');
+    const barra = document.getElementById('saude-barra');
+    if (barra) barra.style.width = (pct == null ? 0 : pct) + '%';
+
+    definirTexto('donut-numero', total ? normais + '/' + total : '—');
+    definirTexto('leg-normais', total ? normais + ' Normais' : '— Normais');
+    definirTexto('leg-atencao', atencao + ' Atenção');
+    definirTexto('leg-critico', critico + ' Crítico');
+    definirTexto('leg-offline', offline + ' Offline');
+
+    if (graficos.saude) {
+      graficos.saude.data.datasets[0].data = total ? [normais, atencao, critico, offline] : [1, 0, 0, 0];
+      graficos.saude.data.datasets[0].backgroundColor = total ? [VERDE, AMARELO, VERMELHO, CINZA] : ['rgb(255 255 255 / 0.1)'];
+      graficos.saude.update();
+    }
+  }
+
+  function criarGraficoSaude() {
+    const canvas = document.getElementById('grafico-saude');
+    if (!canvas || !window.Chart) return;
+    graficos.saude = new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['Normais', 'Atenção', 'Crítico', 'Offline'],
+        datasets: [{ data: [0, 0, 0, 0], backgroundColor: [VERDE, AMARELO, VERMELHO, CINZA], borderWidth: 0 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '74%',
+        plugins: { legend: { display: false }, tooltip: { enabled: true } }
+      }
+    });
+  }
+
+  /* ---------- Disponibilidade ---------- */
+  function criarGraficoDisp() {
+    const canvas = document.getElementById('grafico-disp');
+    if (!canvas || !window.Chart) return;
+    graficos.disp = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Disponibilidade',
+            data: [],
+            borderColor: CIANO,
+            backgroundColor: CIANO,
+            borderWidth: 2,
+            tension: 0.3,
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#07121c',
+            pointBorderColor: CIANO,
+            pointBorderWidth: 1.5,
+            spanGaps: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        font: { family: 'Inter, sans-serif', size: 11 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ctx.parsed.y == null ? ' Sem dados'
+                : ' Disponibilidade: ' + fmt1.format(ctx.parsed.y) + '%'
             }
+          }
+        },
+        scales: {
+          y: {
+            max: 100,
+            ticks: { color: COR_TEXTO, maxTicksLimit: 4, callback: (v) => v + '%' },
+            grid: { color: COR_GRADE },
+            border: { display: false }
+          },
+          x: {
+            ticks: { color: COR_TEXTO, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+            grid: { display: false },
+            border: { color: COR_GRADE }
+          }
+        }
+      }
+    });
+  }
+
+  function ajustarEixoDisp(validos) {
+    const menor = validos.length ? Math.min(...validos) : null;
+    const min = menor == null ? 90 : Math.max(0, Math.floor((menor - 0.001) / 5) * 5);
+    graficos.disp.options.scales.y.min = min;
+    graficos.disp.options.scales.y.max = 100;
+  }
+
+  function atualizarDisponibilidade() {
+    const frota = dados.disponibilidade_frota || {};
+    const serie = frota[periodo.disp] || { rotulos: [], valores: [] };
+    const valores = Array.isArray(serie.valores) ? serie.valores : [];
+    const validos = valores.map(numeroOuNull).filter((v) => v != null);
+    const atual = media(validos);
+
+    definirTexto('titulo-disp', 'Disponibilidade (' + periodo.disp + ')');
+    definirTexto('disp-valor', atual == null ? 'sem dados' : fmt1.format(atual) + '%');
+
+    if (!graficos.disp) return;
+    const rotulos = Array.isArray(serie.rotulos) ? serie.rotulos : [];
+    graficos.disp.data.labels = rotulos;
+    graficos.disp.data.datasets[0].data = valores;
+    ajustarEixoDisp(validos);
+    graficos.disp.update();
+  }
+
+  /* ---------- Incidentes ativos e MTTR ---------- */
+  function renderizarIndicadoresIncidentes() {
+    const incidentes = dados.incidentes || {};
+    const abertos = Array.isArray(incidentes.abertos) ? incidentes.abertos : [];
+    definirTexto('kpi-incidentes', String(abertos.length));
+
+    // O chip só aparece se o backend informou o responsável (null = sem atribuição).
+    const chip = document.getElementById('kpi-chip');
+    if (chip) {
+      const informado = abertos.some((i) => temCampo(i, 'responsavel'));
+      const semResponsavel = abertos.filter((i) => temCampo(i, 'responsavel') && !i.responsavel).length;
+      chip.hidden = !informado;
+      if (informado) {
+        chip.className = 'fr-chip ' + (semResponsavel ? 'fr-chip--atencao' : 'fr-chip--ok');
+        chip.textContent = semResponsavel ? semResponsavel + ' sem responsável' : 'Todos com responsável';
+      }
+    }
+
+    const mttr = incidentes.mttr || {};
+    const atual = numeroOuNull(mttr.minutos);
+    const anterior = numeroOuNull(mttr.anterior_minutos);
+    definirTexto('kpi-mttr', formatarDuracao(atual));
+
+    const alvo = document.getElementById('mttr-delta');
+    if (!alvo) return;
+    if (atual == null || anterior == null) {
+      alvo.replaceChildren(el('span', 'fr-delta fr-delta--neutro', 'sem comparação com os 30d anteriores'));
+      return;
+    }
+    const diferenca = Math.round(atual - anterior);
+    const sinal = diferenca < 0 ? '▼ -' : diferenca > 0 ? '▲ +' : '';
+    // Para o tempo de resolução, cair é bom.
+    const classe = diferenca < 0 ? 'fr-delta--bom' : diferenca > 0 ? 'fr-delta--ruim' : 'fr-delta--neutro';
+    alvo.replaceChildren(
+      el('span', 'fr-delta ' + classe, sinal + formatarDuracao(Math.abs(diferenca))),
+      document.createTextNode(' vs. 30d anteriores')
+    );
+  }
+
+  /* ---------- Incidentes por dia ---------- */
+  // Escreve o número em cima de cada barra (até 14 barras, para não poluir o 30d).
+  const pluginValoresNasBarras = {
+    id: 'valoresNasBarras',
+    afterDatasetsDraw(grafico) {
+      const barras = grafico.getDatasetMeta(0).data;
+      if (barras.length > 14) return;
+      const ctx = grafico.ctx;
+      ctx.save();
+      ctx.fillStyle = '#eef5fb';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      barras.forEach((barra, i) => {
+        const valor = grafico.data.datasets[0].data[i];
+        if (valor != null) ctx.fillText(String(valor), barra.x, barra.y - 4);
+      });
+      ctx.restore();
+    }
+  };
+
+  function criarGraficoIncidentes() {
+    const canvas = document.getElementById('grafico-inc');
+    if (!canvas || !window.Chart) return;
+    graficos.inc = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [{ data: [], backgroundColor: CIANO, borderRadius: 3, barPercentage: 0.6, categoryPercentage: 0.85 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        font: { family: 'Inter, sans-serif', size: 11 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: { label: (ctx) => ' ' + ctx.parsed.y + (ctx.parsed.y === 1 ? ' incidente' : ' incidentes') }
+          }
+        },
+        scales: {
+          y: { display: false, beginAtZero: true, grace: '30%' },
+          x: {
+            ticks: { color: COR_TEXTO, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
+            grid: { display: false },
+            border: { color: COR_GRADE }
           }
         }
       },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: {
-            color: '#a6b7c7',
-            font: { family: 'Inter', size: 11 }
-          }
-        },
-        y: {
-          min: 0,
-          max: 100,
-          ticks: {
-            stepSize: 25,
-            color: '#a6b7c7',
-            font: { family: 'Inter', size: 11 }
-          },
-          grid: {
-            color: 'rgb(145 165 183 / 0.16)'
-          }
-        }
-      }
-    }
-  });
-  atualizarCorGraficoRede();
-}
-
-// Gráfico de rosca do resumo de saúde
-function inicializarGraficoSaude() {
-  const ctxSaude = document.getElementById('grafico-saude');
-  if (!ctxSaude) return;
-
-  graficoSaude = new Chart(ctxSaude, {
-    type: 'doughnut',
-    data: {
-      labels: ['Online', 'Atenção', 'Offline'],
-      datasets: [{
-        data: [0, 0, 0],
-        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
-        borderWidth: 0,
-        hoverOffset: 3
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '70%',
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return ` ${context.label}: ${context.parsed}`;
-            }
-          }
-        }
-      }
-    }
-  });
-  atualizarCoresMetricas();
-}
-
-// Controle do menu hambúrguer para telas menores
-function inicializarHamburguer() {
-  const btnHamburguer = document.getElementById('btn_hamburguer');
-  const sidebar = document.getElementById('sidebar_dash');
-  const overlay = document.getElementById('overlay_sidebar');
-
-  if (!btnHamburguer || !sidebar || !overlay) return;
-
-  // Abre ou fecha a barra lateral
-  btnHamburguer.addEventListener('click', function () {
-    sidebar.classList.toggle('aberta');
-    overlay.classList.toggle('visivel');
-  });
-
-  // Fecha ao clicar no sobreposição
-  overlay.addEventListener('click', function () {
-    sidebar.classList.remove('aberta');
-    overlay.classList.remove('visivel');
-  });
-
-  // Fecha ao clicar em um link do menu
-  const itensMenu = sidebar.querySelectorAll('.nav-item, .btn-logout');
-  itensMenu.forEach(function (item) {
-    item.addEventListener('click', function () {
-      sidebar.classList.remove('aberta');
-      overlay.classList.remove('visivel');
+      plugins: [pluginValoresNasBarras]
     });
-  });
-}
-
-function inicializarTabelaLinhas() {
-  document.querySelectorAll('.tabela-servidores__linha').forEach(function (linha) {
-    linha.style.cursor = 'default';
-  });
-}
-
-const DEFINICOES_HISTORICO_ALERTAS = [
-  { servidorId: 'SRV-BR-04', recurso: 'status', indice: 11, titulo: 'Servidor indisponível', status: 'Em andamento', duracao: 'Indisponibilidade registrada desde 22h; duração calculada com os dados disponíveis.' },
-  { servidorId: 'SRV-BR-03', recurso: 'cpu', indice: 10, titulo: 'CPU acima do limite', status: 'Pendente de confirmação', duracao: 'Amostras espaçadas em 2h; duração contínua não confirmada.' },
-  { servidorId: 'SRV-BR-03', recurso: 'ram', indice: 10, titulo: 'Memória RAM elevada', status: 'Pendente de confirmação', duracao: 'Amostras espaçadas em 2h; duração contínua não confirmada.' },
-  { servidorId: 'SRV-BR-03', recurso: 'disco', indice: 10, titulo: 'Armazenamento próximo do limite', status: 'Normalizado na leitura', duracao: 'A faixa voltou ao normal na amostra das 22h; não equivale à resolução confirmada de incidente.' },
-  { servidorId: 'SRV-BR-01', recurso: 'cpu', indice: 10, titulo: 'Pico de utilização da CPU', status: 'Normalizado na leitura', duracao: 'A faixa voltou ao normal na amostra das 24h; não equivale à resolução confirmada de incidente.' },
-  { servidorId: 'SRV-BR-01', recurso: 'disco', indice: 10, titulo: 'Pico de utilização do disco', status: 'Normalizado na leitura', duracao: 'A faixa voltou ao normal na amostra das 22h; não equivale à resolução confirmada de incidente.' }
-];
-
-function escaparHTML(valor) {
-  return String(valor ?? '').replace(/[&<>"']/g, (caractere) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere]);
-}
-
-function obterOcorrenciasMock() {
-  const dados = window.InfraTechDashboardData;
-  const dataLeitura = new Date(dados.dataLeitura);
-  const dataTexto = Number.isNaN(dataLeitura.getTime()) ? 'Data indisponível' : new Intl.DateTimeFormat('pt-BR').format(dataLeitura);
-  return DEFINICOES_HISTORICO_ALERTAS.map((definicao) => {
-    const servidor = dados.obterServidorPorId(definicao.servidorId);
-    if (!servidor) return null;
-    if (definicao.recurso === 'status') {
-      const desde = servidor.offlineDesde || '—';
-      const partesHora = desde.match(/^(\d{1,2})h$/);
-      const minutosDuracao = partesHora && !Number.isNaN(dataLeitura.getTime()) ? Math.max(0, dataLeitura.getHours() * 60 + dataLeitura.getMinutes() - Number(partesHora[1]) * 60) : null;
-      const duracao = minutosDuracao == null ? 'Não disponível nos dados.' : `${Math.floor(minutosDuracao / 60)}h ${minutosDuracao % 60}min desde ${desde}.`;
-      return { ...definicao, hora: desde, data: dataTexto, valor: 'Sem leitura', severidade: 'critico', servidor, duracao, impacto: 'Serviços vinculados a este servidor não estão cadastrados; o impacto operacional não pode ser determinado.' };
-    }
-    const historico = dados.obterHistoricoServidor(servidor.id);
-    const valor = historico?.[definicao.recurso]?.[definicao.indice];
-    if (valor == null) return null;
-    const severidade = classificarMetrica(definicao.recurso, valor, servidor.id);
-    const hora = historico.horas[definicao.indice];
-    const faixa = window.InfraTechAlertas.obter(servidor.id)[definicao.recurso];
-    const leituraAtual = servidor[definicao.recurso];
-    const estadoAtual = classificarMetrica(definicao.recurso, leituraAtual, servidor.id);
-    const normalizado = estadoAtual === 'saudavel';
-    return {
-      ...definicao,
-      status: normalizado ? 'Normalizado na leitura' : 'Pendente de confirmação',
-      duracao: normalizado
-        ? definicao.duracao
-        : 'A condição aparece em amostras espaçadas em 2h; duração contínua e incidente não confirmados.',
-      hora,
-      data: dataTexto,
-      valor: `${valor}%`,
-      severidade,
-      servidor,
-      faixa: `Atenção ≥${faixa.atencao}% · crítico ≥${faixa.critico}%`,
-      impacto: 'Não há vínculo de serviços neste mock; não é possível afirmar risco ou impacto em aplicações.'
-    };
-  }).filter(Boolean).sort((a, b) => parseInt(b.hora, 10) - parseInt(a.hora, 10));
-}
-
-function renderizarHistoricoAlertas(filtro = 'todos') {
-  const lista = document.getElementById('historicoAlertas');
-  if (!lista) return;
-  const ocorrencias = obterOcorrenciasMock();
-  const visiveis = ocorrencias.filter((ocorrencia) => filtro === 'todos' || ocorrencia.severidade === filtro);
-  lista.innerHTML = '';
-  if (!visiveis.length) {
-    lista.innerHTML = '<li class="historico-alertas__vazio">Nenhuma ocorrência nesta faixa no período simulado.</li>';
-    return;
   }
-  visiveis.forEach((ocorrencia) => {
-    const item = document.createElement('li');
-    item.className = `ocorrencia ocorrencia--${ocorrencia.severidade}`;
-    const estadoTexto = ocorrencia.severidade === 'critico' ? 'Crítico' : ocorrencia.severidade === 'atencao' ? 'Atenção' : 'Informativo';
-    const recursoQuery = ocorrencia.recurso === 'status' ? 'cpu' : ocorrencia.recurso;
-    const linkDetalhes = `./especifica-servidor/dash-especifica.html?servidor=${encodeURIComponent(ocorrencia.servidor.id)}&recurso=${encodeURIComponent(recursoQuery)}`;
-    item.innerHTML = `
-      <div class="ocorrencia__linha">
-        <span class="ocorrencia__ponto" aria-hidden="true"></span>
-        <div class="ocorrencia__resumo">
-          <div class="ocorrencia__titulo-linha"><strong>${escaparHTML(ocorrencia.titulo)}</strong><span class="ocorrencia__severidade ocorrencia__severidade--${ocorrencia.severidade}">${estadoTexto}</span></div>
-          <p>${escaparHTML(ocorrencia.servidor.id)} · ${escaparHTML(ocorrencia.data)} ${escaparHTML(ocorrencia.hora)} · <b>${escaparHTML(ocorrencia.valor)}</b></p>
-          <span class="ocorrencia__status">Status: ${escaparHTML(ocorrencia.status)}</span>
-        </div>
-      </div>
-      <details class="ocorrencia__detalhes">
-        <summary>Ver detalhes</summary>
-        <dl>
-          <div><dt>Duração</dt><dd>${escaparHTML(ocorrencia.duracao)}</dd></div>
-          ${ocorrencia.faixa ? `<div><dt>Limites configurados</dt><dd>${escaparHTML(ocorrencia.faixa)}</dd></div>` : ''}
-          <div><dt>Impacto operacional</dt><dd>${escaparHTML(ocorrencia.impacto)}</dd></div>
-          <div><dt>Responsável</dt><dd>Não atribuído nos dados simulados.</dd></div>
-        </dl>
-        <a href="${linkDetalhes}">Abrir gráfico do servidor e recurso →</a>
-      </details>`;
-    lista.append(item);
-  });
-}
 
-/* Prepara os filtros e a lista compacta de ocorrências mostrada nesta tela.
- * As linhas são geradas a partir das leituras demonstrativas e dos limites atuais.
- */
-function inicializarHistoricoAlertas() {
-  const filtros = document.querySelectorAll('[data-filtro-alerta]');
-  filtros.forEach((botao) => botao.addEventListener('click', () => {
-    filtros.forEach((item) => {
-      const ativo = item === botao;
-      item.classList.toggle('ativo', ativo);
-      item.setAttribute('aria-pressed', String(ativo));
+  function atualizarIncidentes() {
+    const porDia = (dados.incidentes || {}).por_dia || {};
+    const serie = porDia[periodo.inc] || { rotulos: [], valores: [] };
+    const valores = Array.isArray(serie.valores) ? serie.valores : [];
+    const semDados = !valores.length;
+
+    const vazio = document.getElementById('inc-vazio');
+    if (vazio) vazio.hidden = !semDados;
+    const area = document.getElementById('grafico-inc');
+    if (area && area.parentElement) area.parentElement.hidden = semDados;
+
+    if (graficos.inc && !semDados) {
+      graficos.inc.data.labels = Array.isArray(serie.rotulos) ? serie.rotulos : [];
+      graficos.inc.data.datasets[0].data = valores;
+      graficos.inc.resize();
+      graficos.inc.update();
+    }
+  }
+
+  function configurarFiltro(idGrupo, chave, aoMudar) {
+    const grupo = document.getElementById(idGrupo);
+    if (!grupo) return;
+    grupo.querySelectorAll('button').forEach((botao) => {
+      botao.addEventListener('click', () => {
+        periodo[chave] = botao.dataset.periodo;
+        grupo.querySelectorAll('button').forEach((outro) => {
+          const ativo = outro === botao;
+          outro.classList.toggle('ativo', ativo);
+          outro.setAttribute('aria-pressed', String(ativo));
+        });
+        if (dados) aoMudar();
+      });
     });
-    renderizarHistoricoAlertas(botao.dataset.filtroAlerta);
-  }));
-  renderizarHistoricoAlertas();
-}
+  }
 
-// Inicialização automática ao carregar o DOM
-document.addEventListener('DOMContentLoaded', function () {
-  carregarUsuario();
-  aplicarLeiturasFrota();
-  atualizarRelogio();
-  setInterval(atualizarRelogio, 1000);
-  inicializarGraficoRede();
-  inicializarGraficoSaude();
-  inicializarTabelaLinhas();
-  inicializarHistoricoAlertas();
-  window.addEventListener('infratech:limites-alerta-alterados', atualizarCoresMetricas);
-  window.addEventListener('infratech:limites-alerta-alterados', () => {
-    const filtroAtivo = document.querySelector('[data-filtro-alerta].ativo')?.dataset.filtroAlerta || 'todos';
-    renderizarHistoricoAlertas(filtroAtivo);
+  /* ---------- Tabela de incidentes (Jira) ---------- */
+  function linkServidor(id, nome) {
+    const link = el('a', 'fr-link-servidor', nome || String(id));
+    link.href = '/dashboard/especifica-servidor/investigacao-servidor.html?servidor=' + encodeURIComponent(id);
+    return link;
+  }
+
+  function linkIncidente(incidente) {
+    // A seta da tabela abre a issue no Jira em nova guia, sem sair do dashboard.
+    if (!incidente.url_jira) {
+      const indisponivel = el('span', 'fr-seta');
+      indisponivel.setAttribute('aria-disabled', 'true');
+      return indisponivel;
+    }
+    const link = el('a', 'fr-seta');
+    link.href = incidente.url_jira;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+
+  function celulaResponsavel(incidente) {
+    const celula = el('td');
+    if (!temCampo(incidente, 'responsavel')) {
+      celula.append(el('span', 'fr-resp fr-resp--indefinido', '—'));
+    } else if (!incidente.responsavel) {
+      celula.append(el('span', 'fr-resp fr-resp--vazio', 'Sem atribuição'));
+    } else {
+      const bloco = el('span', 'fr-resp');
+      const primeiroNome = String(incidente.responsavel).trim().split(/\s+/)[0];
+      const nome = el('span', 'fr-resp__nome', primeiroNome);
+      nome.title = incidente.responsavel;
+      bloco.append(el('span', 'fr-avatar', iniciais(incidente.responsavel)), nome);
+      celula.append(bloco);
+    }
+    return celula;
+  }
+
+  function renderizarIncidentesAbertos() {
+    const corpo = document.getElementById('corpo-incidentes');
+    if (!corpo) return;
+    const abertos = (dados.incidentes || {}).abertos || [];
+
+    if (!abertos.length) {
+      corpo.replaceChildren(linhaVazia(6, 'Nenhum incidente aberto no momento.'));
+      return;
+    }
+
+    corpo.replaceChildren(...abertos.map((incidente) => {
+      const prioridade = ROTULO_PRIORIDADE[incidente.prioridade] ? incidente.prioridade : 'normal';
+      const tdPrioridade = el('td');
+      tdPrioridade.append(el('span', 'fr-pilula fr-pilula--' + prioridade, ROTULO_PRIORIDADE[prioridade]));
+
+      const tdAcao = el('td');
+      const botao = linkIncidente(incidente);
+      botao.className = 'fr-seta';
+      botao.setAttribute('aria-label', 'Abrir ' + incidente.id + ' no Jira em nova guia');
+      botao.innerHTML = ICONE_SETA;
+      tdAcao.append(botao);
+
+      const linha = el('tr');
+      linha.append(
+        el('td', '', incidente.id),
+        el('td', '', incidente.servidor || '—'),
+        tdPrioridade,
+        el('td', '', formatarDuracao(incidente.minutos)),
+        celulaResponsavel(incidente),
+        tdAcao
+      );
+      return linha;
+    }));
+  }
+
+  /* ---------- Servidores mais problemáticos ---------- */
+  function renderizarProblematicos() {
+    const lista = document.getElementById('lista-problematicos');
+    if (!lista) return;
+    definirTexto('titulo-problematicos', 'Servidores Mais Problemáticos (30d)');
+
+    const ranking = Array.isArray(dados.ranking_problematicos) ? dados.ranking_problematicos : [];
+    const top = ranking
+      .filter((servidor) => numeroOuNull(servidor.incidentes) > 0)
+      .sort((a, b) => numeroOuNull(b.incidentes) - numeroOuNull(a.incidentes))
+      .slice(0, 3);
+
+    if (!top.length) {
+      lista.replaceChildren(el('li', 'fr-vazio', 'Nenhum incidente registrado no período.'));
+      return;
+    }
+
+    const maior = numeroOuNull(top[0].incidentes) || 1;
+    lista.replaceChildren(...top.map((servidor, indice) => {
+      const situacao = ROTULO_PRIORIDADE[servidor.situacao] ? servidor.situacao : 'normal';
+      const incidentes = numeroOuNull(servidor.incidentes) || 0;
+      const trilho = el('span', 'fr-ranking__trilho fr-ranking__trilho--' + situacao);
+      const preenchimento = el('span');
+      preenchimento.style.width = Math.round((incidentes / maior) * 100) + '%';
+      trilho.append(preenchimento);
+      const item = el('li', 'fr-ranking__item');
+      item.append(
+        el('span', 'fr-ranking__pos', (indice + 1) + '.'),
+        linkServidor(servidor.id_servidor, servidor.nome),
+        trilho,
+        el('span', 'fr-ranking__qtd', incidentes + (incidentes === 1 ? ' incidente' : ' incidentes'))
+      );
+      return item;
+    }));
+  }
+
+  /* ---------- Inicialização ---------- */
+  function renderizarTudo() {
+    if (!dados) return;
+    renderizarGeradoEm();
+    renderizarSaude();
+    renderizarIndicadoresIncidentes();
+    renderizarIncidentesAbertos();
+    renderizarProblematicos();
+    atualizarDisponibilidade();
+    atualizarIncidentes();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    criarGraficoSaude();
+    criarGraficoDisp();
+    criarGraficoIncidentes();
+    configurarFiltro('filtro-disp', 'disp', atualizarDisponibilidade);
+    configurarFiltro('filtro-inc', 'inc', atualizarIncidentes);
+    carregarDados();
+    setInterval(() => {
+      if (!document.hidden) carregarDados(true);
+    }, INTERVALO_ATUALIZACAO_MS);
   });
-  window.addEventListener('storage', () => window.InfraTechAlertas.sincronizarBackend().finally(atualizarCoresMetricas));
-});
+})();

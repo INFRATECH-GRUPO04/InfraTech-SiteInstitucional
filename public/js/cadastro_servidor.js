@@ -3,6 +3,22 @@
  */
 let contador = 0;
 let inputsLista = [];
+let temporizadorFeedback = null;
+
+function exibirFeedback(mensagem, tipo = "erro") {
+    const banner = document.getElementById("banner_feedback");
+    if (!banner) return;
+
+    clearTimeout(temporizadorFeedback);
+    banner.textContent = mensagem;
+    banner.className = `banner-feedback ${tipo}`;
+    banner.hidden = false;
+    banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    temporizadorFeedback = setTimeout(() => {
+        banner.hidden = true;
+    }, 5000);
+}
 
 window.onload = function () {
     validarSessao();
@@ -106,12 +122,12 @@ function cadastrarServidorCompleto() {
     var localizacaoServidor = document.getElementById("localizacao_servidor_id") ? document.getElementById("localizacao_servidor_id").value.trim() : "";
 
     if (nomeServidor.length == 0 || nomeServidor.length > 45) {
-        alert("O nome do servidor deve ter entre 1 e 45 caracteres!");
+        exibirFeedback("O nome do servidor deve ter entre 1 e 45 caracteres!", "erro");
         return;
     }
 
     if (inputsLista.length == 0) {
-        alert("Adicione pelo menos um componente!");
+        exibirFeedback("Adicione pelo menos um componente!", "erro");
         return;
     }
 
@@ -130,35 +146,37 @@ function cadastrarServidorCompleto() {
         if (componente === "rede") nomeComp = "Rede";
 
         if (!capacidade || capacidade <= 0) {
-            alert(`A capacidade do componente ${nomeComp} deve ser maior que zero!`);
+            exibirFeedback(`A capacidade do componente ${nomeComp} deve ser maior que zero!`, "erro");
             return;
         }
 
         if (componente === "cpu" && !Number.isInteger(capacidade)) {
-            alert(`A quantidade de núcleos da CPU deve ser um número inteiro!`);
+            exibirFeedback("A quantidade de núcleos da CPU deve ser um número inteiro!", "erro");
             return;
         }
 
         if (isNaN(limiteAtencao) || limiteAtencao < 1 || limiteAtencao > 100) {
-            alert(`O limite de atenção do componente ${nomeComp} deve estar entre 1% e 100%!`);
+            exibirFeedback(`O limite de atenção do componente ${nomeComp} deve estar entre 1% e 100%!`, "erro");
             return;
         }
 
         if (isNaN(limiteCritico) || limiteCritico < 1 || limiteCritico > 100) {
-            alert(`O limite crítico do componente ${nomeComp} deve estar entre 1% e 100%!`);
+            exibirFeedback(`O limite crítico do componente ${nomeComp} deve estar entre 1% e 100%!`, "erro");
             return;
         }
 
         if (limiteAtencao >= limiteCritico) {
-            alert(`No componente ${nomeComp}, o limite de atenção (${limiteAtencao}%) deve ser menor que o limite crítico (${limiteCritico}%)!`);
+            exibirFeedback(`No componente ${nomeComp}, o limite de atenção (${limiteAtencao}%) deve ser menor que o limite crítico (${limiteCritico}%)!`, "erro");
             return;
         }
     }
 
     var idEmpresa = sessionStorage.ID_EMPRESA;
     if (!idEmpresa) {
-        alert("Sessão inválida ou empresa não identificada. Por favor, realize o login novamente.");
-        window.location.href = "/paginas/autenticacao/login/login.html";
+        exibirFeedback("Sessão inválida ou empresa não identificada. Redirecionando para o login...", "erro");
+        setTimeout(() => {
+            window.location.href = "/paginas/autenticacao/login/login.html";
+        }, 1200);
         return;
     }
 
@@ -217,19 +235,19 @@ function cadastrarServidorCompleto() {
             });
 
             Promise.all(promises).then(() => {
-                alert("Servidor e componentes cadastrados com sucesso!");
+                exibirFeedback("Servidor e componentes cadastrados com sucesso!", "sucesso");
                 document.getElementById("nome_servidor_id").value = "";
                 if (document.getElementById("localizacao_servidor_id")) {
                     document.getElementById("localizacao_servidor_id").value = "";
                 }
             }).catch(erro => {
                 console.log("#ERRO Componentes:", erro);
-                alert("Servidor cadastrado, mas houve um erro ao salvar um ou mais componentes.");
+                exibirFeedback("Servidor cadastrado, mas houve um erro ao salvar um ou mais componentes.", "erro");
             });
 
         })
         .catch(function (erro) {
             console.log("#ERRO:", erro);
-            alert(erro.message || "Erro ao cadastrar servidor.");
+            exibirFeedback(erro.message || "Erro ao cadastrar servidor.", "erro");
         });
 }

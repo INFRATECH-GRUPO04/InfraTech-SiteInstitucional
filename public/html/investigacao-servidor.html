@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a1117">
+    <title>Investigação e Diagnóstico do Servidor | InfraTech</title>
+    <link rel="icon" href="/assets/icon/logo.png">
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/dashboard-global.css">
+    <link rel="stylesheet" href="/css/painel.css">
+    <link rel="stylesheet" href="/css/investigacao-servidor.css">
+    <script src="/js/permissoes.js"></script>
+    <script src="/js/sessao.js"></script>
+</head>
+
+<body class="pagina-painel dashboard-compartilhada pagina-investigacao">
+        <aside class="header-left" aria-label="Navegação principal">
+        <div class="logo">
+            <a href="/dashboard/dash-geral.html" title="InfraTech">
+                <img src="/assets/icon/logo.png" alt="InfraTech">
+            </a>
+        </div>
+
+        <hr class="linha">
+
+        <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
+        </div>
+    </aside>
+
+    <div class="container-dash">
+        <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
+        <main class="investigacao-conteudo" id="conteudoInvestigacao" data-estado="carregando" aria-busy="true">
+            <header class="dash-topo">
+                <div class="dash-topo__esquerda">
+                    <h1 class="dash-topo__titulo">Investigação e Diagnóstico</h1>
+                    <time class="dash-gerado-em" id="dados-gerados" aria-live="polite">Dados gerados em —</time>
+                </div>
+            </header>
+
+            <section class="investigacao-filtros" aria-label="Filtros da investigação">
+                <div class="investigacao-filtro investigacao-filtro--servidores">
+                    <span class="investigacao-filtro__rotulo" id="rotuloServidores">Servidores (<span id="resumoServidores">Carregando...</span>)</span>
+                    <div class="investigacao-filtro__controle-servidores">
+                        <div class="investigacao-seletor-servidores">
+                            <div class="investigacao-seletor-servidores__chips" id="chipsServidores" aria-label="Servidores selecionados">
+                                <span class="investigacao-seletor-servidores__vazio">Carregando servidores...</span>
+                            </div>
+                            <button class="investigacao-seletor-servidores__alternar" id="alternarServidores" type="button" aria-label="Escolher servidores" aria-haspopup="true" aria-expanded="false" aria-controls="listaServidores">
+                                <span aria-hidden="true">⌄</span>
+                            </button>
+                        </div>
+                        <div class="investigacao-lista-servidores" id="listaServidores" role="group" aria-labelledby="rotuloServidores" hidden>
+                            <div class="investigacao-lista-servidores__acoes">
+                                <button type="button" id="selecionarTodosServidores">Selecionar todos</button>
+                                <button type="button" id="limparServidores">Limpar seleção</button>
+                            </div>
+                            <div id="opcoesServidores">
+                                <p class="investigacao-lista-servidores__estado" id="estadoListaServidores" role="status" aria-live="polite">Carregando servidores da empresa...</p>
+                            </div>
+                            <div class="investigacao-lista-servidores__rodape">
+                                <span>A seleção é aplicada e salva automaticamente.</span>
+                                <button type="button" id="concluirSelecaoServidores">Concluído</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="investigacao-filtro__erro" id="avisoSemServidor" role="status" hidden>Selecione pelo menos um servidor para atualizar as análises.</p>
+                </div>
+
+                <label class="investigacao-filtro">
+                    <span class="investigacao-filtro__rotulo">Métrica 1</span>
+                    <select id="metricaPrimaria" name="metricaPrimaria">
+                        <option value="cpu" selected>CPU</option>
+                        <option value="ram">RAM</option>
+                        <option value="disco">Disco</option>
+                        <option value="rede">Rede</option>
+                    </select>
+                </label>
+
+                <label class="investigacao-filtro">
+                    <span class="investigacao-filtro__rotulo">Métrica 2 (comparada)</span>
+                    <select id="metricaComparada" name="metricaComparada">
+                        <option value="cpu">CPU</option>
+                        <option value="ram" selected>RAM</option>
+                        <option value="disco">Disco</option>
+                        <option value="rede">Rede</option>
+                    </select>
+                </label>
+
+                <!-- mostra o período disponível na gold -->
+                <div class="investigacao-filtro investigacao-filtro--periodo" id="filtroPeriodoHistorico" data-estado-historico="aguardando-metadados">
+                    <span class="investigacao-filtro__rotulo">Período disponível</span>
+                    <div class="investigacao-periodo__campos">
+                        <label>
+                            <span>De</span>
+                            <input type="date" id="dataInicioHistorico" name="dataInicioHistorico" aria-label="Data inicial do histórico" aria-describedby="estadoHistoricoGold" disabled>
+                        </label>
+                        <label>
+                            <span>Até</span>
+                            <input type="date" id="dataFimHistorico" name="dataFimHistorico" aria-label="Data final do histórico" aria-describedby="estadoHistoricoGold" disabled>
+                        </label>
+                        <button type="button" id="aplicarPeriodoHistorico" disabled>Aplicar</button>
+                    </div>
+                    <p class="investigacao-periodo__estado" id="estadoHistoricoGold" role="status" aria-live="polite">Aguardando os limites de data do histórico publicado na Gold.</p>
+                </div>
+            </section>
+
+            <section class="investigacao-kpis" aria-label="Indicadores da investigação">
+                <article class="investigacao-kpi investigacao-kpi--anomalias">
+                    <span class="investigacao-kpi__icone" aria-hidden="true">⌁</span>
+                    <div><h2>Anomalias do conjunto</h2><output id="kpiAnomalias">—</output><p id="descricaoAnomalias">Eventos individuais detectados</p></div>
+                </article>
+                <article class="investigacao-kpi investigacao-kpi--desvio">
+                    <span class="investigacao-kpi__icone" aria-hidden="true">⤴</span>
+                    <div><h2>Maior desvio da regressão</h2><output id="kpiMaiorDesvio" title="Diferença absoluta entre o valor observado e o estimado; em métricas percentuais, não é uma variação percentual relativa.">—</output><p id="escopoMaiorDesvio">Relação em exibição</p></div>
+                </article>
+                <article class="investigacao-kpi investigacao-kpi--cobertura" id="cardCobertura" data-estado="sem-dados">
+                    <span class="investigacao-kpi__icone" aria-hidden="true">▤</span>
+                    <!-- identifica a faixa operacional da cobertura ao lado do valor calculado -->
+                    <div><h2>Cobertura dos dados</h2><small class="investigacao-cobertura__estado" id="estadoCoberturaLabel">Sem dados</small><output id="kpiCobertura">—</output><p id="descricaoCobertura">Capturas válidas no período disponível</p></div>
+                </article>
+                <article class="investigacao-kpi investigacao-kpi--critico">
+                    <span class="investigacao-kpi__icone" aria-hidden="true">◷</span>
+                    <div><h2>Tempo crítico — <span id="metricaTempoCritico">CPU</span></h2><output id="kpiTempoCritico">—</output><p>Tempo acumulado acima do limite crítico</p></div>
+                </article>
+            </section>
+
+            <section class="investigacao-relacoes" aria-label="Análises de relação entre métricas">
+                <article class="investigacao-painel investigacao-painel--pearson" aria-labelledby="tituloPearson">
+                    <header class="investigacao-painel__cabecalho">
+                        <div><h2 id="tituloPearson">Correlação cruzada de Pearson</h2><p id="descricaoPearson">Relação entre as métricas selecionadas</p></div>
+                        <button class="investigacao-ajuda" type="button" aria-label="Sobre a correlação de Pearson" aria-describedby="ajudaPearson">i</button>
+                    </header>
+                    <p class="investigacao-ajuda__texto" id="ajudaPearson">Identifica a força e a direção da relação entre duas métricas, auxiliando na investigação de comportamentos associados.</p>
+                    <div class="investigacao-pearson">
+                        <!-- usa o anel para mostrar a magnitude e preserva o sinal no coeficiente mediano -->
+                        <div class="investigacao-pearson__resultado" aria-label="Resumo mediano de Pearson">
+                            <div class="investigacao-pearson__anel" id="anelPearson" data-faixa="sem-dados" role="img" aria-label="Correlação mediana aguardando dados">
+                                <div class="investigacao-pearson__mediana" id="medianaPearson" data-faixa="sem-dados">
+                                    <span>Correlação mediana</span>
+                                    <output id="coeficientePearson">N/D</output>
+                                    <small id="classificacaoPearson">Dados insuficientes</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="investigacao-pearson__resumo" aria-label="Distribuição das relações de Pearson">
+                            <strong class="investigacao-pearson__titulo-forca">Força das relações</strong>
+                            <div class="investigacao-pearson__segmentos" role="img" aria-label="Distribuição das relações por intensidade">
+                                <span class="investigacao-pearson__segmento investigacao-pearson__segmento--fraca" id="pearsonBarOutras"></span>
+                                <span class="investigacao-pearson__segmento investigacao-pearson__segmento--moderada" id="pearsonBarModeradas"></span>
+                                <span class="investigacao-pearson__segmento investigacao-pearson__segmento--forte" id="pearsonBarFortes"></span>
+                            </div>
+                            <div class="investigacao-pearson__legenda" aria-label="Relações por intensidade">
+                                <span><i class="investigacao-pearson__ponto investigacao-pearson__ponto--fraca" aria-hidden="true"></i><span>Fraca ou nula</span><b id="pearsonOutras">0</b></span>
+                                <span><i class="investigacao-pearson__ponto investigacao-pearson__ponto--moderada" aria-hidden="true"></i><span>Moderada</span><b id="pearsonModeradas">0</b></span>
+                                <span><i class="investigacao-pearson__ponto investigacao-pearson__ponto--forte" aria-hidden="true"></i><span>Forte</span><b id="pearsonFortes">0</b></span>
+                            </div>
+                            <div class="investigacao-pearson__direcoes" aria-label="Direção das relações">
+                                <span><i aria-hidden="true">↗</i><span>Mesmo sentido</span><b id="pearsonPositivas">0</b></span>
+                                <span><i aria-hidden="true">↘</i><span>Sentidos opostos</span><b id="pearsonNegativas">0</b></span>
+                            </div>
+                        </div>
+                        <p class="investigacao-pearson__interpretacao" id="interpretacaoPearson" aria-live="polite">Aguardando dados.</p>
+                        <small class="investigacao-pearson__total" id="amostrasPearson">0 relações analisadas</small>
+                    </div>
+                </article>
+
+                <article class="investigacao-painel investigacao-painel--regressao" aria-labelledby="tituloRegressao">
+                    <header class="investigacao-painel__cabecalho">
+                        <div><h2 id="tituloRegressao">Regressão Linear</h2><p id="descricaoRegressao">Relação entre CPU e RAM</p></div>
+                        <button class="investigacao-ajuda" type="button" aria-label="Sobre a regressão linear" aria-describedby="ajudaRegressao">i</button>
+                    </header>
+                    <p class="investigacao-ajuda__texto" id="ajudaRegressao">Estima a relação linear entre métricas e identifica comportamentos que se afastam do padrão estimado.</p>
+                    <div class="investigacao-regressao">
+                        <div class="investigacao-regressao__resumo">
+                            <!-- mostra o resumo das regressões -->
+                            <div class="investigacao-regressao__destaque">
+                                <span>Variação explicada — mediana</span>
+                                <strong id="r2Regressao">—</strong>
+                            </div>
+                            <p class="investigacao-regressao__interpretacao" id="interpretacaoRegressao" aria-live="polite">Aguardando análise.</p>
+                        </div>
+                        <figure class="investigacao-grafico investigacao-grafico--dispersao">
+                            <figcaption id="tituloGraficoRegressao">Regressão representativa</figcaption>
+                            <div class="investigacao-grafico__canvas investigacao-grafico__canvas--dispersao">
+                                <canvas id="graficoRegressao" role="img" aria-label="Gráfico de dispersão e reta de regressão"></canvas>
+                            </div>
+                            <ul class="investigacao-legenda" aria-label="Legenda do gráfico de regressão">
+                                <li><i class="ponto-legenda ponto-legenda--observacao" aria-hidden="true"></i>Observações</li>
+                                <li><i class="linha-legenda linha-legenda--regressao" aria-hidden="true"></i>Reta de regressão</li>
+                                <li><i class="ponto-legenda ponto-legenda--desvio" aria-hidden="true"></i>Maior desvio</li>
+                            </ul>
+                        </figure>
+                    </div>
+                </article>
+            </section>
+
+            <section class="investigacao-comportamento" aria-label="Análises de comportamento das métricas">
+                <article class="investigacao-painel investigacao-painel--anomalias" aria-labelledby="tituloAnomalias">
+                    <header class="investigacao-painel__cabecalho">
+                        <div><h2 id="tituloAnomalias">Anomalias</h2></div>
+                        <button class="investigacao-ajuda" type="button" aria-label="Sobre a detecção de anomalias" aria-describedby="ajudaAnomalias">i</button>
+                    </header>
+                    <!-- explica que a cor representa limites operacionais, enquanto a anomalia vem do escore Z -->
+                    <p class="investigacao-ajuda__texto" id="ajudaAnomalias">Identifica valores fora do padrão de cada servidor e métrica, usando como referência as capturas do período selecionado. Alterar o período pode alterar os resultados.</p>
+                    <div class="investigacao-anomalias">
+                        <figure class="investigacao-grafico investigacao-grafico--temporal">
+                            <figcaption id="tituloGraficoAnomalias">Média temporal do conjunto · métricas selecionadas</figcaption>
+                            <div class="investigacao-grafico__canvas investigacao-grafico__canvas--temporal">
+                                <canvas id="graficoAnomalias" role="img" aria-label="Evolução temporal das duas métricas selecionadas e marcações de anomalia"></canvas>
+                            </div>
+                            <ul class="investigacao-legenda" aria-label="Legenda do gráfico temporal">
+                                <li><i class="ponto-legenda ponto-legenda--cpu" aria-hidden="true"></i><span id="legendaMetricaPrimaria">CPU</span></li>
+                                <li><i class="ponto-legenda ponto-legenda--ram" aria-hidden="true"></i><span id="legendaMetricaComparada">RAM</span></li>
+                                <li><i class="ponto-legenda ponto-legenda--anomalia" aria-hidden="true"></i>Anomalia</li>
+                                <li><i class="ponto-legenda ponto-legenda--simultaneo" aria-hidden="true"></i>Simultâneo</li>
+                                <li id="legendaLimiteCritico"><i class="linha-legenda linha-legenda--limite" aria-hidden="true"></i>Limite crítico</li>
+                            </ul>
+                        </figure>
+                        <!-- recolhe os detalhes dos eventos -->
+                        <details class="investigacao-lista-anomalias" id="detalhesEventosAnomalia" hidden>
+                            <summary>Consultar eventos detalhados</summary>
+                            <div class="investigacao-tabela-anomalias__rolagem" id="rolagemTabelaAnomalias" hidden>
+                                <table class="investigacao-tabela-anomalias">
+                                    <thead><tr><th scope="col">Horário</th><th scope="col">Servidor</th><th scope="col">Métrica</th><th scope="col">Valor</th><th scope="col">Z-score</th></tr></thead>
+                                    <tbody id="listaAnomalias" aria-live="polite"></tbody>
+                                </table>
+                            </div>
+                        </details>
+                        <p class="investigacao-lista-anomalias__vazia" id="anomaliasVazio">Aguardando a análise das capturas disponíveis.</p>
+                    </div>
+                </article>
+
+                <article class="investigacao-painel investigacao-painel--boxplot" aria-labelledby="tituloBoxplot">
+                    <header class="investigacao-painel__cabecalho">
+                        <div><h2 id="tituloBoxplot">Distribuição de CPU por servidor</h2></div>
+                        <button class="investigacao-ajuda" type="button" aria-label="Como interpretar o boxplot" aria-describedby="ajudaBoxplot">i</button>
+                    </header>
+                    <p class="investigacao-ajuda__texto" id="ajudaBoxplot">Compara a distribuição e a variabilidade das métricas entre servidores, facilitando a identificação de comportamentos atípicos.</p>
+                    <!-- O diagrama de caixa acompanha automaticamente a métrica 1 dos filtros principais -->
+                    <div class="investigacao-boxplot__corpo">
+                        <figure class="investigacao-grafico investigacao-grafico--boxplot">
+                            <figcaption class="visually-hidden">Distribuição da métrica no conjunto de servidores selecionados</figcaption>
+                            <div class="investigacao-grafico__canvas investigacao-grafico__canvas--boxplot">
+                                <canvas id="graficoBoxplot" role="img" aria-label="Diagrama de caixa comparando a distribuição da métrica entre os servidores selecionados"></canvas>
+                            </div>
+                        </figure>
+                    </div>
+                    <!-- resume as distribuições dos servidores selecionados com os dados da análise -->
+                    <p class="investigacao-boxplot__interpretacao" id="interpretacaoBoxplot" aria-live="polite">Aguardando análise.</p>
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/js/investigacao-servidor.js"></script>
+</body>
+
+</html>

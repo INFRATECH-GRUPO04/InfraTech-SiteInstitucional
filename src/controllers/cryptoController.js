@@ -27,6 +27,14 @@ function gerarCodigo(req, res) {
     var qtd_funcionario = Number(req.body.qtdServer);
     var perm_funcionario = req.body.permServer;
     var fkEmpresa = Number(req.body.idEmpresaVincularServer);
+    var empresaSessao = Number(req.usuario && req.usuario.empresa);
+
+    if (!Number.isInteger(empresaSessao) || empresaSessao <= 0) {
+        return res.status(403).send("Sessão sem empresa válida.");
+    }
+    if (!Number.isInteger(fkEmpresa) || fkEmpresa !== empresaSessao) {
+        return res.status(403).send("Convite permitido apenas para a empresa da sua conta.");
+    }
 
     if (!qtd_funcionario || qtd_funcionario <= 0) {
         return res.status(400).send("Quantidade de funcionários inválida.");
@@ -36,7 +44,7 @@ function gerarCodigo(req, res) {
         return res.status(400).send("ID da empresa inválido.");
     }
 
-    var perfisPermitidos = ['INFRATECH', 'GESTOR', 'ANALISTA_DADOS', 'ANALISTA_NOC', 'ADMIN', 'FUNCIONARIO'];
+    var perfisPermitidos = require("../../public/js/permissoes").cargosDeCliente;
     if (perm_funcionario === 'COMUM') {
         perm_funcionario = 'ANALISTA_DADOS';
     }

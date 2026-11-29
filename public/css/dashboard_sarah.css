@@ -1,0 +1,887 @@
+.main{
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+    padding: 16px clamp(16px, 1.8vw, 24px) 16px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+}
+
+.barra-superior{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0 0 10px 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.titulo-pagina{
+    margin: 0;
+    color: var(--dash-ciano, #00d8ff);
+    font-size: clamp(1.15rem, 1.55vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.filtros{
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    width: auto;
+    gap: 10px;
+}
+
+.box-filtro{
+    width: auto;
+    min-width: 140px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.label-filtro{
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--texto-card-suave, #9db4c6);
+}
+
+.filtro{
+    background-color: var(--fundo-card-alt, #09131e);
+    border: 1px solid var(--borda-card, rgb(0 207 255 / 0.16));
+    border-radius: 8px;
+    color: var(--texto-card-titulo, #eef5fb);
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+}
+
+.container-filtro{
+    width: 100%;
+    height: auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin: 12px 0 8px;
+}
+
+#box_filtro_componentes{
+    height: auto;
+    width: auto;
+    min-width: 180px;
+}
+
+#filtro_componentes{
+    width: 180px;
+}
+
+.texto-filtro{
+    font-size: 0.92rem;
+    color: var(--texto-card-suave, #9db4c6);
+    flex: 1;
+    min-width: 0;
+}
+
+.corpo-dashboard{
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dash-main{
+    width: 100%;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cards{
+    background: linear-gradient(180deg, var(--fundo-card, #0d1a28), var(--fundo-card-alt, #09131e));
+    border: 1px solid var(--borda-card, rgb(0 207 255 / 0.18));
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+    padding: 14px 18px 16px;
+}
+
+.kpis{
+    width: 100%;
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 0;
+}
+
+.kpi{
+    width: auto;
+    height: auto;
+    min-height: 104px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 14px 16px;
+}
+
+.titulo-conteudo{
+    color: var(--texto-card-suave, #9db4c6);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.conteudo{
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--texto-card-titulo, #eef5fb);
+}
+
+.especificacao{
+    font-size: 0.8rem;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    gap: 14px;
+}
+
+.dash-parte1{
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    margin-top: 0;
+}
+
+.barra-fundo {
+    height: 8px;
+    background: #2a3350;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.barra-preenchida {
+    height: 100%;
+    border-radius: 999px;
+}
+
+.barra-preenchida.critico { background: #f04a55; }  /* ≥ 80% */
+.barra-preenchida.atencao { background: #fbbf24; }  /* 60% a 79% */
+.barra-preenchida.normal  { background: #2ecc71; }  /* < 60% */
+
+.titulo-card {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dash-ciano, #00d8ff);
+}
+
+.subtitulo-ocorrencias {
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--texto-card-suave, #8b98a5);
+}
+
+.tabela-wrapper {
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0;
+}
+
+.tabela-wrapper::-webkit-scrollbar-thumb {
+    background: #00CFFF;
+    border-radius: 50vw;
+    height: 70%;
+}
+
+.tabela-ocorrencias {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+}
+
+.tabela-ocorrencias th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 8px;
+    border-bottom: 1px solid rgb(0 207 255 / 0.14);
+    color: var(--texto-card-suave, #8b98a5);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    background: var(--fundo-card, #0d1a28);
+    z-index: 1;
+}
+
+.tabela-ocorrencias td {
+    padding: 9px 8px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.07);
+    color: #e2e8f0;
+    white-space: nowrap;
+}
+
+.tabela-ocorrencias tbody tr:hover td {
+    background: rgb(255 255 255 / 0.025);
+}
+
+.tabela-ocorrencias tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    border: 1px solid transparent;
+}
+
+.badge.atencao {
+    background: rgb(251 191 36 / 0.14);
+    border-color: rgb(251 191 36 / 0.3);
+    color: #fbbf24;
+}
+
+.badge.critico {
+    background: rgb(239 68 68 / 0.16);
+    border-color: rgb(239 68 68 / 0.32);
+    color: #f87171;
+}
+
+.badge.normal {
+    background: rgb(34 197 94 / 0.14);
+    border-color: rgb(34 197 94 / 0.3);
+    color: #4ade80;
+}
+
+.badge.aberto {
+    background: rgb(0 207 255 / 0.14);
+    border-color: rgb(0 207 255 / 0.32);
+    color: #38bdf8;
+}
+
+.badge.resolvido {
+    background: rgb(34 197 94 / 0.14);
+    border-color: rgb(34 197 94 / 0.3);
+    color: #4ade80;
+}
+
+.recurso-jira {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.recurso-jira__valor {
+    color: #94a3b8;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.cabecalho-logs__esquerda {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cabecalho-logs__controles {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.escopo-jira-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 999px;
+    background: rgb(15 23 42 / 0.75);
+    border: 1px solid rgb(148 163 184 / 0.2);
+}
+
+.escopo-jira-toggle__btn {
+    border: 0;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.escopo-jira-toggle__btn.ativo {
+    background: rgb(0 216 255 / 0.18);
+    color: #e0f2fe;
+}
+
+.escopo-jira-toggle__btn:hover:not(.ativo) {
+    color: #e2e8f0;
+}
+
+.estado-telemetria-vazio {
+    flex: 1;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 16px;
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+
+.estado-telemetria-vazio strong {
+    color: #cbd5e1;
+    font-size: 0.92rem;
+}
+
+.kpi .escopo-jira-nota {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    margin-left: auto;
+}
+
+.dash-parte2{
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 0;
+}
+
+.valor-critico { color: #ef4444; }
+.valor-atencao { color: #fbbf24; }
+.valor-normal  { color: #22c55e; }
+
+.especificacao .barra-fundo {
+    width: 100%;
+    margin-bottom: 4px;
+}
+
+.conteudo-saude{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+}
+
+.card-ranking-variacoes{
+    width: 32%;
+    height: clamp(320px, 42vh, 410px);
+    display: flex;
+    flex-direction: column;
+}
+
+
+.lista-ranking{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 78%;
+    margin-top: 0.5vw;
+}
+
+.item-ranking{
+    height: 15%;
+}
+
+.ranking-topo{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ranking-nome{
+    font-size: 1vw;
+}
+
+.ranking-hora{
+    font-size: 1vw;
+}
+
+.variacao{
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.variacao .barra-fundo {
+    flex: 1;
+    height: 0.5vw;
+}
+
+.variacao .ranking-variacao {
+    width: 4vw;
+    text-align: center;
+    font-size: 1vw;
+}
+
+.card-uso-recursos{
+    width: 68%;
+    height: clamp(320px, 42vh, 410px);
+    display: flex;
+    flex-direction: column;
+}
+
+.box-grafico-uso-recurso{
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+#grafico_uso_recurso{
+    width: 100%;
+    height: 100%;
+}
+
+.card-logs{
+    width: 47%;
+    height: clamp(320px, 43vh, 420px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cabecalho-logs {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.contador-logs {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgb(0 216 255 / 0.14);
+    border: 1px solid rgb(0 207 255 / 0.28);
+    color: var(--dash-ciano, #00d8ff);
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tabela-logs-wrapper {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+.card-demanda-mapa-calor {
+    width: 53%;
+    height: clamp(320px, 43vh, 420px);
+    display: flex;
+    flex-direction: column;
+}
+
+.cabecalho-calor {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.periodo-calor {
+    font-size: 0.85vw;
+    color: #9aa4bf;
+}
+
+.mapa-calor {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4vh;
+    margin-top: 1.5vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 0.4vw;
+}
+
+/* cada linha é um grid: 1 coluna para o dia + 4 para os períodos */
+.linha-calor {
+    flex: 1 0 auto;       /* cresce para preencher, mas NUNCA encolhe */
+    min-height: 44px;     /* altura mínima legível de cada linha */
+    display: grid;
+    grid-template-columns: 20% repeat(4, 1fr);
+    gap: 0.5vw;
+    align-items: center;
+}
+
+.linha-calor-topo {
+    flex: 0 0 auto;
+    min-height: 0;
+    margin-bottom: 1vh;
+    position: sticky;
+    top: 0;
+    background: var(--fundo-card, #0d1a28);  /* mesma cor do card, para cobrir o conteúdo que passa por baixo */
+    z-index: 1;
+    padding-bottom: 0.5vh;
+}
+
+.legenda-calor {
+    font-size: 0.8vw;
+    font-weight: 700;
+    color: #fff;
+}
+
+.coluna-periodo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5vh;
+    font-size: 0.95vw;
+    font-weight: 700;
+    color: #fff;
+}
+
+.coluna-periodo span {
+    font-size: 0.8vw;
+    font-weight: 400;
+    color: #9aa4bf;
+}
+
+.dia-calor {
+    font-size: 0.85vw;
+    font-weight: 700;
+    color: #fff;
+}
+
+.celula-calor {
+    height: 85%;
+    min-height: 36px;     /* altura mínima do bloquinho */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5vw;
+    font-size: 0.95vw;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* scrollbar no mesmo estilo da tabela de logs */
+.mapa-calor::-webkit-scrollbar {
+    width: 6px;
+}
+.mapa-calor::-webkit-scrollbar-thumb {
+    background: #00CFFF;
+    border-radius: 50vw;
+}
+.mapa-calor::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.celula-calor.normal  { background: rgba(46, 204, 113, 0.15); }
+.celula-calor.atencao { background: rgba(251, 191, 36, 0.15); }
+.celula-calor.critico { background: rgba(240, 74, 85, 0.18); }
+
+.dash-parte3,
+.card-projecaoDisco,
+.conteudo-projecaoDisco,
+.box-grafico-projecaoDisco,
+.insights-projecao {
+    display: none;
+}
+
+/* ===================== RESPONSIVIDADE ===================== */
+
+/* ---------- Notebooks / telas até 1200px ---------- */
+@media (max-width: 1200px) {
+    .filtros { width: 48vw; }
+    .label-filtro { font-size: 0.95vw; }
+
+    .container-filtro {
+        width: 100%;
+        height: auto;
+        margin-left: 0;
+        gap: 16px;
+    }
+
+    #box_filtro_componentes {
+        width: 240px;
+        max-width: 100%;
+        height: auto;
+    }
+
+    .texto-filtro { font-size: 14px; }
+
+    .titulo-conteudo { font-size: 1vw; }
+    .conteudo { font-size: 2vw; }
+    .especificacao { font-size: 1vw; }
+
+    .ranking-nome,
+    .variacao .ranking-variacao { font-size: 1.2vw; }
+
+    .legenda-calor,
+    .coluna-periodo span { font-size: 1vw; }
+    .coluna-periodo,
+    .dia-calor,
+    .celula-calor { font-size: 1.1vw; }
+
+    .titulo-card { font-size: 20px; }
+}
+
+/* ---------- Tablets (barra lateral vira gaveta) ---------- */
+@media (max-width: 991px) {
+    .main {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Barra superior */
+    .barra-superior {
+        flex-direction: column;
+        align-items: flex-start;
+        height: auto;
+        gap: 10px;
+    }
+
+    .filtros {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .box-filtro {
+        width: 100%;
+        height: auto;
+        gap: 4px;
+    }
+
+    .label-filtro { font-size: 12px; }
+
+    .filtro {
+        width: 100%;
+        height: 42px;
+    }
+
+    /* Corpo */
+    .corpo-dashboard { padding: 0 16px 16px; }
+
+    /* KPIs em grade 2x2 */
+    .kpis {
+        height: auto;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .kpi {
+        width: auto;
+        height: auto;
+        min-height: 110px;
+        gap: 8px;
+        padding: 16px;
+    }
+
+    .titulo-conteudo { font-size: 13px; }
+    .conteudo { font-size: 24px; }
+
+    .especificacao {
+        font-size: 13px;
+        width: 100%;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .especificacao .barra-fundo { margin-bottom: 0; }
+
+    /* Parte 1: ranking + gráfico empilhados */
+    .dash-parte1,
+    .dash-parte2 {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .card-ranking-variacoes,
+    .card-uso-recursos,
+    .card-logs,
+    .card-demanda-mapa-calor {
+        width: 100%;
+        height: auto;
+    }
+
+    .titulo-card { font-size: 20px; }
+
+    .lista-ranking {
+        height: auto;
+        gap: 18px;
+        margin-top: 16px;
+    }
+
+    .ranking-topo { gap: 16px; }
+    .ranking-nome { font-size: 14px; }
+
+    .variacao {
+        height: auto;
+        gap: 8px;
+        margin: 6px 0;
+    }
+
+    .variacao .barra-fundo { height: 8px; }
+
+    .variacao .ranking-variacao {
+        width: 56px;
+        font-size: 14px;
+    }
+
+    /* Gráfico precisa de altura fixa (maintainAspectRatio: false) */
+    .box-grafico-uso-recurso {
+        position: relative;
+        height: 320px;
+        margin-top: 12px;
+    }
+
+    #grafico_uso_recurso { height: 100%; }
+
+    /* Logs */
+    .contador-logs {
+        min-width: 36px;
+        height: 36px;
+        font-size: 14px;
+    }
+
+    .tabela-logs-wrapper {
+        max-height: 360px;
+        overflow-x: auto;
+    }
+
+    .tabela-ocorrencias { font-size: 13px; }
+
+    /* Mapa de calor: rola na horizontal se faltar espaço */
+    .card-demanda-mapa-calor {
+        overflow-x: auto;
+        height: auto;
+        max-height: 440px;
+    }
+
+.mapa-calor {
+    flex: 1;               /* era "flex: none" */
+    min-width: 560px;
+    gap: 6px;
+    margin-top: 16px;
+}
+
+.linha-calor {
+    flex: 0 0 auto;        /* era "flex: none" */
+    min-height: 44px;
+    grid-template-columns: 130px repeat(4, 1fr);
+    gap: 6px;
+}
+
+    .linha-calor-topo { margin-bottom: 8px; }
+
+    .legenda-calor,
+    .coluna-periodo span { font-size: 11px; }
+
+    .coluna-periodo,
+    .dia-calor,
+    .celula-calor { font-size: 13px; }
+
+    .dia-calor { font-size: 12px; }
+
+    .celula-calor {
+        height: 40px;
+        border-radius: 8px;
+    }
+
+    
+}
+
+/* ---------- Celulares ---------- */
+@media (max-width: 600px) {
+    .filtros { grid-template-columns: repeat(2, 1fr); }
+
+    .container-filtro {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    #box_filtro_componentes {
+        width: 100%;
+        max-width: none;
+    }
+
+    .texto-filtro { font-size: 13px; }
+
+    .corpo-dashboard { padding: 0 12px 12px; }
+
+    .kpis { grid-template-columns: 1fr; }
+
+    .kpi { min-height: 96px; }
+    .conteudo { font-size: 22px; }
+
+    .titulo-card { font-size: 18px; }
+    .subtitulo-ocorrencias { font-size: 13px; }
+
+    .box-grafico-uso-recurso { height: 260px; }
+
+    .cabecalho-logs { gap: 12px; }
+
+    .tabela-ocorrencias th,
+    .tabela-ocorrencias td { padding: 10px 6px; }
+
+    .badge {
+        padding: 4px 10px;
+        font-size: 12px;
+    }
+
+    .mapa-calor { min-width: 520px; }
+
+    .linha-calor { grid-template-columns: 110px repeat(4, 1fr); }
+}

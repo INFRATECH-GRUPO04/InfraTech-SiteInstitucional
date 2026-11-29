@@ -69,7 +69,8 @@ function permissoesDoCargo(cargo, podeEditarAlertas) { return politica.obter(car
 function exigirPermissao(permissao) {
   return function (req, res, next) {
     const cargo = req.usuario && req.usuario.cargo;
-    if (cargo && politica.obter(cargo)[permissao]) return next();
+    const perfil = cargo ? politica.obter(cargo) : null;
+    if (perfil && perfil[permissao]) return next();
     if (permissao !== 'editarLimites' || cargo !== 'ANALISTA_DADOS') {
       return res.status(403).json({ erro: 'Seu cargo não permite esta ação.' });
     }
@@ -98,16 +99,6 @@ function autenticar(req, res, next) {
   next();
 }
 
-/* Restringe o acesso a uma lista explícita de cargos. Deve ser usado depois da
- * autenticação, para decidir com base na identidade já conferida pelo servidor.
- */
-function permitirCargos(...cargos) {
-  return function (req, res, next) {
-    if (!req.usuario || !cargos.includes(req.usuario.cargo)) return res.status(403).json({ erro: 'Seu cargo não permite esta ação.' });
-    next();
-  };
-}
-
 /* Protege páginas abertas pelo navegador. Sem sessão, redireciona ao login; com
  * sessão sem acesso, encaminha a pessoa para uma página permitida ao seu cargo.
  */
@@ -120,4 +111,4 @@ function bloquearPagina(req, res, next) {
   return res.redirect(politica.destino(sessao.cargo));
 }
 
-module.exports = { COOKIE, criarSessao, permissoesDoCargo, autenticar, exigirPermissao, permitirCargos, bloquearPagina, podeVerDashboard: politica.podeAcessar, destinoInicial: politica.destino };
+module.exports = { COOKIE, criarSessao, permissoesDoCargo, autenticar, exigirPermissao, bloquearPagina, podeVerDashboard: politica.podeAcessar, destinoInicial: politica.destino };

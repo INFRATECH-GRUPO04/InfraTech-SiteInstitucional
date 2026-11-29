@@ -1,0 +1,40 @@
+# Compose único da EC2: site Node, alertas Java e MySQL.
+# O arquivo de ambiente fica na raiz como infratech.env (fora do git).
+
+name: infratech
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    env_file: ./infratech.env
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/database/infratech-init.sql:/docker-entrypoint-initdb.d/01-infratech.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  site:
+    image: luizdsilva/infratech-site:1.2
+    restart: unless-stopped
+    env_file: ./infratech.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      # EC2: porta 80 por fora, 8080 dentro do container.
+      - "80:8080"
+
+  alertas:
+    image: luizdsilva/infratech-alertas:1.0
+    restart: unless-stopped
+    env_file: ./infratech.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

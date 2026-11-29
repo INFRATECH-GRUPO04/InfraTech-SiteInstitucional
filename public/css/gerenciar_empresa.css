@@ -17,19 +17,10 @@ body.pagina-empresas {
   flex-shrink: 0;
 }
 
-/* Linha divisória da barra lateral */
-.pagina-empresas .header-left hr.linha {
-  width: 100%;
-  border: none;
-  height: 1px;
-  background-color: #122832;
-  margin: 0 0 32px 0;
-}
-
 .conteudo-empresas {
   flex: 1;
   min-width: 0;
-  padding: 0 40px 60px;
+  padding: 0 0 60px;
 }
 
 /* ---------- Topo e título ---------- */
@@ -781,7 +772,11 @@ dialog.modal::backdrop {
   }
 
   .conteudo-empresas {
-    padding: 0 16px 40px;
+    padding: 0 0 40px;
+  }
+
+  .conteudo-empresas > .corpo-pagina {
+    padding: 16px 16px 0;
   }
 
   .titulo-pagina {

@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/assets/icon/logo.png">
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/dashboard-global.css">
+    <link rel="stylesheet" href="/css/dashboard_sarah.css">
+
+    <script src="/js/permissoes.js"></script>
+    <script src="/js/sessao.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>InfraTech | Investigação e Confiabilidade</title>
+</head>
+
+<body class="pagina-sarah dashboard-compartilhada">
+    <!-- BARRA LATERAL -->
+            <aside class="header-left" aria-label="Navegação principal">
+        <div class="logo">
+            <a href="/dashboard/dash-geral.html" title="InfraTech">
+                <img src="/assets/icon/logo.png" alt="InfraTech">
+            </a>
+        </div>
+
+        <hr class="linha">
+
+        <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+            <img src="/assets/imgs/logout.png" alt="Sair" class="logout-icon">
+        </div>
+    </aside>
+
+    <div class="pagina-coluna">
+    <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
+    <div class="main">
+        <header class="dash-topo barra-superior">
+            <div class="dash-topo__esquerda">
+                <h1 class="dash-topo__titulo">Investigação e Confiabilidade</h1>
+                <time class="dash-gerado-em" id="dados-gerados" aria-live="polite">Dados gerados em —</time>
+            </div>
+            <div class="dash-topo__meta filtros">
+                <div class="box-filtro">
+                    <span class="label-filtro">Servidor</span>
+                    <select class="filtro" name="servidores" id="filtro_servidor">
+                        <!-- <option value="Selecione">Selecione</option> -->
+                    </select>
+                </div>
+                <div class="box-filtro">
+                    <span class="label-filtro">Data de Início</span>
+                    <input type="date" class="filtro" name="data_inicio" id="filtro_data_inicio">
+                </div>
+                <div class="box-filtro">
+                    <span class="label-filtro">Data Final</span>
+                    <input type="date" class="filtro" name="data_final" id="filtro_data_final">
+                </div>
+            </div>
+        </header>
+
+        <div class="corpo-dashboard" id="corpo_dashboard">
+            <div class="kpis" id="kpis">
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Componente com mais alertas</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">— Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">— Crítico</div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Saúde do servidor</div>
+                    <div class="conteudo-saude">
+                        <div class="conteudo">—</div>
+                        <div class="especificacao">
+                            <div class="barra-fundo">
+                                <div class="barra-preenchida" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Maior variação</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">—</div>
+                </div>
+                <div class="kpi cards" id="kpi_alertas_jira">
+                    <div class="titulo-conteudo">Alertas registrados</div>
+                    <div class="conteudo">0</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">0 Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">0 Crítico</div>
+                    </div>
+                </div>
+            </div>
+            <div class="container-filtro" id="container_filtro">
+                <div class="box-filtro" id="box_filtro_componentes">
+                    <span class="label-filtro">Componente</span>
+                    <select class="filtro" name="componentes" id="filtro_componentes">
+                        <option value="Todos">Todos</option>
+                        <option value="cpu">CPU</option>
+                        <option value="ram">RAM</option>
+                        <option value="disco">Disco</option>
+                        <option value="rede">Rede</option>
+                    </select>
+                </div>
+                <div class="texto-filtro">Selecione um componente para detalhar o comportamento no período selecionado.</div>
+            </div>
+            <div class="dash-main" id="dash_main">
+                <div class="dash-parte1">
+                    <div class="card-ranking-variacoes cards">
+                        <div class="titulo-card">Maior variação dos componentes</div>
+                        <div class="subtitulo-ocorrencias">Maior variação no período (atual - anterior)</div>
+
+                        <div class="lista-ranking" id="lista_ranking"></div>
+                    </div>
+                    <div class="card-uso-recursos cards">
+                        <div class="titulo-card">Uso de recursos</div>
+                        <div class="subtitulo-ocorrencias" id="granularidade_grafico">Leituras minuto a minuto</div>
+
+                        <div class="box-grafico-uso-recurso">
+                            <canvas id="grafico_uso_recurso"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="dash-parte2 especifica">
+                    <div class="card-logs cards">
+                        <div class="cabecalho-logs">
+                            <div class="cabecalho-logs__esquerda">
+                                <div class="titulo-card">Alertas registrados</div>
+                                <div class="subtitulo-ocorrencias" id="subtitulo_logs">Chamados do Jira no período</div>
+                            </div>
+                            <div class="cabecalho-logs__controles">
+                                <div class="escopo-jira-toggle" role="group" aria-label="Escopo dos chamados do Jira">
+                                    <button type="button" class="escopo-jira-toggle__btn ativo" id="btn_escopo_servidor" onclick="definirEscopoJira('servidor')">Servidor (0)</button>
+                                    <button type="button" class="escopo-jira-toggle__btn" id="btn_escopo_todos" onclick="definirEscopoJira('todos')">Todos (0)</button>
+                                </div>
+                                <div class="contador-logs" id="contador_logs">0</div>
+                            </div>
+                        </div>
+
+                        <div class="tabela-wrapper tabela-logs-wrapper">
+                            <table class="tabela-ocorrencias tabela-logs">
+                                <thead>
+                                    <tr>
+                                        <th>Chamado</th>
+                                        <th>Servidor</th>
+                                        <th>Recurso</th>
+                                        <th>Prioridade</th>
+                                        <th>Status</th>
+                                        <th>Abertura</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela_logs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-demanda-mapa-calor cards">
+                        <div class="titulo-card">Saúde por Período</div>
+                        <div class="mapa-calor" id="mapa_calor">
+                            <div class="linha-calor linha-calor-topo">
+                                <div class="legenda-calor">DIA / SAÚDE (%)</div>
+                                <div class="coluna-periodo">Manhã<span>06-12h</span></div>
+                                <div class="coluna-periodo">Tarde<span>12-18h</span></div>
+                                <div class="coluna-periodo">Noite<span>18-24h</span></div>
+                                <div class="coluna-periodo">Madrugada<span>00-06h</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+
+    <script>
+
+        var filtroServidor = document.getElementById('filtro_servidor');
+        var corpoDashboard = document.getElementById('corpo_dashboard');
+        var kpis = document.getElementById('kpis');
+        var containerFiltro = document.getElementById('container_filtro');
+        var dashboard_main = document.getElementById('dash_main');
+        var filtroComponentes = document.getElementById('filtro_componentes');
+        var filtroDataInicio = document.getElementById('filtro_data_inicio');
+        var filtroDataFinal = document.getElementById('filtro_data_final');
+
+        var historicoJira = { carregado: false, erro: false, itens: [] };
+        var escopoJira = 'auto';
+
+        function inicializarDatasPadrao() {
+            if (filtroDataInicio.value && filtroDataFinal.value) return;
+            var agora = new Date();
+            var hojeBrt = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(agora);
+            if (!filtroDataFinal.value) filtroDataFinal.value = hojeBrt;
+            if (!filtroDataInicio.value) {
+                var base = new Date(hojeBrt + 'T12:00:00Z');
+                base.setUTCDate(base.getUTCDate() - 6);
+                filtroDataInicio.value = base.toISOString().slice(0, 10);
+            }
+        }
+
+        inicializarDatasPadrao();
+        renderizarEstadoSemTelemetria('Carregando telemetria...', 'Buscando capturas do servidor e chamados do Jira.');
+        carregarHistoricoJira();
+
+        fetch('/dashboardSarah/servidores', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (response) {
+                if (response.status === 204) {
+                    mostrarSemServidor();
+                    return;
+                }
+                if (response.ok) {
+                    response.json().then(function (resposta) {
+                        if (!Array.isArray(resposta) || resposta.length === 0) {
+                            mostrarSemServidor();
+                            return;
+                        }
+                        for (var i = 0; i < resposta.length; i++) {
+                            filtro_servidor.innerHTML += `
+                            <option value="${resposta[i].id_servidor}">${escapeHtml(resposta[i].nome)}</option>
+                            `;
+                        }
+
+                        if (filtro_servidor.options.length > 0) {
+                            filtro_servidor.selectedIndex = 0;
+                            atualizarDashboard();
+                        } else {
+                            mostrarSemServidor();
+                        }
+                    });
+                } else {
+                    mostrarSemServidor();
+                }
+            })
+            .catch(function (error) {
+                console.error("Erro na obtenção de dados", error);
+                mostrarSemServidor();
+            });
+
+
+        var servidorEscolhido = "";
+
+        // 2) Buscar capturas no S3 (via backend)
+        var ultimosDados = null;
+        var atualizando = false;
+        var proximoServidor = null;
+        var graficoUsoRecursos = null;
+
+        var COMPONENTES = [
+            { chave: 'cpu', nome: 'CPU', cor: '#4f8ef7' },
+            { chave: 'ram', nome: 'RAM', cor: '#a78bfa' },
+            { chave: 'disco', nome: 'Disco', cor: '#ff59af' },
+            { chave: 'rede', nome: 'Rede', cor: '#22d3ee' }
+        ];
+        var PERIODOS = [
+            { nome: 'Manhã', faixa: '06-12h', inicio: 6, fim: 12 },
+            { nome: 'Tarde', faixa: '12-18h', inicio: 12, fim: 18 },
+            { nome: 'Noite', faixa: '18-24h', inicio: 18, fim: 24 },
+            { nome: 'Madrugada', faixa: '00-06h', inicio: 0, fim: 6 }
+        ];
+        var CORES = { critico: '#F04D52', atencao: '#F5C518', normal: '#2ECC71' };
+
+        function numero(valor) {
+            if (valor === null || valor === undefined || valor === '') return null;
+            var n = Number(valor);
+            return Number.isFinite(n) ? n : null;
+        }
+
+        function temLimites() {
+            return COMPONENTES.some(function (comp) {
+                var limite = limites[comp.chave] || {};
+                return numero(limite.atencao) !== null || numero(limite.critico) !== null;
+            });
+        }
+
+        function nivelComponente(valor, chave) {
+            var v = numero(valor);
+            if (v === null) return 'sem-dados';
+            var limite = limites[chave] || {};
+            var critico = numero(limite.critico);
+            var atencao = numero(limite.atencao);
+            if (critico !== null && v >= critico) return 'critico';
+            if (atencao !== null && v >= atencao) return 'atencao';
+            return 'normal';
+        }
+
+        function classeValor(nivel) {
+            if (nivel === 'critico') return 'valor-critico';
+            if (nivel === 'atencao') return 'valor-atencao';
+            if (nivel === 'normal') return 'valor-normal';
+            return '';
+        }
+
+        function faixaSaude(saude) {
+            var valor = numero(saude);
+            if (valor === null) return '';
+            return valor >= 80 ? 'normal' : valor >= 60 ? 'atencao' : 'critico';
+        }
+
+        function formatarValor(valor) {
+            var v = numero(valor);
+            return v === null ? '—' : (Math.round(v * 10) / 10) + '%';
+        }
+
+        function formatarVariacao(valor) {
+            var v = numero(valor);
+            if (v === null) return '—';
+            return (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+        }
+
+        function servidorSelecionado() {
+            var opcao = filtroServidor && filtroServidor.options
+                ? filtroServidor.options[filtroServidor.selectedIndex]
+                : null;
+            return opcao ? String(opcao.textContent || '').trim() : '';
+        }
+
+        function dataCriacaoJira(item) {
+            var texto = item && (item.criado_em || item.created);
+            if (!texto) return null;
+            var data = new Date(texto);
+            return Number.isNaN(data.getTime()) ? null : data;
+        }
+
+        function diaLocal(data) {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(data);
+        }
+
+        function periodoComVariosDias() {
+            var inicio = filtroDataInicio.value;
+            var fim = filtroDataFinal.value;
+            if (!inicio || !fim) return false;
+            return (new Date(fim + 'T00:00:00Z') - new Date(inicio + 'T00:00:00Z')) / 86400000 >= 1;
+        }
+
+        function horaAlertaJira(item) {
+            var data = dataCriacaoJira(item);
+            if (!data) return '—';
+            var partes = {};
+            new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'America/Sao_Paulo',
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23'
+            }).formatToParts(data).forEach(function (parte) {
+                if (parte.type !== 'literal') partes[parte.type] = parte.value;
+            });
+            var horaNorm = (partes.hour === '24' ? '00' : partes.hour) + ':' + partes.minute;
+            return partes.day + '/' + partes.month + ' ' + horaNorm;
+        }
+
+        function prioridadeJira(item) {
+            var nivel = String((item && item.prioridade) || '').toLowerCase();
+            return nivel === 'critico' || nivel === 'atencao' || nivel === 'normal' ? nivel : 'normal';
+        }
+
+        function rotuloPrioridadeJira(nivel) {
+            return nivel === 'critico' ? 'Crítico' : nivel === 'atencao' ? 'Atenção' : 'Normal';
+        }
+
+        function estadoJira(item) {
+            return String((item && (item.estado || item.status)) || '').toLowerCase() === 'resolvido'
+                ? 'resolvido'
+                : 'aberto';
+        }
+
+        function rotuloEstadoJira(item) {
+            return estadoJira(item) === 'resolvido' ? 'Resolvido' : 'Aberto';
+        }
+
+        function formatarRecursoJira(recurso) {
+            var limpo = normalizarRecursoJira(recurso);
+            if (limpo === 'cpu') return 'CPU';
+            if (limpo === 'ram' || limpo === 'memoria') return 'RAM';
+            if (limpo === 'disco') return 'Disco';
+            if (limpo === 'rede') return 'Rede';
+            return 'Geral';
+        }
+
+        function normalizarRecursoJira(texto) {
+            return String(texto == null ? '' : texto)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim()
+                .toLowerCase();
+        }
+
+        function recursoCombinaJira(recurso, chave) {
+            if (!chave || chave === 'Todos') return true;
+            var componente = COMPONENTES.find(function (item) { return item.chave === chave; });
+            var nomes = componente ? [componente.chave, componente.nome] : [chave];
+            var atual = normalizarRecursoJira(recurso);
+            return nomes.some(function (nome) { return normalizarRecursoJira(nome) === atual; });
+        }
+
+        function itemPertenceAoServidor(item, idSelecionado, nomeServidor) {
+            var idItem = Number(item && item.id_servidor);
+            if (Number.isInteger(idItem) && idItem > 0 && Number.isInteger(idSelecionado) && idSelecionado > 0) {
+                return idItem === idSelecionado;
+            }
+            var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
+            return normalizarRecursoJira(servidor) === normalizarRecursoJira(nomeServidor);
+        }
+
+        function ordenarAlertasJira(lista) {
+            return lista.slice().sort(function (a, b) {
+                var dataA = dataCriacaoJira(a);
+                var dataB = dataCriacaoJira(b);
+                if (!dataA && !dataB) return 0;
+                if (!dataA) return 1;
+                if (!dataB) return -1;
+                return dataB.getTime() - dataA.getTime();
+            });
+        }
+
+        function resumoAlertasJira() {
+            var nomeServidor = servidorSelecionado();
+            var idSelecionado = Number(filtroServidor && filtroServidor.value);
+            var inicio = filtroDataInicio.value;
+            var fim = filtroDataFinal.value;
+
+            if (!historicoJira.carregado || !inicio || !fim) {
+                return {
+                    escopoEfetivo: 'servidor',
+                    alertas: [],
+                    totalServidor: 0,
+                    totalTodos: 0,
+                    nomeServidor: nomeServidor
+                };
+            }
+
+            var noPeriodoEComponente = historicoJira.itens.filter(function (item) {
+                var recurso = String((item && (item.recurso || item.componente)) || '').trim();
+                if (!recursoCombinaJira(recurso, filtroComponentes.value)) return false;
+                var criada = dataCriacaoJira(item);
+                if (!criada) return false;
+                var dia = diaLocal(criada);
+                return dia >= inicio && dia <= fim;
+            });
+
+            var todosOrdenados = ordenarAlertasJira(noPeriodoEComponente);
+            var doServidor = nomeServidor
+                ? todosOrdenados.filter(function (item) {
+                    return itemPertenceAoServidor(item, idSelecionado, nomeServidor);
+                })
+                : [];
+
+            var escopoEfetivo = escopoJira;
+            if (escopoEfetivo === 'auto') {
+                escopoEfetivo = doServidor.length > 0 || !todosOrdenados.length ? 'servidor' : 'todos';
+            }
+
+            return {
+                escopoEfetivo: escopoEfetivo,
+                alertas: escopoEfetivo === 'todos' ? todosOrdenados : doServidor,
+                totalServidor: doServidor.length,
+                totalTodos: todosOrdenados.length,
+                nomeServidor: nomeServidor
+            };
+        }
+
+        function historicoDisponivel() {
+            return historicoJira.carregado && !!filtroDataInicio.value && !!filtroDataFinal.value;
+        }
+
+        function definirEscopoJira(novoEscopo) {
+            escopoJira = novoEscopo === 'todos' ? 'todos' : 'servidor';
+            atualizarBlocoAlertasJira();
+        }
+
+        function mensagemVaziaJira(resumo) {
+            if (!filtroDataInicio.value || !filtroDataFinal.value) return 'Selecione as datas';
+            if (!historicoJira.carregado) {
+                return historicoJira.erro ? 'Histórico de alertas do Jira indisponível' : 'Carregando alertas do Jira...';
+            }
+            if (resumo && resumo.escopoEfetivo === 'servidor' && resumo.nomeServidor) {
+                return 'Nenhum chamado do Jira para ' + resumo.nomeServidor + ' no período';
+            }
+            return 'Nenhum alerta do Jira registrado no período';
+        }
+
+        function htmlLinhasAlertasJira(resumo) {
+            var alertas = resumo && Array.isArray(resumo.alertas) ? resumo.alertas : [];
+            if (!alertas.length || !historicoDisponivel()) {
+                return `<tr><td colspan="6">${escapeHtml(mensagemVaziaJira(resumo))}</td></tr>`;
+            }
+            return alertas.slice(0, 30).map(function (item) {
+                var nivel = prioridadeJira(item);
+                var estado = estadoJira(item);
+                var codigo = String((item && item.id) || '—');
+                var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim() || '—';
+                var recursoFmt = formatarRecursoJira(item && (item.recurso || item.componente));
+                var valorFmt = numero(item && item.valor) !== null ? formatarValor(item.valor) : '';
+                var tituloTooltip = [
+                    item && item.titulo ? item.titulo : codigo,
+                    item && item.status ? 'Status: ' + item.status : '',
+                    item && item.responsavel ? 'Responsável: ' + item.responsavel : ''
+                ].filter(Boolean).join(' · ');
+
+                var chamadoHtml = item && item.url_jira
+                    ? `<a class="dash-link-jira" href="${escapeHtml(item.url_jira)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(tituloTooltip)}">${escapeHtml(codigo)} ↗</a>`
+                    : `<span title="${escapeHtml(tituloTooltip)}">${escapeHtml(codigo)}</span>`;
+
+                var recursoHtml = valorFmt
+                    ? `<span class="recurso-jira"><span>${escapeHtml(recursoFmt)}</span><span class="recurso-jira__valor">${escapeHtml(valorFmt)}</span></span>`
+                    : `<span class="recurso-jira"><span>${escapeHtml(recursoFmt)}</span></span>`;
+
+                return `
+                        <tr>
+                            <td>${chamadoHtml}</td>
+                            <td>${escapeHtml(servidor)}</td>
+                            <td>${recursoHtml}</td>
+                            <td><span class="badge ${nivel}">${rotuloPrioridadeJira(nivel)}</span></td>
+                            <td><span class="badge ${estado}" title="${escapeHtml((item && item.status) || rotuloEstadoJira(item))}">${rotuloEstadoJira(item)}</span></td>
+                            <td>${escapeHtml(horaAlertaJira(item))}</td>
+                        </tr>`;
+            }).join('');
+        }
+
+        function htmlKpiAlertasJira(resumo) {
+            var info = resumo || resumoAlertasJira();
+            var alertas = info.alertas;
+            var atencao = alertas.filter(function (item) { return prioridadeJira(item) === 'atencao'; }).length;
+            var critico = alertas.filter(function (item) { return prioridadeJira(item) === 'critico'; }).length;
+            var notaEscopo = info.escopoEfetivo === 'todos' ? 'Empresa' : 'Servidor';
+
+            return `
+                <div class="kpi cards" id="kpi_alertas_jira">
+                    <div class="titulo-conteudo">Alertas registrados</div>
+                    <div class="conteudo">${alertas.length}</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">${atencao} Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">${critico} Crítico</div>
+                        <span class="escopo-jira-nota">${notaEscopo}</span>
+                    </div>
+                </div>`;
+        }
+
+        function atualizarBlocoAlertasJira() {
+            var resumo = resumoAlertasJira();
+            var kpi = document.getElementById('kpi_alertas_jira');
+            if (kpi) kpi.outerHTML = htmlKpiAlertasJira(resumo);
+
+            var subtitulo = document.getElementById('subtitulo_logs');
+            if (subtitulo) {
+                if (resumo.escopoEfetivo === 'todos') {
+                    subtitulo.textContent = resumo.nomeServidor && resumo.totalServidor === 0
+                        ? 'Todos os servidores (nenhum em ' + resumo.nomeServidor + ')'
+                        : 'Todos os servidores da empresa no período';
+                } else {
+                    subtitulo.textContent = resumo.nomeServidor
+                        ? 'Chamados de ' + resumo.nomeServidor + ' no período'
+                        : 'Chamados do Jira no período';
+                }
+            }
+
+            var btnServidor = document.getElementById('btn_escopo_servidor');
+            var btnTodos = document.getElementById('btn_escopo_todos');
+            if (btnServidor) {
+                btnServidor.textContent = 'Servidor (' + resumo.totalServidor + ')';
+                btnServidor.classList.toggle('ativo', resumo.escopoEfetivo === 'servidor');
+            }
+            if (btnTodos) {
+                btnTodos.textContent = 'Todos (' + resumo.totalTodos + ')';
+                btnTodos.classList.toggle('ativo', resumo.escopoEfetivo === 'todos');
+            }
+
+            var contador = document.getElementById('contador_logs');
+            if (contador) contador.textContent = String(historicoDisponivel() ? resumo.alertas.length : 0);
+
+            var tabela = document.getElementById('tabela_logs');
+            if (!tabela) return;
+            tabela.innerHTML = htmlLinhasAlertasJira(resumo);
+        }
+
+        async function carregarHistoricoJira() {
+            try {
+                var resposta = await fetch('/dashboardSarah/incidentes', { credentials: 'same-origin', cache: 'no-store' });
+                if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+                var dados = await resposta.json();
+                if (!dados || !Array.isArray(dados.historico)) {
+                    throw new Error('histórico de incidentes indisponível');
+                }
+                historicoJira = { carregado: true, erro: false, itens: dados.historico };
+            } catch (erro) {
+                console.warn('Falha ao carregar histórico de alertas do Jira:', erro);
+                historicoJira = { carregado: false, erro: true, itens: [] };
+            }
+            atualizarBlocoAlertasJira();
+        }
+
+        function escapeHtml(texto) {
+            return String(texto == null ? '' : texto).replace(/[&<>"']/g, function (caractere) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caractere];
+            });
+        }
+
+        function horaDaCaptura(captura) {
+            var texto = String(captura.dataHora || '');
+            return texto.slice(11, 16) || '—';
+        }
+
+        function ordenarCapturas(capturas) {
+            return capturas.slice().sort(function (a, b) {
+                return String(a.dataHora || '').localeCompare(String(b.dataHora || ''));
+            });
+        }
+
+        function maioresVariacoesPorComponente(capturas) {
+            var melhores = COMPONENTES.map(function () { return null; });
+
+            ordenarCapturas(capturas).forEach(function (captura) {
+                COMPONENTES.forEach(function (comp, indice) {
+                    var variacao = captura.variacao ? numero(captura.variacao[comp.chave]) : null;
+                    if (variacao === null) return;
+
+                    var atual = melhores[indice];
+                    var absoluta = Math.abs(variacao);
+                    var atualAbsoluta = atual ? Math.abs(atual.variacao) : -1;
+                    if (absoluta > atualAbsoluta ||
+                        (atual && absoluta === atualAbsoluta &&
+                         String(captura.dataHora || '').localeCompare(String(atual.dataHora || '')) > 0)) {
+                        melhores[indice] = {
+                            componente: comp,
+                            variacao: variacao,
+                            valor: captura[comp.chave],
+                            dataHora: captura.dataHora
+                        };
+                    }
+                });
+            });
+
+            return melhores;
+        }
+
+        function componentesFiltrados() {
+            var filtro = filtroComponentes.value;
+            return filtro === 'Todos'
+                ? COMPONENTES
+                : COMPONENTES.filter(function (comp) { return comp.chave === filtro; });
+        }
+
+        function htmlRankingVariacoes(capturas) {
+            var linhas = ordenarCapturas(capturas || []);
+            var selecionados = componentesFiltrados();
+            var porChave = {};
+
+            maioresVariacoesPorComponente(linhas).forEach(function (item) {
+                if (item) porChave[item.componente.chave] = item;
+            });
+
+            var mostrarData = new Set(linhas.map(function (linha) {
+                return String(linha.dataHora || '').slice(0, 10);
+            }).filter(Boolean)).size > 1;
+
+            var ordem = selecionados.map(function (comp) {
+                return porChave[comp.chave] || {
+                    componente: comp,
+                    variacao: null,
+                    valor: null,
+                    dataHora: null
+                };
+            }).sort(function (a, b) {
+                var va = numero(a.variacao);
+                var vb = numero(b.variacao);
+                if (va === null && vb === null) return 0;
+                if (va === null) return 1;
+                if (vb === null) return -1;
+                return Math.abs(vb) - Math.abs(va);
+            });
+
+            return ordem.map(function (item) {
+                var comp = item.componente;
+                var valor = item.valor;
+                var variacao = item.variacao;
+                var nivel = nivelComponente(valor, comp.chave);
+                var largura = numero(valor) === null ? 0 : Math.min(100, Math.max(0, numero(valor)));
+                return `
+                    <div class="item-ranking">
+                        <div class="ranking-topo">
+                            <span class="ranking-nome">${escapeHtml(comp.nome)}</span>
+                            <span class="ranking-percentual ${classeValor(nivel)}">${formatarValor(valor)}</span>
+                            <span class="ranking-hora">${escapeHtml(rotuloDataHora(item, mostrarData))}</span>
+                        </div>
+                        <div class="variacao">
+                            <div class="barra-fundo">
+                                <div class="barra-preenchida ${nivel === 'sem-dados' ? '' : nivel}" style="width: ${largura}%"></div>
+                            </div>
+                            <span class="ranking-variacao ${classeValor(nivel)}">${formatarVariacao(variacao)}</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function atualizarRankingVariacoes() {
+            var lista = document.getElementById('lista_ranking');
+            if (!lista || !ultimosDados) return;
+            lista.innerHTML = htmlRankingVariacoes(ultimosDados.capturas);
+        }
+
+        function rotuloDataHora(captura, mostrarData) {
+            var texto = String((captura && captura.dataHora) || '');
+            if (!texto) return '—';
+            if (mostrarData && texto.length >= 16) {
+                return texto.slice(8, 10) + '/' + texto.slice(5, 7) + ' ' + texto.slice(11, 16);
+            }
+            return horaDaCaptura(captura);
+        }
+
+        function pararGrafico() {
+            if (graficoUsoRecursos) {
+                graficoUsoRecursos.destroy();
+                graficoUsoRecursos = null;
+            }
+        }
+
+        function avaliarLeituras(capturas, componentes) {
+            var selecionados = componentes || COMPONENTES;
+            var contagem = {};
+            var alertas = [];
+            var leituras = 0;
+            var normais = 0;
+
+            selecionados.forEach(function (comp) { contagem[comp.chave] = { atencao: 0, critico: 0 }; });
+
+            capturas.forEach(function (captura) {
+                selecionados.forEach(function (comp) {
+                    var valor = numero(captura[comp.chave]);
+                    if (valor === null) return;
+                    leituras++;
+                    var nivel = nivelComponente(valor, comp.chave);
+                    if (nivel === 'critico' || nivel === 'atencao') {
+                        contagem[comp.chave][nivel]++;
+                        alertas.push({ captura: captura, componente: comp, valor: valor, nivel: nivel });
+                    } else if (nivel === 'normal') {
+                        normais++;
+                    }
+                });
+            });
+
+            return {
+                contagem: contagem,
+                alertas: alertas,
+                leituras: leituras,
+                normais: normais,
+                saude: temLimites() && leituras ? Math.round(normais / leituras * 100) : null
+            };
+        }
+
+        function calcularIndicadores(capturas) {
+            var avaliacao = avaliarLeituras(capturas);
+            var componenteMais = COMPONENTES.slice().sort(function (a, b) {
+                var totalA = avaliacao.contagem[a.chave].atencao + avaliacao.contagem[a.chave].critico;
+                var totalB = avaliacao.contagem[b.chave].atencao + avaliacao.contagem[b.chave].critico;
+                return totalB - totalA;
+            })[0];
+
+            return {
+                contagem: avaliacao.contagem,
+                alertas: avaliacao.alertas,
+                totalAlertas: avaliacao.alertas.length,
+                atencao: avaliacao.alertas.filter(function (item) { return item.nivel === 'atencao'; }).length,
+                critico: avaliacao.alertas.filter(function (item) { return item.nivel === 'critico'; }).length,
+                componenteMais: avaliacao.alertas.length ? componenteMais : null,
+                saude: avaliacao.saude
+            };
+        }
+
+        function calcularMapaCalor(capturas) {
+            var dias = {};
+            var componentes = componentesFiltrados();
+            capturas.forEach(function (captura) {
+                var texto = String(captura.dataHora || '');
+                if (texto.length < 13) return;
+                var data = texto.slice(0, 10);
+                var hora = Number(texto.slice(11, 13));
+                var periodo = PERIODOS.find(function (p) { return hora >= p.inicio && hora < p.fim; });
+                if (!periodo) return;
+                var dia = dias[data] || (dias[data] = {});
+                var celula = dia[periodo.nome] || (dia[periodo.nome] = []);
+                celula.push(captura);
+            });
+
+            return Object.keys(dias).sort().map(function (data) {
+                return {
+                    data: data,
+                    periodos: PERIODOS.map(function (periodo) {
+                        var saude = avaliarLeituras(dias[data][periodo.nome] || [], componentes).saude;
+                        return {
+                            valor: saude,
+                            nivel: faixaSaude(saude)
+                        };
+                    })
+                };
+            });
+        }
+
+        function htmlMapaCalor(capturas) {
+            var mapaCalor = calcularMapaCalor(capturas);
+            var cabecalhoCalor = `
+                <div class="linha-calor linha-calor-topo">
+                    <div class="legenda-calor">DIA / SAÚDE (%)</div>
+                    ${PERIODOS.map(function (periodo) {
+                        return `<div class="coluna-periodo">${periodo.nome}<span>${periodo.faixa}</span></div>`;
+                    }).join('')}
+                </div>`;
+            var corpoCalor = mapaCalor.length
+                ? mapaCalor.map(function (dia) {
+                    return `
+                        <div class="linha-calor">
+                            <div class="dia-calor">${escapeHtml(dia.data)}</div>
+                            ${dia.periodos.map(function (periodo) {
+                                return `<div class="celula-calor ${periodo.nivel}">${formatarValor(periodo.valor)}</div>`;
+                            }).join('')}
+                        </div>`;
+                }).join('')
+                : `<div class="linha-calor"><div class="dia-calor">Sem dados</div><div class="celula-calor">—</div><div class="celula-calor">—</div><div class="celula-calor">—</div><div class="celula-calor">—</div></div>`;
+
+            return `${cabecalhoCalor}${corpoCalor}`;
+        }
+
+        function atualizarMapaCalor() {
+            var mapa = document.getElementById('mapa_calor');
+            if (!mapa || !ultimosDados) return;
+            mapa.innerHTML = htmlMapaCalor(ultimosDados.capturas);
+        }
+
+        function granularidadeGrafico(quantidade) {
+            if (quantidade <= 120) return { minutos: 0, titulo: 'Leituras minuto a minuto' };
+            if (quantidade <= 720) return { minutos: 30, titulo: 'Média por 30 min' };
+            if (quantidade <= 2880) return { minutos: 60, titulo: 'Média por hora' };
+            return { minutos: 1440, titulo: 'Média por dia' };
+        }
+
+        function chaveBucketGrafico(texto, minutos) {
+            if (minutos >= 1440) return texto.slice(0, 10);
+            if (minutos === 0) return texto.slice(0, 16);
+            var dia = texto.slice(0, 10);
+            var total = Number(texto.slice(11, 13)) * 60 + Number(texto.slice(14, 16));
+            var inicio = Math.floor(total / minutos) * minutos;
+            return dia + ' '
+                + String(Math.floor(inicio / 60)).padStart(2, '0') + ':'
+                + String(inicio % 60).padStart(2, '0');
+        }
+
+        function rotuloBucketGrafico(chave, minutos) {
+            if (minutos >= 1440) return chave.slice(5, 10).replace('-', '/');
+            if (minutos === 0) return chave.slice(11, 16);
+            return chave.slice(5, 10).replace('-', '/') + ' ' + chave.slice(11, 16);
+        }
+
+        function serieParaGrafico(capturas) {
+            var lista = ordenarCapturas((capturas || []).filter(function (c) {
+                return String((c && c.dataHora) || '').length >= 16;
+            }));
+            var granularidade = granularidadeGrafico(lista.length);
+            var pontos = {};
+            var chaves = [];
+
+            lista.forEach(function (captura) {
+                var texto = String(captura.dataHora);
+                var chave = chaveBucketGrafico(texto, granularidade.minutos);
+                if (!pontos[chave]) {
+                    pontos[chave] = {
+                        label: rotuloBucketGrafico(chave, granularidade.minutos),
+                        somas: {},
+                        contagens: {}
+                    };
+                    chaves.push(chave);
+                }
+                COMPONENTES.forEach(function (comp) {
+                    var valor = numero(captura[comp.chave]);
+                    if (valor === null) return;
+                    pontos[chave].somas[comp.chave] = (pontos[chave].somas[comp.chave] || 0) + valor;
+                    pontos[chave].contagens[comp.chave] = (pontos[chave].contagens[comp.chave] || 0) + 1;
+                });
+            });
+
+            var series = {};
+            COMPONENTES.forEach(function (comp) { series[comp.chave] = []; });
+            chaves.forEach(function (chave) {
+                var ponto = pontos[chave];
+                COMPONENTES.forEach(function (comp) {
+                    var quantidade = ponto.contagens[comp.chave] || 0;
+                    series[comp.chave].push(quantidade
+                        ? Math.round(ponto.somas[comp.chave] / quantidade * 10) / 10
+                        : null);
+                });
+            });
+
+            return {
+                labels: chaves.map(function (chave) { return pontos[chave].label; }),
+                series: series,
+                granularidade: granularidade
+            };
+        }
+
+        async function buscarCapturas(idServidor, inicio, fim) {
+            var resposta = await fetch(
+                `/dashboardSarah/historico/${idServidor}?inicio=${inicio}&fim=${fim}`,
+                { credentials: 'same-origin', cache: 'no-store' }
+            );
+            if (resposta.status === 401) { location.href = '/paginas/autenticacao/login/login.html'; return null; }
+            if (resposta.status === 204) return null;
+            if (!resposta.ok) throw new Error(await resposta.text());
+            return resposta.json();   // { nomeServidor, medias, dias, capturas }
+        }
+
+        async function carregarServidor(idServidor) {
+            if (atualizando) {
+                proximoServidor = idServidor;
+                return;
+            }
+            atualizando = true;
+            servidorEscolhido = idServidor;
+            try {
+                var dados = await buscarCapturas(idServidor, filtroDataInicio.value, filtroDataFinal.value);
+                console.log("Dados recebidos:", dados);
+
+                if (!dados || !Array.isArray(dados.capturas) || dados.capturas.length === 0) {
+                    pararGrafico();
+                    ultimosDados = null;
+                    renderizarEstadoSemTelemetria('Sem telemetria no período', 'Não há capturas de métricas para este servidor no intervalo selecionado.');
+                    return;
+                }
+
+                await carregarLimites(idServidor);
+                ultimosDados = dados;
+                if (typeof atualizarDadosGeradosEm === 'function' && Array.isArray(dados.dias)) {
+                    var geradoEm = dados.dias.map(function (d) { return d && d.geradoEm; }).filter(Boolean).pop() || null;
+                    atualizarDadosGeradosEm(geradoEm);
+                }
+                plotarDashboardEspecifica(dados.capturas, dados);
+            } catch (e) {
+                console.error("Erro ao buscar capturas:", e);
+                pararGrafico();
+                ultimosDados = null;
+                renderizarEstadoSemTelemetria('Telemetria indisponível', 'Não foi possível carregar as métricas agora; os chamados do Jira seguem atualizados.');
+            } finally {
+                atualizando = false;
+                if (proximoServidor !== null) {
+                    var proximo = proximoServidor;
+                    proximoServidor = null;
+                    carregarServidor(proximo);
+                }
+            }
+        }
+
+        var limites = {
+            cpu: { atencao: null, critico: null },
+            ram: { atencao: null, critico: null },
+            disco: { atencao: null, critico: null },
+            rede: { atencao: null, critico: null }
+        };
+
+        async function carregarLimites(idServidor) {
+            COMPONENTES.forEach(function (comp) { limites[comp.chave] = { atencao: null, critico: null }; });
+            var response = await fetch(`/servidor/listarComponentes/${idServidor}`, { credentials: 'same-origin', cache: 'no-store' });
+            if (response.status === 204) return;
+            if (!response.ok) throw new Error("Falha ao buscar limites");
+
+            var resposta = await response.json();
+            if (!Array.isArray(resposta)) return;
+
+            for (var i = 0; i < resposta.length; i++) {
+                var tipo = String(resposta[i].tipo).toLowerCase();
+                if (limites[tipo]) {
+                    limites[tipo].atencao = Number(resposta[i].limite_atencao);
+                    limites[tipo].critico = Number(resposta[i].limite_critico);
+                }
+            }
+        }
+
+        function esconderKpis() {
+            kpis.style.display = "none";
+            containerFiltro.style.display = "none";
+        }
+        function mostrarKpis() {
+            kpis.style.display = "";
+            containerFiltro.style.display = "";
+        }
+
+        function mostrarSemServidor() {
+            pararGrafico();
+            esconderKpis();
+            dashboard_main.innerHTML = `
+        <div class="cards" style="margin:1vw; text-align:center;">
+            <div class="titulo-card">Nenhum servidor disponível</div>
+            <div class="subtitulo-ocorrencias">Você não tem acesso a nenhum servidor desta empresa.</div>
+        </div>
+    `;
+        }
+
+        filtroServidor.addEventListener('change', function () {
+            escopoJira = 'auto';
+            atualizarDashboard();
+        });
+
+        filtroComponentes.addEventListener('change', function () {
+            if (ultimosDados) {
+                plotarGraficoUsoRecursos(ultimosDados.capturas);
+                atualizarRankingVariacoes();
+                atualizarMapaCalor();
+            }
+            atualizarBlocoAlertasJira();
+        });
+
+        function htmlCardAlertasJira(resumo) {
+            var info = resumo || resumoAlertasJira();
+            return `
+                    <div class="card-logs cards">
+                        <div class="cabecalho-logs">
+                            <div class="cabecalho-logs__esquerda">
+                                <div class="titulo-card">Alertas registrados</div>
+                                <div class="subtitulo-ocorrencias" id="subtitulo_logs">Chamados do Jira no período</div>
+                            </div>
+                            <div class="cabecalho-logs__controles">
+                                <div class="escopo-jira-toggle" role="group" aria-label="Escopo dos chamados do Jira">
+                                    <button type="button" class="escopo-jira-toggle__btn ${info.escopoEfetivo === 'servidor' ? 'ativo' : ''}" id="btn_escopo_servidor" onclick="definirEscopoJira('servidor')">Servidor (${info.totalServidor})</button>
+                                    <button type="button" class="escopo-jira-toggle__btn ${info.escopoEfetivo === 'todos' ? 'ativo' : ''}" id="btn_escopo_todos" onclick="definirEscopoJira('todos')">Todos (${info.totalTodos})</button>
+                                </div>
+                                <div class="contador-logs" id="contador_logs">${historicoDisponivel() ? info.alertas.length : 0}</div>
+                            </div>
+                        </div>
+                        <div class="tabela-wrapper tabela-logs-wrapper">
+                            <table class="tabela-ocorrencias tabela-logs">
+                                <thead>
+                                    <tr>
+                                        <th>Chamado</th>
+                                        <th>Servidor</th>
+                                        <th>Recurso</th>
+                                        <th>Prioridade</th>
+                                        <th>Status</th>
+                                        <th>Abertura</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela_logs">${htmlLinhasAlertasJira(info)}</tbody>
+                            </table>
+                        </div>
+                    </div>`;
+        }
+
+        function renderizarEstadoSemTelemetria(titulo, detalhe) {
+            mostrarKpis();
+            var resumo = resumoAlertasJira();
+            kpis.innerHTML = `
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Componente com mais alertas</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">— Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">— Crítico</div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Saúde do servidor</div>
+                    <div class="conteudo-saude">
+                        <div class="conteudo">—</div>
+                        <div class="especificacao">
+                            <div class="barra-fundo">
+                                <div class="barra-preenchida" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Maior variação</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">—</div>
+                </div>
+                ${htmlKpiAlertasJira(resumo)}
+            `;
+
+            dashboard_main.innerHTML = `
+                <div class="dash-parte1">
+                    <div class="card-ranking-variacoes cards">
+                        <div class="titulo-card">Maior variação dos componentes</div>
+                        <div class="estado-telemetria-vazio">
+                            <strong>${escapeHtml(titulo)}</strong>
+                            <span>${escapeHtml(detalhe)}</span>
+                        </div>
+                    </div>
+                    <div class="card-uso-recursos cards">
+                        <div class="titulo-card">Uso de recursos</div>
+                        <div class="estado-telemetria-vazio">
+                            <strong>${escapeHtml(titulo)}</strong>
+                            <span>${escapeHtml(detalhe)}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="dash-parte2 especifica">
+                    ${htmlCardAlertasJira(resumo)}
+                    <div class="card-demanda-mapa-calor cards">
+                        <div class="titulo-card">Saúde por Período</div>
+                        <div class="estado-telemetria-vazio">
+                            <strong>${escapeHtml(titulo)}</strong>
+                            <span>${escapeHtml(detalhe)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            atualizarBlocoAlertasJira();
+        }
+
+        function plotarDashboardEspecifica(capturas, dados) {
+            mostrarKpis();
+            var linhas = ordenarCapturas(capturas);
+            var indicadores = calcularIndicadores(linhas);
+            var comLimites = temLimites();
+            var maiores = maioresVariacoesPorComponente(linhas);
+            var maior = maiores.filter(Boolean).slice().sort(function (a, b) {
+                return Math.abs(b.variacao) - Math.abs(a.variacao);
+            })[0] || null;
+
+            var nivelSaude = faixaSaude(indicadores.saude);
+            var corSaude = CORES[nivelSaude] || '#9aa4bf';
+            var maiorNivel = maior ? nivelComponente(maior.valor, maior.componente.chave) : '';
+            var contagemMais = indicadores.componenteMais
+                ? indicadores.contagem[indicadores.componenteMais.chave]
+                : { atencao: 0, critico: 0 };
+            var resumo = resumoAlertasJira();
+
+            kpis.innerHTML = `
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Componente com mais alertas</div>
+                    <div class="conteudo">${indicadores.componenteMais ? escapeHtml(indicadores.componenteMais.nome) : '—'}</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">${comLimites ? contagemMais.atencao : '—'} Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">${comLimites ? contagemMais.critico : '—'} Crítico</div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Saúde do servidor</div>
+                    <div class="conteudo-saude">
+                        <div class="conteudo" style="color: ${corSaude};">${indicadores.saude === null ? '—' : indicadores.saude + '%'}</div>
+                        <div class="especificacao">
+                            <div class="barra-fundo">
+                                <div class="barra-preenchida ${nivelSaude}" style="width: ${indicadores.saude === null ? 0 : indicadores.saude}%; background-color: ${corSaude};"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Maior variação</div>
+                    <div class="conteudo ${classeValor(maiorNivel)}">${maior ? escapeHtml(maior.componente.nome) + ' ' + formatarValor(maior.valor) : '—'}</div>
+                    <div class="especificacao ${classeValor(maiorNivel)}">${maior ? formatarVariacao(maior.variacao) : '—'}</div>
+                </div>
+                ${htmlKpiAlertasJira(resumo)}
+            `;
+
+            var ranking = htmlRankingVariacoes(linhas);
+            var htmlCalor = htmlMapaCalor(linhas);
+
+            dashboard_main.innerHTML = `
+                <div class="dash-parte1">
+                    <div class="card-ranking-variacoes cards">
+                        <div class="titulo-card">Maior variação dos componentes</div>
+                        <div class="subtitulo-ocorrencias">Maior variação no período (atual - anterior)</div>
+                        <div class="lista-ranking" id="lista_ranking">${ranking}</div>
+                    </div>
+                    <div class="card-uso-recursos cards">
+                        <div class="titulo-card">Uso de recursos</div>
+                        <div class="subtitulo-ocorrencias" id="granularidade_grafico">${granularidadeGrafico(linhas.length).titulo}</div>
+                        <div class="box-grafico-uso-recurso">
+                            <canvas id="grafico_uso_recurso"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="dash-parte2 especifica">
+                    ${htmlCardAlertasJira(resumo)}
+                    <div class="card-demanda-mapa-calor cards">
+                        <div class="titulo-card">Saúde por Período</div>
+                        <div class="mapa-calor" id="mapa_calor">
+                            ${htmlCalor}
+                        </div>
+                    </div>
+                </div>
+            `;
+            atualizarBlocoAlertasJira();
+            plotarGraficoUsoRecursos(linhas);
+        }
+
+
+        function plotarGraficoUsoRecursos(capturas) {
+            pararGrafico();
+            var canvas = document.getElementById('grafico_uso_recurso');
+            if (!canvas) return;
+
+            var serie = serieParaGrafico(capturas || []);
+            var legendaGranularidade = document.getElementById('granularidade_grafico');
+            if (legendaGranularidade) legendaGranularidade.textContent = serie.granularidade.titulo;
+
+            var filtro = filtroComponentes.value;
+            var selecionados = filtro === 'Todos'
+                ? COMPONENTES
+                : COMPONENTES.filter(function (comp) { return comp.chave === filtro; });
+
+            var datasets = selecionados.map(function (comp) {
+                return {
+                    label: comp.nome,
+                    data: serie.series[comp.chave],
+                    borderColor: comp.cor,
+                    backgroundColor: comp.cor,
+                    borderWidth: 2,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    spanGaps: true
+                };
+            });
+
+            if (selecionados.length === 1) {
+                var chave = selecionados[0].chave;
+                var limitesComponente = limites[chave] || {};
+                var atencao = numero(limitesComponente.atencao);
+                var critico = numero(limitesComponente.critico);
+
+                if (atencao !== null) {
+                    datasets.push({
+                        label: 'Alerta atenção',
+                        data: serie.labels.map(function () { return atencao; }),
+                        borderColor: CORES.atencao,
+                        borderWidth: 2,
+                        borderDash: [6, 4],
+                        pointRadius: 0,
+                        fill: false
+                    });
+                }
+                if (critico !== null) {
+                    datasets.push({
+                        label: 'Alerta crítico',
+                        data: serie.labels.map(function () { return critico; }),
+                        borderColor: CORES.critico,
+                        borderWidth: 2,
+                        borderDash: [6, 4],
+                        pointRadius: 0,
+                        fill: false
+                    });
+                }
+            }
+
+            graficoUsoRecursos = new Chart(canvas, {
+                type: 'line',
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: { color: '#e5e9f5' }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: function (item) {
+                                    return item.dataset.label + ': ' + item.parsed.y + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#9aa4bf',
+                                autoSkip: true,
+                                maxTicksLimit: 12
+                            },
+                            grid: { color: '#232B40' }
+                        },
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20,
+                                color: '#9aa4bf',
+                                callback: function (v) { return v + '%'; }
+                            },
+                            grid: { color: '#232B40' }
+                        }
+                    }
+                },
+                data: {
+                    labels: serie.labels,
+                    datasets: datasets
+                }
+            });
+        }
+
+        filtroDataInicio.addEventListener('change', function () {
+            atualizarDashboard();
+        });
+
+        filtroDataFinal.addEventListener('change', function () {
+            atualizarDashboard();
+        });
+
+        function validarDatas() {
+            var inicio = filtroDataInicio.value;
+            var final = filtroDataFinal.value;
+
+            if (!inicio && !final) return "Selecione a data de início e a data final";
+            if (!inicio) return "Selecione a data de início";
+            if (!final) return "Selecione a data final";
+            if (inicio > final) return "A data de início não pode ser maior que a data final";
+            var limite = new Date(inicio + "T00:00:00Z");
+            var dataFinal = new Date(final + "T00:00:00Z");
+
+            if ((dataFinal - limite) / 86400000 > 31) {
+                return "O intervalo máximo é de 31 dias";
+            }
+            return null;   // tudo certo
+        }
+
+        function mostrarPedidoDatas(mensagem) {
+            pararGrafico();
+            esconderKpis();
+            dashboard_main.innerHTML = `
+        <div class="cards" style="margin:1vw; text-align:center;">
+            <div class="titulo-card">${mensagem}</div>
+            <div class="subtitulo-ocorrencias">Use os filtros na barra superior para escolher o período.</div>
+        </div>`;
+
+        }
+
+        // decide o que mostrar: pedido de datas ou o dashboard
+        function atualizarDashboard() {
+            if (!filtroServidor.value) {
+                mostrarSemServidor();
+                return;
+            }
+            var erro = validarDatas();
+            if (erro) {
+                mostrarPedidoDatas(erro);
+                return;
+            }
+            atualizarBlocoAlertasJira();
+            carregarServidor(filtroServidor.value);
+        }
+
+        setInterval(function () {
+            if (document.visibilityState === 'visible' && filtroServidor.value) {
+                carregarHistoricoJira();
+                atualizarDashboard();
+            }
+        }, 60000);
+
+        window.addEventListener('focus', function () {
+            if (filtroServidor.value) {
+                carregarHistoricoJira();
+                atualizarDashboard();
+            }
+        });
+
+    </script>
+</body>
+
+</html>
