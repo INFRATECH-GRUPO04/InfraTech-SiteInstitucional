@@ -207,242 +207,159 @@ CREATE TABLE custo_infra_historico (
 );
 
 -- =====================================================
--- INSERCAO DE DADOS: endereco
--- FINALIDADE: Cadastra os enderecos das empresas.
+-- DADOS INICIAIS
+-- Unico script de banco: cria o schema e semeia uma empresa interna
+-- (InfraTech) e uma unica cliente de testes (GameCloud) com 12 servidores.
+-- Para reaplicar em producao, remova o volume do MySQL antes de subir.
 -- =====================================================
+
 INSERT INTO endereco (
-    cep,
-    logradouro,
-    bairro,
-    numero,
-    complemento,
-    estado,
-    cidade
+    id_endereco, cep, logradouro, bairro, numero, complemento, estado, cidade
 ) VALUES
-('01310100', 'Avenida Paulista', 'Bela Vista', '1578', 'Sala 12', 'SP', 'São Paulo'),
-('02002000', 'Avenida Paulista', 'Bela Vista', '1500', 'Sala 42', 'SP', 'São Paulo'),
-('03003000', 'Rua Augusta', 'Consolação', '500', 'Andar 3', 'SP', 'São Paulo'),
-('50030230', 'Avenida Conde da Boa Vista', 'Boa Vista', '921', NULL, 'PE', 'Recife');
-
+(1, '01310100', 'Avenida Paulista', 'Bela Vista', '1578', 'Sala 12', 'SP', 'São Paulo'),
+(2, '02002000', 'Avenida Paulista', 'Bela Vista', '1500', 'Sala 42', 'SP', 'São Paulo');
 
 -- =====================================================
--- INSERCAO DE DADOS: empresa
--- FINALIDADE: Cadastra as empresas clientes da InfraTech.
+-- EMPRESAS: 1 = interna (oculta); 2 = cliente de testes.
 -- =====================================================
 INSERT INTO empresa (
-    razao_social,
-    nome_fantasia,
-    cnpj,
-    segmento_atuacao,
-    email,
-    telefone,
-    status_sistema,
-    fk_endereco
+    id_empresa, razao_social, nome_fantasia, cnpj, segmento_atuacao,
+    email, telefone, status_sistema, fk_endereco
 ) VALUES
-('InfraTech Games Ltda', 'InfraTech Games', '12345678000195', 'Desenvolvimento de Jogos', 'contato@infratech.com', '11999990001', 1, 1),
-('GameCloud Servicos S.A.', 'GameCloud', '23456789000195', 'Hospedagem e Cloud', 'contato@gamecloud.com', '11999990002', 1, 2),
-('TechPlay Tecnologia Ltda', 'TechPlay', '34567890000130', 'Sistemas e Softwares', 'contato@techplay.com', '11999990003', 1, 3),
-('Arena Nordeste Servicos de Internet Ltda', 'Arena Nordeste', '60746948000112', 'Hospedagem e Cloud', 'contato@arenanordeste.com.br', '8140042020', 0, 4);
-
+(1, 'InfraTech Games Ltda', 'InfraTech Games', '12345678000195', 'Desenvolvimento de Jogos',
+    'contato@infratech.com', '11999990001', 1, 1),
+(2, 'GameCloud Servicos S.A.', 'GameCloud', '23456789000195', 'Hospedagem e Cloud',
+    'contato@gamecloud.com', '11999990002', 1, 2);
 
 -- =====================================================
--- INSERCAO DE DADOS: funcionario
--- FINALIDADE: Cadastra os funcionarios e seus niveis
--- de acesso ao sistema.
+-- USUARIOS: um por cargo, todos ativos, para cobrir os seis destinos.
+-- Senhas fracas sao intencionais: este e um seed de testes.
 -- =====================================================
 INSERT INTO funcionario (
-    fk_empresa,
-    tipo_acesso,
-    nome,
-    dt_nascimento,
-    email,
-    senha,
-    cpf,
-    status_sistema
+    id_funcionario, fk_empresa, tipo_acesso, nome, dt_nascimento,
+    email, senha, cpf, status_sistema, pode_editar_alertas
 ) VALUES
-(1, 'INFRATECH', 'Felipe Santos', '2007-04-12', 'felipe@infratech.com', '123456', '12345678901', 1),
-(1, 'INFRATECH', 'Manuella Arantes', '2007-01-15', 'manuella@infratech.com', '123456', '34567890123', 1),
-(2, 'GESTOR', 'Alexandre Oliveira', '1997-06-03', 'alexandre@gamecloud.com', 'senha123', '28643895271', 1),
-(2, 'ANALISTA_NOC', 'Bianca Souza', '1999-02-10', 'bianca@gamecloud.com', '123456', '11122233396', 1),
-(2, 'ANALISTA_DADOS', 'Caio Lima', '1998-05-12', 'caio@gamecloud.com', '123456', '22233344495', 0),
-(2, 'ANALISTA_NOC', NULL, NULL, 'diego.temp@gamecloud.com', 'trocar123', NULL, 1),
-(3, 'GESTOR', 'Luana Pereira', '2003-03-18', 'luana@techplay.com', 'senhaLp1', '94784210876', 1),
-(3, 'ANALISTA_DADOS', 'Rafael Nunes', '1995-09-01', 'rafael@techplay.com', '123456', '33344455516', 1),
-(3, 'ANALISTA_NOC', 'Debora Martins', '2000-12-20', 'debora@techplay.com', '123456', '44455566627', 1),
-(3, 'GERENTE_FINANCEIRO', 'Fernanda Melo', '1994-07-08', 'fernanda@techplay.com', '123456', '55566677738', 1),
-(4, 'GESTOR', NULL, NULL, 'gestor@arenanordeste.com.br', 'trocarSenha1', NULL, 1),
-(4, 'ENGENHEIRO_QA', 'Igor Ramos', '1996-11-23', 'igor@arenanordeste.com.br', '123456', '66677788849', 1),
-(4, 'ANALISTA_DADOS', 'Juliana Prado', '1993-04-17', 'juliana@arenanordeste.com.br', '123456', '77788899950', 0),
-(4, 'ANALISTA_NOC', 'Kaique Silva', '2001-01-30', 'kaique@arenanordeste.com.br', '123456', '88899900061', 1),
-(2, 'ANALISTA_DADOS', 'Cláudia Martins', '1991-04-12', 'claudia.telemetria@infratech.demo', '123456', '90100000001', 1),
-(2, 'ANALISTA_NOC', 'Júlio Almeida', '1994-08-23', 'julio.noc@infratech.demo', '123456', '90100000002', 1),
-(2, 'GESTOR', 'Alberto Costa', '1985-11-06', 'alberto.gestor@infratech.demo', '123456', '90100000003', 1),
-(1, 'ENGENHEIRO_QA', 'Morgana Pereira', '1990-01-20', 'morgana.qa@infratech.demo', '123456', '90100000004', 1),
-(2, 'ENGENHEIRO_QA', 'Lucas Motta', '1992-01-20', 'lucas.qa@gamecloud.com', '123456', '90100000005', 1),
-(3, 'ENGENHEIRO_QA', 'Silvio de Jesus', '1995-01-20', 'silvio@techplay.com', '123456', '90100000006', 1),
-(4, 'ENGENHEIRO_QA', 'Pedro Silva', '1991-01-20', 'pedro@arenanordeste.com.br', '123456', '90100000007', 1),
-(2, 'GERENTE_FINANCEIRO', 'Renata Mendes', '1988-03-15', 'renata.financeiro@gamecloud.com', '123456', '90100000008', 1);
-
+(1, 1, 'INFRATECH', 'Felipe Santos', '2007-04-12', 'felipe@infratech.com', '123456', '12345678901', 1, 0),
+(2, 2, 'GESTOR', 'Alexandre Oliveira', '1997-06-03', 'alexandre@gamecloud.com', 'senha123', '28643895271', 1, 0),
+(3, 2, 'ANALISTA_DADOS', 'Caio Lima', '1998-05-12', 'caio@gamecloud.com', '123456', '22233344495', 1, 0),
+(4, 2, 'ANALISTA_NOC', 'Bianca Souza', '1999-02-10', 'bianca@gamecloud.com', '123456', '11122233396', 1, 0),
+(5, 2, 'ENGENHEIRO_QA', 'Lucas Motta', '1992-01-20', 'lucas.qa@gamecloud.com', '123456', '90100000005', 1, 0),
+(6, 2, 'GERENTE_FINANCEIRO', 'Fernanda Melo', '1994-07-08', 'fernanda@gamecloud.com', '123456', '55566677738', 1, 0);
 
 -- =====================================================
--- INSERCAO DE DADOS: servidor
--- FINALIDADE: Cadastra os servidores e seus vinculos
--- com as empresas.
+-- SERVIDORES: 12 ativos da GameCloud. Os tres ultimos tambem sao
+-- servidores de teste (usados pela dashboard de Versoes/QA).
+-- chave_hash fica nula: o agente gera a chave sob demanda.
 -- =====================================================
 INSERT INTO servidor (
-    nome,
-    fk_empresa,
-    status_sistema,
-    localizacao,
-    servidor_teste
+    id_servidor, fk_empresa, nome, localizacao, status_sistema,
+    servidor_teste, custo_mensal
 ) VALUES
-('SRV-INFRA-01', 1, 1, "Salvador", 0),
-('SRV-INFRA-02', 1, 1, "Salvador", 0),
-('SRV-GAMECLOUD-01', 2, 1, "São Paulo", 0),
-('SRV-GAMECLOUD-02', 2, 1, "São Paulo", 0),
-('SRV-GAMECLOUD-LEGADO', 2, 0, "São Paulo", 0),
-('SRV-TECHPLAY-01', 3, 1, "Boa vista", 0),
-('SRV-TECHPLAY-02', 3, 1, "Boa vista", 0),
-('SRV-ARENA-01', 4, 1, "Boa vista", 0),
-('Servidor-B21X7M', 4, 1, "Boa vista", 0),
-('SRV-GAMECLOUD-03', 2, 1, "São Paulo", 0),
-('SRV-GAMECLOUD-04', 2, 1, "São Paulo", 1),
-('SRV-GAMECLOUD-05', 2, 1, "São Paulo",1),
-('SRV-GAMECLOUD-06', 2, 1, "São Paulo", 1);
+(1, 2, 'SRV-GAMECLOUD-01', 'São Paulo', 1, 0, 3200.00),
+(2, 2, 'SRV-GAMECLOUD-02', 'São Paulo', 1, 0, 3200.00),
+(3, 2, 'SRV-GAMECLOUD-03', 'São Paulo', 1, 0, 3200.00),
+(4, 2, 'SRV-GAMECLOUD-04', 'São Paulo', 1, 0, 3200.00),
+(5, 2, 'SRV-GAMECLOUD-05', 'Rio de Janeiro', 1, 0, 3200.00),
+(6, 2, 'SRV-GAMECLOUD-06', 'Rio de Janeiro', 1, 0, 3200.00),
+(7, 2, 'SRV-GAMECLOUD-07', 'Rio de Janeiro', 1, 0, 3200.00),
+(8, 2, 'SRV-GAMECLOUD-08', 'Rio de Janeiro', 1, 0, 3200.00),
+(9, 2, 'SRV-GAMECLOUD-09', 'Belo Horizonte', 1, 0, 3200.00),
+(10, 2, 'SRV-GAMECLOUD-10', 'Belo Horizonte', 1, 1, 3200.00),
+(11, 2, 'SRV-GAMECLOUD-11', 'Belo Horizonte', 1, 1, 3200.00),
+(12, 2, 'SRV-GAMECLOUD-12', 'Belo Horizonte', 1, 1, 3200.00);
 
 -- =====================================================
--- INSERCAO DE DADOS: convite
--- FINALIDADE: Cadastra os codigos de convite e define
--- os limites de utilizacao de cada codigo.
+-- CONVITES: todos da GameCloud e com usos disponiveis para teste.
 -- =====================================================
 INSERT INTO convite (
-    codigo,
-    tipo_acesso,
-    quantidade_uso,
-    quantidade_usada,
-    fk_empresa
+    codigo, tipo_acesso, quantidade_uso, quantidade_usada, fk_empresa
 ) VALUES
 ('B4E19F', 'ANALISTA_DADOS', 10, 4, 2),
-('7C2AD0', 'GERENTE_FINANCEIRO', 5, 5, 3),
-('F0913B', 'ENGENHEIRO_QA', 3, 0, 4);
-
-
--- =====================================================
--- INSERCAO DE DADOS: componente
--- FINALIDADE: Cadastra os componentes de hardware
--- existentes nos servidores monitorados.
--- =====================================================
-INSERT INTO componente (
-    tipo,
-    capacidade_total,
-    unidade_capacidade,
-    status_monitoramento,
-    fk_servidor
-) VALUES
-('cpu', 100.00, '%', 1, 3),
-('ram', 128.00, 'GB', 1, 3),
-('disco', 2000.00, 'GB', 1, 3),
-('cpu', 100.00, '%', 1, 4),
-('ram', 64.00, 'GB', 1, 4),
-('cpu', 100.00, '%', 1, 6),
-('rede', 10000.00, 'Mbps', 1, 3),
-('cpu', 100.00, '%', 1, 9),
-('ram', 128.00, 'GB', 1, 9),
-('disco', 2000.00, 'GB', 1, 9),
-('rede', 10000.00, 'Mbps', 1, 9),
-('temperatura', 100.00, 'C', 1, 12),
-('temperatura', 100.00, 'C', 1, 13);
+('7C2AD0', 'GERENTE_FINANCEIRO', 5, 0, 2),
+('F0913B', 'ENGENHEIRO_QA', 3, 0, 2);
 
 -- =====================================================
--- INSERCAO DE DADOS: metrica
--- FINALIDADE: Configura as metricas monitoradas,
--- suas unidades e os limites de atencao e criticidade.
+-- COMPONENTES: quatro por servidor (48 no total).
+-- INSERT ... SELECT evita repetir 12 linhas para cada tipo e
+-- garante que todos os servidores recebam a mesma configuracao.
 -- =====================================================
-INSERT INTO metrica (
-    fk_componente,
-    nome,
-    unidade,
-    limite_atencao,
-    limite_critico
-) VALUES
-(1, 'uso_percentual', '%', 75.00, 90.00),
-(2, 'uso_percentual', '%', 75.00, 90.00),
-(3, 'uso_percentual', '%', 75.00, 90.00),
-(4, 'uso_percentual', '%', 80.00, 95.00),
-(5, 'uso_percentual', '%', 80.00, 95.00),
-(6, 'uso_percentual', '%', 70.00, 85.00),
-(7, 'perda_pacotes', '%', 1.00, 5.00),
-(7, 'latencia', 'ms', 50.00, 100.00),
-(7, 'bytes_enviados_seg', 'B/s', NULL, NULL),
-(7, 'bytes_recebidos_seg', 'B/s', NULL, NULL),
-(8, 'uso_percentual', '%', 50.00, 90.00),
-(9, 'uso_percentual', '%', 85.00, 90.00),
-(10, 'uso_percentual', '%', 40.00, 90.00),
-(11, 'bytes_enviados_seg', 'Mbps', 40.00, 75.00),
-(12, 'temperatura_graus', 'c', 70.00, 90.00),
-(13, 'temperatura_graus', 'c', 60.00, 85.00);
+INSERT INTO componente (tipo, capacidade_total, unidade_capacidade, status_monitoramento, fk_servidor)
+SELECT 'cpu', 100.00, '%', 1, s.id_servidor
+FROM servidor s WHERE s.fk_empresa = 2 ORDER BY s.id_servidor;
 
+INSERT INTO componente (tipo, capacidade_total, unidade_capacidade, status_monitoramento, fk_servidor)
+SELECT 'ram', 128.00, 'GB', 1, s.id_servidor
+FROM servidor s WHERE s.fk_empresa = 2 ORDER BY s.id_servidor;
+
+INSERT INTO componente (tipo, capacidade_total, unidade_capacidade, status_monitoramento, fk_servidor)
+SELECT 'disco', 2000.00, 'GB', 1, s.id_servidor
+FROM servidor s WHERE s.fk_empresa = 2 ORDER BY s.id_servidor;
+
+INSERT INTO componente (tipo, capacidade_total, unidade_capacidade, status_monitoramento, fk_servidor)
+SELECT 'rede', 10000.00, 'Mbps', 1, s.id_servidor
+FROM servidor s WHERE s.fk_empresa = 2 ORDER BY s.id_servidor;
 
 -- =====================================================
--- INSERCAO DE DADOS: custo mensal dos servidores
--- FINALIDADE: Define o custo de referencia da frota da GameCloud (empresa 2)
--- para alimentar a dashboard de planejamento financeiro.
+-- METRICAS: uso_percentual em cpu/ram/disco/rede, mais perda e
+-- latencia na rede. A metrica de uso da rede vem primeiro porque
+-- o Java de alertas escolhe a primeira com limite preenchido.
 -- =====================================================
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'uso_percentual', '%', 75.00, 90.00
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'cpu' ORDER BY c.id_componente;
 
-UPDATE servidor SET custo_mensal = 3200.00 WHERE fk_empresa = 2 AND status_sistema = 1;
-UPDATE servidor SET custo_mensal = 0.00 WHERE fk_empresa = 2 AND status_sistema = 0;
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'uso_percentual', '%', 75.00, 90.00
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'ram' ORDER BY c.id_componente;
 
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'uso_percentual', '%', 80.00, 90.00
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'disco' ORDER BY c.id_componente;
+
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'uso_percentual', '%', 75.00, 90.00
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'rede' ORDER BY c.id_componente;
+
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'perda_pacotes', '%', 1.00, 5.00
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'rede' ORDER BY c.id_componente;
+
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'latencia', 'ms', 50.00, 100.00
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'rede' ORDER BY c.id_componente;
+
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'bytes_enviados_seg', 'B/s', NULL, NULL
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'rede' ORDER BY c.id_componente;
+
+INSERT INTO metrica (fk_componente, nome, unidade, limite_atencao, limite_critico)
+SELECT c.id_componente, 'bytes_recebidos_seg', 'B/s', NULL, NULL
+FROM componente c JOIN servidor s ON s.id_servidor = c.fk_servidor
+WHERE s.fk_empresa = 2 AND c.tipo = 'rede' ORDER BY c.id_componente;
 
 -- =====================================================
--- INSERCAO DE DADOS: planejamento_financeiro
--- FINALIDADE: Cadastra as premissas iniciais da GameCloud.
+-- PLANEJAMENTO FINANCEIRO e HISTORICO DE CUSTOS da GameCloud.
 -- =====================================================
-
 INSERT INTO planejamento_financeiro (
-    fk_empresa,
-    fk_gestor,
-    plano,
-    jogadores,
-    ticket_medio,
-    orcamento_mensal,
-    meta_uso,
-    limite_subutilizado,
-    crescimento_mensal,
-    meses_provisionamento,
-    capacidade_por_servidor,
-    capacidade_novo_servidor,
-    custo_novo_servidor,
-    custo_implantacao,
-    economia_infra_propria
+    fk_empresa, fk_gestor, plano, jogadores, ticket_medio, orcamento_mensal,
+    meta_uso, limite_subutilizado, crescimento_mensal, meses_provisionamento,
+    capacidade_por_servidor, capacidade_novo_servidor, custo_novo_servidor,
+    custo_implantacao, economia_infra_propria
 ) VALUES (
-    2,
-    3,
-    'Profissional',
-    10000,
-    3.20,
-    20000.00,
-    75.00,
-    40.00,
-    375,
-    2,
-    2000,
-    1250,
-    3200.00,
-    2000.00,
-    8400.00
+    2, 2, 'Profissional', 10000, 3.20, 20000.00,
+    75.00, 40.00, 375, 2,
+    2000, 1250, 3200.00,
+    2000.00, 8400.00
 );
 
-
--- =====================================================
--- INSERCAO DE DADOS: custo_infra_historico
--- FINALIDADE: Cadastra o historico de custo mensal da GameCloud.
--- =====================================================
-
-INSERT INTO custo_infra_historico (
-    fk_empresa,
-    mes_referencia,
-    valor
-) VALUES
+INSERT INTO custo_infra_historico (fk_empresa, mes_referencia, valor) VALUES
 (2, '2026-06-01', 12800.00),
 (2, '2026-07-01', 12800.00),
 (2, '2026-08-01', 16000.00),

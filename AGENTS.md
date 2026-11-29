@@ -81,17 +81,17 @@ Reduzir o tempo para detectar e diagnosticar falhas, com dashboards por persona,
 
 **Site:**
 - `app.js` usa `AMBIENTE_PROCESSO` quando definido; por padrão carrega `.env.dev` (a partir de `.env.example`). Em Docker, o `infratech.env` da raiz define `AMBIENTE_PROCESSO=producao`, porta e banco. `npm install`, `npm start` ou `npm run dev`. Não há testes/lint/CI: valide manualmente.
-- Compose único na raiz (`docker-compose.yml`) com `build: .` para o site; `infratech.env` fica fora do git. Em volume novo aplica `infratech-init.sql` e `migracao-dashboards.sql`; em volume existente, rode a migração uma vez.
+- Compose único na raiz (`docker-compose.yml`) com `build: .` para o site; publica a porta 80 da EC2 e escuta 8080 no container. Modelo do ambiente unificado em `infratech.env.example`; o `infratech.env` real fica fora do git. O entrypoint do MySQL aplica somente `infratech-init.sql` em volume vazio; para re-seedar, `docker compose down -v && docker compose up -d --build`.
 - Fluxo `routes → controllers → models → database/config.js`; sempre use consultas parametrizadas. SQL em `snake_case`, JS em `camelCase` via alias.
 - Front é plano (`public/html|css|js`) mas as URLs são aninhadas; o middleware de `app.js` resolve pelo nome do arquivo. Não mova nem duplique nomes.
 - `public/js/permissoes.js` é a única fonte das regras de acesso (usada também no back-end).
 - Sessão: cookie HMAC `infratech_session` (12 h). Sem `AUTH_TOKEN_SECRET`, restart desloga todos.
-- Schema: fonte da verdade é `src/database/infratech-init.sql`; não altere schema sem alinhar. Banco já existente deve receber `src/database/migracao-dashboards.sql` uma vez: remapeia cargos, remove `servidor_funcionario`/`limite_alerta_global`/`parametro_monitoramento` e ajusta defaults. Limites globais passam a derivar de `metrica`.
+- Schema e seed: fonte da verdade é `src/database/infratech-init.sql`; não altere schema sem alinhar. Não há script de migração: volume antigo deve ser recriado com `down -v`. O seed tem a empresa interna InfraTech (id 1) e uma única cliente de testes GameCloud (id 2) com 12 servidores, um usuário por cargo, convites e premissas financeiras. Limites globais derivam de `metrica`.
 - Contratos Gold por dashboard: `dash-geral.json`, `dash-capacidade.json`, `dash-qa.json`, `dash-investigacao.json`, `dash-noc.json` em `empresa-{id}/`, e `dash-metricas.json` em `metricas/empresa_id={id}/servidor_id={id}/data={data}/`. Todos respeitam `S3_GOLD_PREFIX`.
 
 **ETL:** duas Lambdas Python (bronze→silver, silver→gold), prefixos `01-bronze`, `02-silver`, `03-gold`. A bronze→silver fica como está: sem `latest.json`, sem watermark e sem mudança de formato. A silver→gold roda a cada 30 min, usa janela de 40 dias e grava `03-gold/empresa-{id}/dash-geral.json` (nome que o site lê; não `dashboard.json`).
 
-**Logs/Java:** `mvn -q package` gera o jar executável; `Dockerfile` + `.env.example` para rodar local/EC2. O Java lê `02-silver/metricas/` com `S3_SILVER_PREFIX` (não usa mais `S3_ALERTA_PREFIX`) e precisa de `s3:ListBucket` na silver além de `GetObject`. Config fora do repo em `~/.config/infratech/alertas.env`. Não há testes/lint/CI: validar manualmente.
+**Logs/Java:** `mvn -q package` gera o jar executável; `Dockerfile` + `.env.example` para rodar local/EC2. O Java lê `02-silver/metricas/` com `S3_SILVER_PREFIX` (não usa mais `S3_ALERTA_PREFIX`) e precisa de `s3:ListBucket` na silver além de `GetObject`. Na EC2, a config vem do `infratech.env` da raiz (modelo em `infratech.env.example`), o mesmo `env_file` dos três containers; localmente use `.env.example`. Não há testes/lint/CI: validar manualmente.
 
 **Script de captura:** acordo: `INTERVALO = 60`, `CAPTURAS_POR_LOTE = 10` (se o arquivo ainda estiver em `5`/`5`, ajustar só quando pedido). `bytes_enviados`/`bytes_recebidos` são contadores cumulativos, não Mbps. O `lote` no nome do arquivo é `YYYYMMDDTHHMMSSZ`, mas é gerado em `America/Sao_Paulo`: o `Z` é enganoso.
 

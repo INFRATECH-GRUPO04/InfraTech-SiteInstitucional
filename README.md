@@ -77,38 +77,55 @@ npm start      # ou npm run dev
 
 ## Docker / EC2
 
-O compose único está na raiz (`docker-compose.yml`) e faz build do site local (`build: .`). O MySQL é puxado direto; o serviço de alertas usa a imagem Java publicada. O arquivo de ambiente fica na raiz como `infratech.env`, fora do git.
+O compose único está na raiz (`docker-compose.yml`) e faz build do site local (`build: .`). O MySQL é puxado direto; o serviço de alertas usa a imagem Java publicada. A aplicação é exposta na **porta 80 da EC2** e escuta 8080 dentro do container. O arquivo de ambiente fica na raiz como `infratech.env`, fora do git.
 
 ### 1. Arquivo de ambiente
 
-Crie `infratech.env` na raiz com o conteúdo de `.env.example`, ajustando senhas, bucket, Jira e credenciais AWS. Para o compose, troque `DB_HOST` por `mysql` e `APP_HOST` por `0.0.0.0`, e defina `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` e `MYSQL_ROOT_PASSWORD` (o `infratech-init.sql` cria o banco). Na EC2, use `/opt/infratech/infratech.env`, `chmod 600` e copie também o compose e os SQL:
-
-```bash
-ssh ubuntu@<ec2> 'mkdir -p /opt/infratech/src/database'
-scp docker-compose.yml ubuntu@<ec2>:/opt/infratech/
-scp src/database/infratech-init.sql src/database/migracao-dashboards.sql ubuntu@<ec2>:/opt/infratech/src/database/
-scp infratech.env ubuntu@<ec2>:/opt/infratech/infratech.env
-```
+Copie `infratech.env.example` para `infratech.env` e ajuste senhas, bucket, Slack, Jira e credenciais AWS. Esse único arquivo alimenta os três containers (`mysql`, `site` e `alertas`): inclui `DB_HOST=mysql`, `APP_HOST=0.0.0.0`, as variáveis `MYSQL_*`, os prefixos Gold/Silver e a configuração dos alertas. Na EC2, use `/opt/infratech/infratech.env` com `chmod 600`.
 
 As variáveis AWS são opcionais: sem elas, os SDKs usam perfil local ou IAM Role. Se preenchidas, use o par completo (`AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`, com `AWS_SESSION_TOKEN` quando aplicável) **ou** `AWS_PROFILE` com os arquivos compartilhados.
 
-### 2. Subir
+### 2. Copiar os arquivos para a EC2
+
+Como o compose usa `build: .`, a EC2 precisa também do código-fonte do site (Dockerfile, `package.json`, `app.js`, `src/` e `public/`) — compose, SQL e env sozinhos não bastam.
 
 ```bash
-# local ou EC2, na raiz do repositório
+ssh ubuntu@<ec2> 'mkdir -p /opt/infratech/src/database'
+scp docker-compose.yml Dockerfile package.json app.js ubuntu@<ec2>:/opt/infratech/
+scp -r src public ubuntu@<ec2>:/opt/infratech/
+scp infratech.env ubuntu@<ec2>:/opt/infratech/infratech.env
+```
+
+Confira antes se a porta 80 está livre (`sudo ss -tlnp | grep ':80 '`); se houver nginx/apache, pare-o ou altere o mapeamento no compose.
+
+### 3. Subir e re-seedar
+
+```bash
+cd /opt/infratech
 docker compose up -d --build
-
-# EC2, deployments seguintes (copie o código antes e reconstrua o site)
-ssh ubuntu@<ec2> 'cd /opt/infratech && docker compose pull alertas && docker compose up -d --build'
 ```
 
-Em volume novo, o entrypoint do MySQL aplica `infratech-init.sql` e `migracao-dashboards.sql` na ordem. Em volume já existente, a migração precisa ser executada uma vez:
+Há **um único script de banco**: `src/database/infratech-init.sql` (schema + seed). Ele só é executado quando o volume do MySQL está vazio. Para descartar os dados atuais e reaplicar o seed na EC2:
 
 ```bash
-docker compose exec -T mysql mysql -u root -p"${MYSQL_ROOT_PASSWORD}" infratech < src/database/migracao-dashboards.sql
+docker compose down -v
+docker compose up -d --build
 ```
 
-`docker compose down -v` apaga o volume e só deve ser usado em dev para re-seedar.
+O seed cria a empresa interna InfraTech (oculta) e uma única cliente de testes (GameCloud) com 12 servidores, um usuário por cargo, convites e premissas financeiras. Não existe script de migração: volumes antigos devem ser removidos com `down -v`.
+
+Logins do seed (senhas fracas, somente para teste):
+
+| Cargo | E-mail | Senha |
+| --- | --- | --- |
+| INFRATECH | `felipe@infratech.com` | `123456` |
+| GESTOR | `alexandre@gamecloud.com` | `senha123` |
+| ANALISTA_DADOS | `caio@gamecloud.com` | `123456` |
+| ANALISTA_NOC | `bianca@gamecloud.com` | `123456` |
+| ENGENHEIRO_QA | `lucas.qa@gamecloud.com` | `123456` |
+| GERENTE_FINANCEIRO | `fernanda@gamecloud.com` | `123456` |
+
+Convites disponíveis: `B4E19F` (ANALISTA_DADOS), `7C2AD0` (GERENTE_FINANCEIRO) e `F0913B` (ENGENHEIRO_QA).
 
 ---
 
