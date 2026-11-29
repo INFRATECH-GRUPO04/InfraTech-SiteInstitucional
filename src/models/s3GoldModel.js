@@ -80,10 +80,16 @@ async function lerRedeDetalhada(idEmpresa, idServidor, inicio, fim) {
             if (!c || typeof c !== "object" || Array.isArray(c)) return;
             var brt = timestampParaDataHoraBRT(c.timestamp);
             if (!brt) return;
+            var down = numeroFinito(c.download_mbps);
+            var up = numeroFinito(c.upload_mbps);
+            var totalRede = numeroFinito(c.rede_mbps);
+            if (totalRede === null && down !== null && up !== null) {
+                totalRede = Math.round((down + up) * 100) / 100;
+            }
             var dadosRede = {
-                download_mbps: numeroFinito(c.download_mbps),
-                upload_mbps: numeroFinito(c.upload_mbps),
-                rede_mbps: numeroFinito(c.rede_mbps)
+                download_mbps: down,
+                upload_mbps: up,
+                rede_mbps: totalRede
             };
             if (dadosRede.download_mbps === null && dadosRede.upload_mbps === null && dadosRede.rede_mbps === null) return;
             porSegundo.set(brt, dadosRede);
@@ -178,7 +184,7 @@ function capturas(documento, idServidor) {
 
 function mediasDe(lista) {
     var saida = {};
-    ['cpu', 'ram', 'disco', 'rede', 'download_mbps', 'upload_mbps'].forEach(function (campo) {
+    ['cpu', 'ram', 'disco', 'rede', 'rede_mbps', 'download_mbps', 'upload_mbps'].forEach(function (campo) {
         var v = lista.map(function (x) { return x[campo]; })
             .filter(function (x) { return x !== null && x !== undefined; })
             .map(Number);

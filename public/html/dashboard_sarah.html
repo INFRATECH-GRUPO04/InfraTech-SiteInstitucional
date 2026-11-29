@@ -305,13 +305,46 @@
 
         function formatarValor(valor) {
             var v = numero(valor);
-            return v === null ? '—' : (Math.round(v * 10) / 10) + '%';
+            return v === null ? '—' : (Math.round(v * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
         }
 
-        function formatarVariacao(valor) {
+        function valorRedeMbps(captura) {
+            if (!captura) return null;
+            var total = numero(captura.rede_mbps);
+            if (total !== null) return total;
+            var down = numero(captura.download_mbps);
+            var up = numero(captura.upload_mbps);
+            if (down !== null && up !== null) return Math.round((down + up) * 100) / 100;
+            return null;
+        }
+
+        function leituraComponente(captura, chave) {
+            if (chave === 'rede') {
+                var mbps = valorRedeMbps(captura);
+                if (mbps !== null) {
+                    var pctRede = capacidadeRedeMbps > 0
+                        ? Math.min(100, (mbps / capacidadeRedeMbps) * 100)
+                        : numero(captura && captura.rede);
+                    return { valor: mbps, pct: pctRede, unidade: 'Mbps' };
+                }
+            }
+            var v = numero(captura && captura[chave]);
+            return { valor: v, pct: v, unidade: '%' };
+        }
+
+        function formatarValorUnidade(valor, unidade) {
             var v = numero(valor);
             if (v === null) return '—';
-            return (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+            if (unidade === 'Mbps') return formatarMbps(v);
+            return v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+        }
+
+        function formatarVariacao(valor, unidade) {
+            var v = numero(valor);
+            if (v === null) return '—';
+            var sinal = v > 0 ? '+' : '';
+            var texto = (Math.round(v * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+            return unidade === 'Mbps' ? sinal + texto + ' Mbps' : sinal + texto + '%';
         }
 
         function servidorSelecionado() {
@@ -620,23 +653,44 @@
         }
 
         function maioresVariacoesPorComponente(capturas) {
+            var ordenadas = ordenarCapturas(capturas || []);
+            var anteriores = {};
             var melhores = COMPONENTES.map(function () { return null; });
 
-            ordenarCapturas(capturas).forEach(function (captura) {
+            ordenadas.forEach(function (captura) {
                 COMPONENTES.forEach(function (comp, indice) {
-                    var variacao = captura.variacao ? numero(captura.variacao[comp.chave]) : null;
+                    var leitura = leituraComponente(captura, comp.chave);
+                    if (leitura.valor === null) return;
+
+                    var prev = anteriores[comp.chave];
+                    anteriores[comp.chave] = leitura;
+
+                    var variacao = null;
+                    var valorAnterior = null;
+                    if (prev && prev.unidade === leitura.unidade && prev.valor !== null) {
+                        variacao = Math.round((leitura.valor - prev.valor) * 10) / 10;
+                        valorAnterior = prev.valor;
+                    } else if (leitura.unidade === '%' && captura.variacao) {
+                        variacao = numero(captura.variacao[comp.chave]);
+                    }
                     if (variacao === null) return;
 
+                    var impactoPct = leitura.unidade === 'Mbps'
+                        ? (Math.abs(variacao) / (capacidadeRedeMbps > 0 ? capacidadeRedeMbps : 1000)) * 100
+                        : Math.abs(variacao);
+
                     var atual = melhores[indice];
-                    var absoluta = Math.abs(variacao);
-                    var atualAbsoluta = atual ? Math.abs(atual.variacao) : -1;
-                    if (absoluta > atualAbsoluta ||
-                        (atual && absoluta === atualAbsoluta &&
+                    if (!atual || impactoPct > atual.impactoPct ||
+                        (impactoPct === atual.impactoPct &&
                          String(captura.dataHora || '').localeCompare(String(atual.dataHora || '')) > 0)) {
                         melhores[indice] = {
                             componente: comp,
+                            anterior: valorAnterior,
+                            valor: leitura.valor,
+                            pctAtual: leitura.pct,
+                            unidade: leitura.unidade,
                             variacao: variacao,
-                            valor: captura[comp.chave],
+                            impactoPct: impactoPct,
                             dataHora: captura.dataHora
                         };
                     }
@@ -669,8 +723,12 @@
             var ordem = selecionados.map(function (comp) {
                 return porChave[comp.chave] || {
                     componente: comp,
-                    variacao: null,
+                    anterior: null,
                     valor: null,
+                    pctAtual: null,
+                    unidade: '%',
+                    variacao: null,
+                    impactoPct: 0,
                     dataHora: null
                 };
             }).sort(function (a, b) {
@@ -679,27 +737,35 @@
                 if (va === null && vb === null) return 0;
                 if (va === null) return 1;
                 if (vb === null) return -1;
-                return Math.abs(vb) - Math.abs(va);
+                return b.impactoPct - a.impactoPct;
             });
+
+            var maxImpacto = ordem.reduce(function (maior, item) {
+                return Math.max(maior, numero(item.impactoPct) || 0);
+            }, 0);
 
             return ordem.map(function (item) {
                 var comp = item.componente;
-                var valor = item.valor;
-                var variacao = item.variacao;
-                var nivel = nivelComponente(valor, comp.chave);
-                var largura = numero(valor) === null ? 0 : Math.min(100, Math.max(0, numero(valor)));
+                var nivel = nivelComponente(item.pctAtual, comp.chave);
+                var impacto = numero(item.impactoPct) || 0;
+                var largura = maxImpacto > 0 && item.variacao !== null
+                    ? Math.min(100, Math.max(6, Math.round((impacto / maxImpacto) * 100)))
+                    : 0;
+                var leituraTexto = item.anterior !== null
+                    ? formatarValorUnidade(item.anterior, item.unidade) + ' → ' + formatarValorUnidade(item.valor, item.unidade)
+                    : formatarValorUnidade(item.valor, item.unidade);
                 return `
                     <div class="item-ranking">
                         <div class="ranking-topo">
                             <span class="ranking-nome">${escapeHtml(comp.nome)}</span>
-                            <span class="ranking-percentual ${classeValor(nivel)}">${formatarValor(valor)}</span>
+                            <span class="ranking-percentual ${classeValor(nivel)}">${escapeHtml(leituraTexto)}</span>
                             <span class="ranking-hora">${escapeHtml(rotuloDataHora(item, mostrarData))}</span>
                         </div>
                         <div class="variacao">
                             <div class="barra-fundo">
                                 <div class="barra-preenchida ${nivel === 'sem-dados' ? '' : nivel}" style="width: ${largura}%"></div>
                             </div>
-                            <span class="ranking-variacao ${classeValor(nivel)}">${formatarVariacao(variacao)}</span>
+                            <span class="ranking-variacao ${classeValor(nivel)}">${escapeHtml(formatarVariacao(item.variacao, item.unidade))}</span>
                         </div>
                     </div>`;
             }).join('');
@@ -738,13 +804,13 @@
 
             capturas.forEach(function (captura) {
                 selecionados.forEach(function (comp) {
-                    var valor = numero(captura[comp.chave]);
-                    if (valor === null) return;
+                    var leitura = leituraComponente(captura, comp.chave);
+                    if (leitura.pct === null) return;
                     leituras++;
-                    var nivel = nivelComponente(valor, comp.chave);
+                    var nivel = nivelComponente(leitura.pct, comp.chave);
                     if (nivel === 'critico' || nivel === 'atencao') {
                         contagem[comp.chave][nivel]++;
-                        alertas.push({ captura: captura, componente: comp, valor: valor, nivel: nivel });
+                        alertas.push({ captura: captura, componente: comp, valor: leitura.valor, nivel: nivel });
                     } else if (nivel === 'normal') {
                         normais++;
                     }
@@ -877,7 +943,7 @@
                 return String((c && c.dataHora) || '').length >= 16;
             }));
             var granularidade = granularidadeGrafico(lista.length);
-            var campos = ['cpu', 'ram', 'disco', 'rede', 'download_mbps', 'upload_mbps'];
+            var campos = ['cpu', 'ram', 'disco', 'rede', 'rede_mbps'];
             var pontos = {};
             var chaves = [];
 
@@ -893,7 +959,9 @@
                     chaves.push(chave);
                 }
                 campos.forEach(function (campo) {
-                    var valor = numero(captura[campo]);
+                    var valor = campo === 'rede_mbps'
+                        ? valorRedeMbps(captura)
+                        : numero(captura[campo]);
                     if (valor === null) return;
                     pontos[chave].somas[campo] = (pontos[chave].somas[campo] || 0) + valor;
                     pontos[chave].contagens[campo] = (pontos[chave].contagens[campo] || 0) + 1;
@@ -970,6 +1038,7 @@
             }
         }
 
+        var capacidadeRedeMbps = null;
         var limites = {
             cpu: { atencao: null, critico: null },
             ram: { atencao: null, critico: null },
@@ -978,6 +1047,7 @@
         };
 
         async function carregarLimites(idServidor) {
+            capacidadeRedeMbps = null;
             COMPONENTES.forEach(function (comp) { limites[comp.chave] = { atencao: null, critico: null }; });
             var response = await fetch(`/servidor/listarComponentes/${idServidor}`, { credentials: 'same-origin', cache: 'no-store' });
             if (response.status === 204) return;
@@ -987,10 +1057,19 @@
             if (!Array.isArray(resposta)) return;
 
             for (var i = 0; i < resposta.length; i++) {
-                var tipo = String(resposta[i].tipo).toLowerCase();
-                if (limites[tipo]) {
-                    limites[tipo].atencao = Number(resposta[i].limite_atencao);
-                    limites[tipo].critico = Number(resposta[i].limite_critico);
+                var item = resposta[i];
+                var tipo = String(item.tipo).toLowerCase();
+                if (!limites[tipo]) continue;
+
+                if (tipo === 'rede' && String(item.unidade_capacidade || '').toLowerCase() === 'mbps') {
+                    var cap = numero(item.capacidade_total);
+                    if (cap !== null && cap > 0) capacidadeRedeMbps = cap;
+                }
+
+                var nomeMetrica = String(item.nome_metrica || '').toLowerCase();
+                if (!nomeMetrica || nomeMetrica === 'uso_percentual') {
+                    if (numero(item.limite_atencao) !== null) limites[tipo].atencao = Number(item.limite_atencao);
+                    if (numero(item.limite_critico) !== null) limites[tipo].critico = Number(item.limite_critico);
                 }
             }
         }
@@ -1133,12 +1212,12 @@
             var comLimites = temLimites();
             var maiores = maioresVariacoesPorComponente(linhas);
             var maior = maiores.filter(Boolean).slice().sort(function (a, b) {
-                return Math.abs(b.variacao) - Math.abs(a.variacao);
+                return b.impactoPct - a.impactoPct;
             })[0] || null;
 
             var nivelSaude = faixaSaude(indicadores.saude);
             var corSaude = CORES[nivelSaude] || '#9aa4bf';
-            var maiorNivel = maior ? nivelComponente(maior.valor, maior.componente.chave) : '';
+            var maiorNivel = maior ? nivelComponente(maior.pctAtual, maior.componente.chave) : '';
             var contagemMais = indicadores.componenteMais
                 ? indicadores.contagem[indicadores.componenteMais.chave]
                 : { atencao: 0, critico: 0 };
@@ -1166,8 +1245,8 @@
                 </div>
                 <div class="kpi cards">
                     <div class="titulo-conteudo">Maior variação</div>
-                    <div class="conteudo ${classeValor(maiorNivel)}">${maior ? escapeHtml(maior.componente.nome) + ' ' + formatarValor(maior.valor) : '—'}</div>
-                    <div class="especificacao ${classeValor(maiorNivel)}">${maior ? formatarVariacao(maior.variacao) : '—'}</div>
+                    <div class="conteudo ${classeValor(maiorNivel)}">${maior ? escapeHtml(maior.componente.nome) + ' ' + formatarValorUnidade(maior.valor, maior.unidade) : '—'}</div>
+                    <div class="especificacao ${classeValor(maiorNivel)}">${maior ? formatarVariacao(maior.variacao, maior.unidade) : '—'}</div>
                 </div>
                 ${htmlKpiAlertasJira(resumo)}
             `;
@@ -1179,7 +1258,7 @@
                 <div class="dash-parte1">
                     <div class="card-ranking-variacoes cards">
                         <div class="titulo-card">Maior variação dos componentes</div>
-                        <div class="subtitulo-ocorrencias">Maior variação no período (atual - anterior)</div>
+                        <div class="subtitulo-ocorrencias">Maior salto entre leituras consecutivas</div>
                         <div class="lista-ranking" id="lista_ranking">${ranking}</div>
                     </div>
                     <div class="card-uso-recursos cards">
@@ -1212,13 +1291,12 @@
 
             var serie = serieParaGrafico(capturas || []);
             var filtro = filtroComponentes.value;
-            var redeEmMbps = filtro === 'rede'
-                && (temDadosSerie(serie.series.download_mbps) || temDadosSerie(serie.series.upload_mbps));
+            var redeEmMbps = filtro === 'rede' && temDadosSerie(serie.series.rede_mbps);
 
             var legendaGranularidade = document.getElementById('granularidade_grafico');
             if (legendaGranularidade) {
                 if (redeEmMbps) {
-                    legendaGranularidade.textContent = serie.granularidade.titulo + ' · Vazão da rede em Mbps (Download e Upload)';
+                    legendaGranularidade.textContent = serie.granularidade.titulo + ' · Vazão total da rede (Mbps)';
                 } else if (filtro === 'Todos') {
                     legendaGranularidade.textContent = serie.granularidade.titulo + ' · CPU, RAM e Disco (%)';
                 } else {
@@ -1230,20 +1308,10 @@
             if (redeEmMbps) {
                 datasets = [
                     {
-                        label: 'Download',
-                        data: serie.series.download_mbps,
+                        label: 'Rede (Total)',
+                        data: serie.series.rede_mbps,
                         borderColor: '#22d3ee',
                         backgroundColor: '#22d3ee',
-                        borderWidth: 2,
-                        tension: 0.3,
-                        pointRadius: 3,
-                        spanGaps: true
-                    },
-                    {
-                        label: 'Upload',
-                        data: serie.series.upload_mbps,
-                        borderColor: '#a78bfa',
-                        backgroundColor: '#a78bfa',
                         borderWidth: 2,
                         tension: 0.3,
                         pointRadius: 3,
