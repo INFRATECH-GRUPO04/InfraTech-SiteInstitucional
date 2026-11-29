@@ -10,7 +10,6 @@ services:
     env_file: ./infratech.env
     volumes:
       - mysql_data:/var/lib/mysql
-      # Unico SQL de init: schema + seed. So roda no primeiro start com volume vazio.
       - ./src/database/infratech-init.sql:/docker-entrypoint-initdb.d/01-infratech.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
@@ -19,8 +18,7 @@ services:
       retries: 10
 
   site:
-    # Imagem publicada no Docker Hub (build/push no README).
-    image: luizdsilva/infratech-site:1.1
+    image: luizdsilva/infratech-site:1.2
     restart: unless-stopped
     env_file: ./infratech.env
     depends_on:
