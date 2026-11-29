@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/painel.css">
+    <link rel="stylesheet" href="../css/dashboard-global.css">
+    <link rel="stylesheet" href="../css/dashboard-versoes.css">
+
+    <title>Dashboard de Versões | InfraTech</title>
+    <link rel="icon" href="/public/assets/icon/logo.png" type="image/png" />
+</head>
+
+<body class="pagina-painel dashboard-compartilhada">
+
+    <!-- BARRA LATERAL -->
+    <aside class="header-left">
+        <div class="logo">
+            <a href="./dash-geral.html" title="InfraTech">
+                <img src="../assets/icon/logo.png" alt="InfraTech">
+            </a>
+        </div>
+
+        <hr class="linha">
+
+        <h3 class="nav-categoria">
+            <img src="../assets/imgs/servidores.png" alt="" class="menu-icon-title">
+            Servidores
+        </h3>
+
+        <a href="../especifica-servidor/dash-especifica.html" class="nav-item ativo">
+            <img src="../assets/imgs/dashboards.png" alt="" class="menu-icon">
+            Dashboard
+        </a>
+        <a href="../paginas/pos-login/servidores/cadastro_servidor.html" class="nav-item">
+            <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
+            Cadastrar Host
+        </a>
+
+        <h3 class="nav-categoria secao-funcionarios">
+            <img src="../assets/imgs/funcionarios.png" alt="" class="menu-icon-title">
+            Funcionários
+        </h3>
+
+        <a href="../paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html" class="nav-item">
+            <img src="../assets/imgs/token.png" alt="" class="menu-icon">
+            Cadastrar Token
+        </a>
+        <h3 class="nav-categoria secao-empresas">
+            <img src="../assets/imgs/servidores.png" alt="" class="menu-icon-title">
+            Empresas
+        </h3>
+
+        <a href="../paginas/pos-login/empresas/gerenciar_empresa.html" class="nav-item">
+            <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
+            Gerenciar
+        </a>
+        <a href="../paginas/pos-login/empresas/cadastro_empresa.html" class="nav-item">
+            <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
+            Cadastrar Empresa
+        </a>
+
+        <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+            <img src="../assets/imgs/logout.png" alt="Sair" class="logout-icon">
+        </div>
+    </aside>
+
+    <div class="container-dashboard">
+        <div class="container-cabecalho-dash">
+            <div class="barra-bem-vindo">
+                <div>
+                    <h4 id="boas-vindas-qa">BEM-VINDO, ENGENHEIRO DE QA</h4>
+                </div>
+            </div>
+            <div class="caixa-titulo">
+                <div class="titulo-dash">
+                    <div class="primeiro-titulo">
+                        <h2>Comparativo entre versões do jogo</h2>
+                    </div>
+                    <div class="barra-bem-vindo">
+                        <h5>Detecte sinais de vazamento e regressões de recursos antes da liberação oficial.</h5>
+                    </div>
+                </div>
+                <div class="caixa-builds">
+                    <div class="builds">
+                        <div class="seletor">
+                            <div class="titulo_build">
+                                <h5>BUILD BASE · BASELINE (V1)</h5>
+                            </div>
+                            <div class="nome-build1">
+                                <h4><select id="select-v1" class="select-build" aria-label="Servidor Baseline (V1)">
+                                        <option value="">Carregando...</option>
+                                    </select></h4>
+                            </div>
+                        </div>
+                        <div class="seta btn-inverter-builds" id="btn-inverter-builds"
+                            title="Inverter Baseline e Candidata">⇄</div>
+                        <div class="seletor">
+                            <div class="titulo_build">
+                                <h5>BUILD CANDIDATA (V2)</h5>
+                            </div>
+                            <div class="nome-build2">
+                                <h4><select id="select-v2" class="select-build" aria-label="Servidor Candidata (V2)">
+                                        <option value="">Carregando...</option>
+                                    </select></h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-kpi">
+            <div class="caixa-kpi">
+                <div class="titulo-kpi">
+                    <h5>Índice de Crescimento de Memória V2</h5>
+                </div>
+                <div class="status-kpi">
+                    <p>
+                        <span class="status-valor" id="kpi-mem-valor">--</span>
+                        <span class="status-metrica" id="kpi-mem-metrica">MB/h</span>
+                    </p>
+                    <div class="status status-estavel" id="kpi-mem-badge">
+                        <h3 id="kpi-mem-status">● ALINHADO</h3>
+                    </div>
+                </div>
+                <div class="comparacao-kpi">
+                    <div class="versao1">
+                        <h6 id="kpi-mem-v1">V1: -- MB/h</h6>
+                    </div>
+                    <div class="versao2">
+                        <h6 id="kpi-mem-v2">V2: -- MB/h</h6>
+                    </div>
+                </div>
+                <div class="subtitulo-kpi">
+                    <h6>Atualizado a cada 10 minutos</h6>
+                </div>
+            </div>
+
+            <div class="caixa-kpi">
+                <div class="titulo-kpi">
+                    <h5>Taxa de Troca de Contexto V2</h5>
+                </div>
+                <div class="status-kpi">
+                    <p>
+                        <span class="status-valor" id="kpi-ctx-valor">--</span>
+                        <span class="status-metrica" id="kpi-ctx-metrica">trocas/s</span>
+                    </p>
+                    <div class="status status-estavel" id="kpi-ctx-badge">
+                        <h3 id="kpi-ctx-status">● ALINHADO</h3>
+                    </div>
+                </div>
+                <div class="comparacao-kpi">
+                    <div class="versao1">
+                        <h6 id="kpi-ctx-v1">V1: -- trocas/s</h6>
+                    </div>
+                    <div class="versao2">
+                        <h6 id="kpi-ctx-v2">V2: --</h6>
+                    </div>
+                </div>
+                <div class="subtitulo-kpi">
+                    <h6>Atualizado a cada 10 minutos</h6>
+                </div>
+            </div>
+
+            <div class="caixa-kpi">
+                <div class="titulo-kpi">
+                    <h5>Tempo de Fila de Disco V2</h5>
+                </div>
+                <div class="status-kpi">
+                    <p>
+                        <span class="status-valor" id="kpi-disco-valor">--</span>
+                        <span class="status-metrica" id="kpi-disco-metrica">ms</span>
+                    </p>
+                    <div class="status status-estavel" id="kpi-disco-badge">
+                        <h3 id="kpi-disco-status">● ALINHADO</h3>
+                    </div>
+                </div>
+                <div class="comparacao-kpi">
+                    <div class="versao1">
+                        <h6 id="kpi-disco-v1">V1: -- ms</h6>
+                    </div>
+                    <div class="versao2">
+                        <h6 id="kpi-disco-v2">V2: -- ms</h6>
+                    </div>
+                </div>
+                <div class="subtitulo-kpi">
+                    <h6>Atualizado a cada 10 minutos</h6>
+                </div>
+            </div>
+
+            <div class="caixa-kpi">
+                <div class="titulo-kpi">
+                    <h5>Eficiência de Payload V2</h5>
+                </div>
+                <div class="status-kpi">
+                    <p>
+                        <span class="status-valor" id="kpi-payload-valor">--</span>
+                        <span class="status-metrica" id="kpi-payload-metrica">B/s/jogador</span>
+                    </p>
+                    <div class="status status-estavel" id="kpi-payload-badge">
+                        <h3 id="kpi-payload-status">● ALINHADO</h3>
+                    </div>
+                </div>
+                <div class="comparacao-kpi">
+                    <div class="versao1">
+                        <h6 id="kpi-payload-v1">V1: -- B/s/jogador</h6>
+                    </div>
+                    <div class="versao2">
+                        <h6 id="kpi-payload-v2">V2: --</h6>
+                    </div>
+                </div>
+                <div class="subtitulo-kpi">
+                    <h6>Atualizado a cada 10 minutos</h6>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-consumo-recursos">
+            <div class="cabecalho-grafico">
+                <div class="titulo-recursos">
+                    <div class="titulo-principal">
+                        <h4>Consumo de recursos ao longo do tempo</h4>
+                    </div>
+                    <div class="subtitulo-principal">
+                        <h6 id="subtitulo-consumo">Uso de armazenamento em disco</h6>
+                    </div>
+                </div>
+                <div class="seletor-recurso">
+                    <div class="seletor-componente">
+                        <div class="recurso-selecionado" data-recurso="CPU">
+                            <h4>CPU</h4>
+                        </div>
+                        <div class="recurso-selecionado" data-recurso="RAM">
+                            <h4>RAM</h4>
+                        </div>
+                        <div class="recurso-selecionado ativo" data-recurso="DISCO">
+                            <h4>Disco</h4>
+                        </div>
+                        <div class="recurso-selecionado" data-recurso="REDE">
+                            <h4>REDE</h4>
+                        </div>
+                    </div>
+                    <div class="versao1">
+                        <h6 id="legenda-consumo-v1">V1 · baseline</h6>
+                    </div>
+                    <div class="versao2">
+                        <h6 id="legenda-consumo-v2">V2 · candidata</h6>
+                    </div>
+                </div>
+            </div>
+
+            <div class="barra-info-grafico">
+                <span class="unidade-eixo" id="unidade-consumo">USO DE DISCO (MB)</span>
+            </div>
+
+            <div class="caixa-grafico-recursos">
+                <canvas id="graficoConsumoRecursos"></canvas>
+            </div>
+        </div>
+
+        <div class="container-escalabilidade-e-performance">
+            <div class="caixa-grafico-escalabilidade">
+                <div class="cabecalho-grafico">
+                    <div class="titulo-recursos">
+                        <div class="titulo-principal">
+                            <h4>Escalabilidade de jogadores</h4>
+                        </div>
+                        <div class="subtitulo-principal">
+                            <h6>Projeção linear por consumo unitário de CPU</h6>
+                        </div>
+                    </div>
+                    <div class="status status-estavel" id="badge-escalabilidade">
+                        <h3 id="texto-badge-escalabilidade">● ALINHADO</h3>
+                    </div>
+                </div>
+                <div class="builds">
+                    <div class="versao1">
+                        <h6 id="legenda-esc-v1">V1 · baseline</h6>
+                    </div>
+                    <div class="versao2">
+                        <h6 id="legenda-esc-v2">V2 · candidata</h6>
+                    </div>
+                </div>
+                <span class="unidade-eixo">CPU (%)</span>
+                <div class="caixa-grafico-recursos">
+                    <canvas id="graficoEscalabilidade"></canvas>
+                </div>
+                <div class="caixa-projecao">
+                    <h5 id="texto-projecao-escalabilidade">Aguardando seleção dos servidores para projetar capacidade...
+                    </h5>
+                </div>
+            </div>
+
+            <div class="caixa-grafico-performance">
+                <div class="cabecalho-grafico">
+                    <div class="titulo-recursos">
+                        <div class="titulo-principal">
+                            <h4>Assinatura de performance dos componentes</h4>
+                        </div>
+                        <div class="subtitulo-principal">
+                            <h6>Atualizado a cada 24h (P95)</h6>
+                        </div>
+                    </div>
+                    <div class="builds">
+                        <div class="versao1">
+                            <h6 id="legenda-perf-v1">V1 · baseline</h6>
+                        </div>
+                        <div class="versao2">
+                            <h6 id="legenda-perf-v2">V2 · candidata</h6>
+                        </div>
+                    </div>
+                </div>
+                <div class="parte-grafico">
+                    <div class="caixa-grafico-recursos">
+                        <span class="unidade-eixo">0% no centro · 100% em cada ponta</span>
+                        <canvas id="graficoPerformance"></canvas>
+                    </div>
+                    <div class="estado-componentes" id="lista-estado-componentes">
+                        <div class="estado-componente">
+                            <h5 id="titulo-estado-v2">COMPONENTE V2 CANDIDATA</h5>
+                        </div>
+                        <div class="estado-componente">
+                            <h5>RAM --%</h5>
+                            <h5 class="estado-saudavel">● --</h5>
+                        </div>
+                        <div class="estado-componente">
+                            <h5>CPU --%</h5>
+                            <h5 class="estado-saudavel">● --</h5>
+                        </div>
+                        <div class="estado-componente">
+                            <h5>Disco --%</h5>
+                            <h5 class="estado-saudavel">● --</h5>
+                        </div>
+                        <div class="estado-componente">
+                            <h5>Rede --%</h5>
+                            <h5 class="estado-saudavel">● --</h5>
+                        </div>
+                        <div class="estado-componente">
+                            <h5>Ef. térmica --%</h5>
+                            <h5 class="estado-saudavel">● --</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/dashboard-versoes.js"></script>
+</body>
+</html>
