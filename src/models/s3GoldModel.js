@@ -24,6 +24,77 @@ function chaveParticao(idEmpresa, idServidor, data) {
     return prefixoServidor(idEmpresa, idServidor) + "data=" + data + "/dash-metricas.json";
 }
 
+function chaveInvestigacaoParticao(idEmpresa, idServidor, dataUtc) {
+    return obterPrefixo() + "empresa-" + Number(idEmpresa) + "/dash-investigacao-historico/servidor_id=" + Number(idServidor) + "/data=" + dataUtc + ".json";
+}
+
+function diaSeguinte(dataIso) {
+    var d = new Date(dataIso + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+}
+
+var FORMATADOR_BRT = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+});
+
+function timestampParaDataHoraBRT(iso) {
+    if (!iso) return null;
+    var data = new Date(iso);
+    if (Number.isNaN(data.getTime())) return null;
+    var p = {};
+    FORMATADOR_BRT.formatToParts(data).forEach(function (parte) {
+        if (parte.type !== "literal") p[parte.type] = parte.value;
+    });
+    var hora = p.hour === "24" ? "00" : p.hour;
+    return p.year + "-" + p.month + "-" + p.day + " " + hora + ":" + p.minute + ":" + p.second;
+}
+
+function numeroFinito(valor) {
+    if (valor === null || valor === undefined || valor === "") return null;
+    var n = Number(valor);
+    return Number.isFinite(n) ? n : null;
+}
+
+async function lerRedeDetalhada(idEmpresa, idServidor, inicio, fim) {
+    var datasUtc = dias(inicio, diaSeguinte(fim));
+    var chaves = datasUtc.map(function (dataUtc) {
+        return chaveInvestigacaoParticao(idEmpresa, idServidor, dataUtc);
+    });
+    var docs = await Promise.all(chaves.map(function (chave) {
+        return lerObjetoOpcional(chave).catch(function () { return null; });
+    }));
+    var porSegundo = new Map();
+    var porMinuto = new Map();
+
+    docs.forEach(function (doc) {
+        if (!doc || !Array.isArray(doc.capturas)) return;
+        doc.capturas.forEach(function (c) {
+            if (!c || typeof c !== "object" || Array.isArray(c)) return;
+            var brt = timestampParaDataHoraBRT(c.timestamp);
+            if (!brt) return;
+            var dadosRede = {
+                download_mbps: numeroFinito(c.download_mbps),
+                upload_mbps: numeroFinito(c.upload_mbps),
+                rede_mbps: numeroFinito(c.rede_mbps)
+            };
+            if (dadosRede.download_mbps === null && dadosRede.upload_mbps === null && dadosRede.rede_mbps === null) return;
+            porSegundo.set(brt, dadosRede);
+            var minuto = brt.slice(0, 16);
+            if (!porMinuto.has(minuto)) porMinuto.set(minuto, dadosRede);
+        });
+    });
+
+    return { porSegundo: porSegundo, porMinuto: porMinuto };
+}
+
 async function listar(prefix, delimiter) {
     if (usarLocal()) {
         var dir = path.join(process.cwd(), prefix);
@@ -107,7 +178,7 @@ function capturas(documento, idServidor) {
 
 function mediasDe(lista) {
     var saida = {};
-    ['cpu', 'ram', 'disco', 'rede'].forEach(function (campo) {
+    ['cpu', 'ram', 'disco', 'rede', 'download_mbps', 'upload_mbps'].forEach(function (campo) {
         var v = lista.map(function (x) { return x[campo]; })
             .filter(function (x) { return x !== null && x !== undefined; })
             .map(Number);
@@ -124,7 +195,10 @@ async function lerServidor(idEmpresa, idServidor, inicio, fim) {
         return chaveParticao(idEmpresa, idServidor, data);
     });
 
-    var lidos = await Promise.all(chaves.map(lerObjetoOpcional));
+    var [lidos, mapaRede] = await Promise.all([
+        Promise.all(chaves.map(lerObjetoOpcional)),
+        lerRedeDetalhada(idEmpresa, idServidor, inicio, fim)
+    ]);
     var pares = [];
     for (var i = 0; i < lidos.length; i += 1) {
         if (lidos[i]) {
@@ -146,7 +220,16 @@ async function lerServidor(idEmpresa, idServidor, inicio, fim) {
 
     var todas = pares.reduce(function (acc, item) {
         return acc.concat(capturas(item.doc, idServidor));
-    }, []).sort(function (a, b) {
+    }, []).map(function (c) {
+        var key = String(c.dataHora || "");
+        var rede = mapaRede.porSegundo.get(key) || mapaRede.porMinuto.get(key.slice(0, 16)) || null;
+        if (!rede) return c;
+        return Object.assign({}, c, {
+            download_mbps: rede.download_mbps,
+            upload_mbps: rede.upload_mbps,
+            rede_mbps: rede.rede_mbps
+        });
+    }).sort(function (a, b) {
         return String(a.dataHora).localeCompare(String(b.dataHora));
     });
 

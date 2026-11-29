@@ -862,11 +862,22 @@
             return chave.slice(5, 10).replace('-', '/') + ' ' + chave.slice(11, 16);
         }
 
+        function formatarMbps(valor) {
+            var v = numero(valor);
+            if (v === null) return '—';
+            return v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' Mbps';
+        }
+
+        function temDadosSerie(valores) {
+            return Array.isArray(valores) && valores.some(function (v) { return numero(v) !== null; });
+        }
+
         function serieParaGrafico(capturas) {
             var lista = ordenarCapturas((capturas || []).filter(function (c) {
                 return String((c && c.dataHora) || '').length >= 16;
             }));
             var granularidade = granularidadeGrafico(lista.length);
+            var campos = ['cpu', 'ram', 'disco', 'rede', 'download_mbps', 'upload_mbps'];
             var pontos = {};
             var chaves = [];
 
@@ -881,22 +892,22 @@
                     };
                     chaves.push(chave);
                 }
-                COMPONENTES.forEach(function (comp) {
-                    var valor = numero(captura[comp.chave]);
+                campos.forEach(function (campo) {
+                    var valor = numero(captura[campo]);
                     if (valor === null) return;
-                    pontos[chave].somas[comp.chave] = (pontos[chave].somas[comp.chave] || 0) + valor;
-                    pontos[chave].contagens[comp.chave] = (pontos[chave].contagens[comp.chave] || 0) + 1;
+                    pontos[chave].somas[campo] = (pontos[chave].somas[campo] || 0) + valor;
+                    pontos[chave].contagens[campo] = (pontos[chave].contagens[campo] || 0) + 1;
                 });
             });
 
             var series = {};
-            COMPONENTES.forEach(function (comp) { series[comp.chave] = []; });
+            campos.forEach(function (campo) { series[campo] = []; });
             chaves.forEach(function (chave) {
                 var ponto = pontos[chave];
-                COMPONENTES.forEach(function (comp) {
-                    var quantidade = ponto.contagens[comp.chave] || 0;
-                    series[comp.chave].push(quantidade
-                        ? Math.round(ponto.somas[comp.chave] / quantidade * 10) / 10
+                campos.forEach(function (campo) {
+                    var quantidade = ponto.contagens[campo] || 0;
+                    series[campo].push(quantidade
+                        ? Math.round(ponto.somas[campo] / quantidade * 10) / 10
                         : null);
                 });
             });
@@ -1200,56 +1211,113 @@
             if (!canvas) return;
 
             var serie = serieParaGrafico(capturas || []);
-            var legendaGranularidade = document.getElementById('granularidade_grafico');
-            if (legendaGranularidade) legendaGranularidade.textContent = serie.granularidade.titulo;
-
             var filtro = filtroComponentes.value;
-            var selecionados = filtro === 'Todos'
-                ? COMPONENTES
-                : COMPONENTES.filter(function (comp) { return comp.chave === filtro; });
+            var redeEmMbps = filtro === 'rede'
+                && (temDadosSerie(serie.series.download_mbps) || temDadosSerie(serie.series.upload_mbps));
 
-            var datasets = selecionados.map(function (comp) {
-                return {
-                    label: comp.nome,
-                    data: serie.series[comp.chave],
-                    borderColor: comp.cor,
-                    backgroundColor: comp.cor,
-                    borderWidth: 2,
-                    tension: 0.3,
-                    pointRadius: 3,
-                    spanGaps: true
-                };
-            });
-
-            if (selecionados.length === 1) {
-                var chave = selecionados[0].chave;
-                var limitesComponente = limites[chave] || {};
-                var atencao = numero(limitesComponente.atencao);
-                var critico = numero(limitesComponente.critico);
-
-                if (atencao !== null) {
-                    datasets.push({
-                        label: 'Alerta atenção',
-                        data: serie.labels.map(function () { return atencao; }),
-                        borderColor: CORES.atencao,
-                        borderWidth: 2,
-                        borderDash: [6, 4],
-                        pointRadius: 0,
-                        fill: false
-                    });
-                }
-                if (critico !== null) {
-                    datasets.push({
-                        label: 'Alerta crítico',
-                        data: serie.labels.map(function () { return critico; }),
-                        borderColor: CORES.critico,
-                        borderWidth: 2,
-                        borderDash: [6, 4],
-                        pointRadius: 0,
-                        fill: false
-                    });
+            var legendaGranularidade = document.getElementById('granularidade_grafico');
+            if (legendaGranularidade) {
+                if (redeEmMbps) {
+                    legendaGranularidade.textContent = serie.granularidade.titulo + ' · Vazão da rede em Mbps (Download e Upload)';
+                } else if (filtro === 'Todos') {
+                    legendaGranularidade.textContent = serie.granularidade.titulo + ' · CPU, RAM e Disco (%)';
+                } else {
+                    legendaGranularidade.textContent = serie.granularidade.titulo;
                 }
             }
+
+            var datasets = [];
+            if (redeEmMbps) {
+                datasets = [
+                    {
+                        label: 'Download',
+                        data: serie.series.download_mbps,
+                        borderColor: '#22d3ee',
+                        backgroundColor: '#22d3ee',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        spanGaps: true
+                    },
+                    {
+                        label: 'Upload',
+                        data: serie.series.upload_mbps,
+                        borderColor: '#a78bfa',
+                        backgroundColor: '#a78bfa',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        spanGaps: true
+                    }
+                ];
+            } else {
+                var selecionados = filtro === 'Todos'
+                    ? COMPONENTES.filter(function (comp) { return comp.chave !== 'rede'; })
+                    : COMPONENTES.filter(function (comp) { return comp.chave === filtro; });
+
+                datasets = selecionados.map(function (comp) {
+                    return {
+                        label: comp.nome,
+                        data: serie.series[comp.chave],
+                        borderColor: comp.cor,
+                        backgroundColor: comp.cor,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        spanGaps: true
+                    };
+                });
+
+                if (selecionados.length === 1) {
+                    var chave = selecionados[0].chave;
+                    var limitesComponente = limites[chave] || {};
+                    var atencao = numero(limitesComponente.atencao);
+                    var critico = numero(limitesComponente.critico);
+
+                    if (atencao !== null) {
+                        datasets.push({
+                            label: 'Alerta atenção',
+                            data: serie.labels.map(function () { return atencao; }),
+                            borderColor: CORES.atencao,
+                            borderWidth: 2,
+                            borderDash: [6, 4],
+                            pointRadius: 0,
+                            fill: false
+                        });
+                    }
+                    if (critico !== null) {
+                        datasets.push({
+                            label: 'Alerta crítico',
+                            data: serie.labels.map(function () { return critico; }),
+                            borderColor: CORES.critico,
+                            borderWidth: 2,
+                            borderDash: [6, 4],
+                            pointRadius: 0,
+                            fill: false
+                        });
+                    }
+                }
+            }
+
+            var escalaY = redeEmMbps
+                ? {
+                    beginAtZero: true,
+                    ticks: {
+                        color: '#9aa4bf',
+                        callback: function (v) { return Number(v).toLocaleString('pt-BR') + ' Mbps'; }
+                    },
+                    grid: { color: '#232B40' }
+                }
+                : {
+                    min: 0,
+                    max: 100,
+                    ticks: {
+                        stepSize: 20,
+                        color: '#9aa4bf',
+                        callback: function (v) { return v + '%'; }
+                    },
+                    grid: { color: '#232B40' }
+                };
 
             graficoUsoRecursos = new Chart(canvas, {
                 type: 'line',
@@ -1271,6 +1339,9 @@
                             enabled: true,
                             callbacks: {
                                 label: function (item) {
+                                    if (redeEmMbps) {
+                                        return item.dataset.label + ': ' + formatarMbps(item.parsed.y);
+                                    }
                                     return item.dataset.label + ': ' + item.parsed.y + '%';
                                 }
                             }
@@ -1285,16 +1356,7 @@
                             },
                             grid: { color: '#232B40' }
                         },
-                        y: {
-                            min: 0,
-                            max: 100,
-                            ticks: {
-                                stepSize: 20,
-                                color: '#9aa4bf',
-                                callback: function (v) { return v + '%'; }
-                            },
-                            grid: { color: '#232B40' }
-                        }
+                        y: escalaY
                     }
                 },
                 data: {
