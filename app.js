@@ -34,6 +34,7 @@ var cadastroEmpresaRouter = require("./src/routes/cadastroEmpresa");
 var gerenciarEmpresaRouter = require("./src/routes/gerenciarEmpresa");
 var gerenciarFuncionarioRouter = require("./src/routes/gerenciarFuncionario");
 var agenteRouter = require("./src/routes/agente");
+var investigacaoRouter = require("./src/routes/investigacao");
 
 var planejamentoRouter = require("./src/routes/planejamento");
 var cryptoRouter = require("./src/routes/crypto");
@@ -85,6 +86,7 @@ app.use("/login_cadastro", loginCadastroRouter);
 app.use("/crypto", autorizacao.autenticar, autorizacao.exigirPermissao('administrar'), cryptoRouter);
 app.use("/servidor", autorizacao.autenticar, servidorRouter);
 app.use("/dash-geral", autorizacao.autenticar, dashGeralRouter);
+app.use("/investigacao", autorizacao.autenticar, investigacaoRouter);
 app.use("/cadastro_empresa", autorizacao.autenticar, autorizacao.exigirPermissao('gerenciarEmpresas'), cadastroEmpresaRouter);
 app.use("/gerenciar_empresa", autorizacao.autenticar, autorizacao.exigirPermissao('gerenciarEmpresas'), gerenciarEmpresaRouter);
 app.use("/gerenciar-empresa", autorizacao.autenticar, autorizacao.exigirPermissao('gerenciarEmpresas'), gerenciarEmpresaRouter);

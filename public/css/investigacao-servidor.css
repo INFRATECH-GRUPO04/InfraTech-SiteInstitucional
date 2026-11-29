@@ -1,0 +1,2548 @@
+/* define a paleta e as medidas usadas somente pela página de investigação */
+.pagina-investigacao {
+  --investigacao-fundo: var(--dashboard-fundo, #0b1119);
+  --investigacao-superficie: var(--fundo-card, #151e29);
+  --investigacao-superficie-interna: var(--fundo-card-alt, #101923);
+  --investigacao-borda: var(--borda-card, #293746);
+  --investigacao-texto: var(--texto-card-titulo, #f2f6fa);
+  --investigacao-texto-secundario: var(--texto-card-suave, #a6b7c7);
+  --investigacao-ciano: #00d2df;
+  --investigacao-roxo: #a855f7;
+  --investigacao-verde: #20C997;
+  --investigacao-amarelo: #F5B82E;
+  --investigacao-vermelho: #F05262;
+  --investigacao-raio: var(--dashboard-raio-card, 12px);
+  color: var(--investigacao-texto);
+  background: var(--investigacao-fundo);
+  overflow-x: hidden;
+}
+
+/* alinha a área de análise à mesma largura útil das outras painéis */
+.pagina-investigacao .container-dash {
+  display: flex;
+  min-height: 100vh;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.pagina-investigacao .investigacao-conteudo {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--dashboard-card-gap, 12px);
+  box-sizing: border-box;
+  padding: 12px 20px 24px;
+}
+
+/* mantém o título e a explicação compactos, mas fáceis de localizar */
+.investigacao-introducao {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0 0 1px;
+}
+
+.investigacao-introducao h1 {
+  margin: 0;
+  color: var(--investigacao-texto);
+  font-size: clamp(1.25rem, 1.5vw, 1.5rem);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.investigacao-introducao p {
+  max-width: 980px;
+  margin: 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* distribui os filtros de servidor, métricas e período na faixa da página */
+.investigacao-filtros {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(220px, 1.25fr) repeat(2, minmax(135px, 0.75fr)) minmax(300px, 1.4fr);
+  gap: var(--dashboard-card-gap, 12px);
+  padding: 9px 11px;
+  border: 1px solid var(--investigacao-borda);
+  border-radius: var(--investigacao-raio);
+  background: var(--investigacao-superficie);
+}
+
+.investigacao-filtro {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.investigacao-filtro__rotulo {
+  color: #dce7ef;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.investigacao-filtro select,
+.investigacao-boxplot__corpo > select {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid #34485a;
+  border-radius: 7px;
+  color: var(--investigacao-texto);
+  background-color: var(--investigacao-superficie-interna);
+  font: inherit;
+  font-size: 0.76rem;
+}
+
+.investigacao-filtro select,
+.investigacao-boxplot__corpo > select {
+  cursor: pointer;
+}
+
+/* mantém o foco visível nos controles dos filtros, painéis e etiquetas de servidores */
+.investigacao-filtro :is(select, button):focus-visible,
+.investigacao-servidor-chip__remover:focus-visible,
+.investigacao-lista-servidores button:focus-visible,
+.investigacao-lista-servidores input:focus-visible,
+.investigacao-painel :is(button, select):focus-visible {
+  outline: 2px solid var(--investigacao-ciano);
+  outline-offset: 2px;
+}
+
+.investigacao-seletor-servidores {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid #34485a;
+  border-radius: 8px;
+  background-color: var(--investigacao-superficie-interna);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.investigacao-seletor-servidores:focus-within {
+  border-color: var(--investigacao-ciano);
+  box-shadow: 0 0 0 2px #00d2df24;
+}
+
+.investigacao-seletor-servidores__chips {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.investigacao-seletor-servidores__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.investigacao-servidor-chip {
+  display: inline-flex;
+  min-width: max-content;
+  height: 27px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 10px;
+  border: 1px solid #145769;
+  border-radius: 999px;
+  color: #e6f5f9;
+  background: #123c48;
+  font-size: 0.69rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.investigacao-servidor-chip__remover {
+  display: inline-grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #b8d2da;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.investigacao-servidor-chip__remover:hover {
+  color: #ffffff;
+  background: #236273;
+}
+
+.investigacao-seletor-servidores__vazio {
+  padding: 0 6px;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.investigacao-seletor-servidores__alternar {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: #dce7ef;
+  background: transparent;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.investigacao-seletor-servidores__alternar:hover {
+  color: var(--investigacao-ciano);
+  background: #1a2c3a;
+}
+
+
+.investigacao-filtro__controle-servidores {
+  position: relative;
+  min-width: 0;
+}
+
+.investigacao-lista-servidores {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: min(340px, calc(100vh - 150px));
+  overflow: hidden;
+  padding: 0 7px;
+  border: 1px solid #3a5063;
+  border-radius: 9px;
+  background: #111c27;
+  box-shadow: 0 14px 30px #050a10;
+  z-index: 30;
+}
+
+.investigacao-lista-servidores[hidden],
+.investigacao-filtro__erro[hidden] {
+  display: none;
+}
+
+.investigacao-lista-servidores label {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #dce7ef;
+  font-size: 0.76rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.investigacao-lista-servidores label:hover {
+  background: #1a2c3a;
+}
+
+.investigacao-lista-servidores label.selecionado {
+  border-color: #1b6574;
+  color: #f2fbfc;
+  background: #14313b;
+}
+
+.investigacao-lista-servidores__estado {
+  margin: 6px 8px;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.investigacao-lista-servidores input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  accent-color: var(--investigacao-ciano);
+  cursor: pointer;
+}
+
+.investigacao-lista-servidores__acoes {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 5px;
+  border-bottom: 1px solid var(--investigacao-borda);
+  background: #111c27;
+  z-index: 1;
+}
+
+.investigacao-lista-servidores__acoes button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #34485a;
+  border-radius: 6px;
+  color: var(--investigacao-ciano);
+  background: #142430;
+  font: inherit;
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.investigacao-lista-servidores__acoes button:hover {
+  border-color: var(--investigacao-ciano);
+  background: #193542;
+}
+
+.investigacao-lista-servidores__rodape {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 43px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 3px;
+  padding: 6px 5px;
+  border-top: 1px solid var(--investigacao-borda);
+  color: var(--investigacao-texto-secundario);
+  background: #111c27;
+  font-size: 0.67rem;
+  z-index: 1;
+}
+
+#opcoesServidores {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #00d2df #17232e;
+  scrollbar-width: thin;
+}
+
+.investigacao-lista-servidores__rodape button {
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--investigacao-ciano);
+  border-radius: 6px;
+  color: #07141a;
+  background: var(--investigacao-ciano);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.investigacao-lista-servidores__rodape button:hover {
+  filter: brightness(1.08);
+}
+
+.investigacao-filtro__erro {
+  margin: 0;
+  color: var(--investigacao-amarelo);
+  font-size: 0.68rem;
+}
+
+/* mantém o intervalo de datas alinhado aos demais filtros e preparado para os limites reais da silver */
+.investigacao-filtro--periodo {
+  align-self: stretch;
+}
+
+.investigacao-periodo__campos {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 6px;
+}
+
+.investigacao-periodo__campos label {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.6rem;
+}
+
+.investigacao-periodo__campos input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 1px solid #34485a;
+  border-radius: 7px;
+  color: var(--investigacao-texto);
+  color-scheme: dark;
+  background: var(--investigacao-superficie-interna);
+  font: inherit;
+  font-size: 0.67rem;
+}
+
+.investigacao-periodo__campos input[type="date"]:focus-visible {
+  outline: 2px solid var(--investigacao-ciano);
+  outline-offset: 2px;
+}
+
+.investigacao-periodo__campos input[type="date"]:disabled {
+  border-color: #2a3947;
+  color: #738697;
+  background: #111923;
+  cursor: not-allowed;
+}
+
+.investigacao-periodo__campos button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--investigacao-ciano);
+  border-radius: 7px;
+  color: #06131a;
+  background: var(--investigacao-ciano);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.investigacao-periodo__campos button:disabled {
+  border-color: #344452;
+  color: #8295a5;
+  background: #1a2732;
+  cursor: not-allowed;
+}
+
+.investigacao-periodo__estado,
+.investigacao-periodo__nota {
+  margin: 3px 0 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.65rem;
+  line-height: 1.3;
+}
+
+.investigacao-periodo__nota {
+  color: #748a9b;
+}
+
+/* mantém os indicadores em uma linha comum e reserva uma cor estável para cada análise */
+.investigacao-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dashboard-card-gap, 12px);
+}
+
+.investigacao-kpi {
+  display: flex;
+  min-width: 0;
+  min-height: 72px;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--investigacao-borda);
+  border-radius: var(--investigacao-raio);
+  background: var(--investigacao-superficie);
+}
+
+.investigacao-kpi__icone {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  color: var(--investigacao-ciano);
+  background: #122733;
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.investigacao-kpi > div {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.investigacao-kpi h2 {
+  margin: 0;
+  color: #dce7ef;
+  font-size: 0.69rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.investigacao-kpi output {
+  color: var(--investigacao-texto);
+  font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+}
+
+.investigacao-kpi p {
+  margin: 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.62rem;
+  line-height: 1.3;
+}
+
+.investigacao-kpi--anomalias .investigacao-kpi__icone { color: var(--investigacao-ciano); background: #122733; }
+.investigacao-kpi--desvio .investigacao-kpi__icone { color: var(--investigacao-roxo); background: #251934; }
+.investigacao-kpi--cobertura .investigacao-kpi__icone { color: var(--investigacao-ciano); background: #122733; }
+.investigacao-kpi--critico .investigacao-kpi__icone { color: var(--investigacao-vermelho); background: #321e25; }
+.investigacao-kpi--critico output { color: var(--investigacao-vermelho); }
+
+/* usa estados operacionais apenas na cobertura e mantém o tempo crítico vermelho */
+.investigacao-kpi--cobertura { --cobertura-estado: #8293a3; }
+.investigacao-kpi--cobertura[data-estado="normal"] { --cobertura-estado: var(--investigacao-verde); }
+.investigacao-kpi--cobertura[data-estado="atencao"] { --cobertura-estado: var(--investigacao-amarelo); }
+.investigacao-kpi--cobertura[data-estado="critico"] { --cobertura-estado: var(--investigacao-vermelho); }
+.investigacao-kpi--cobertura .investigacao-kpi__icone,
+.investigacao-kpi--cobertura output { color: var(--cobertura-estado); }
+.investigacao-kpi--cobertura .investigacao-kpi__icone { background: #122733; }
+.investigacao-kpi--cobertura[data-estado="sem-dados"] output { color: var(--investigacao-texto-secundario); }
+
+/* coloca as análises de relação em painéis proporcionais, com a regressão mais larga */
+.investigacao-relacoes,
+.investigacao-comportamento {
+  display: grid;
+  min-width: 0;
+  gap: var(--dashboard-card-gap, 12px);
+}
+
+.investigacao-relacoes {
+  grid-template-columns: minmax(290px, 0.78fr) minmax(0, 1.42fr);
+}
+
+.investigacao-comportamento {
+  grid-template-columns: minmax(0, 0.43fr) minmax(0, 0.57fr);
+}
+
+.investigacao-painel {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  border: 1px solid var(--investigacao-borda);
+  border-radius: var(--investigacao-raio);
+  background: var(--investigacao-superficie);
+}
+
+.investigacao-relacoes .investigacao-painel,
+.investigacao-comportamento .investigacao-painel {
+  height: clamp(228px, calc(50dvh - 250px), 310px);
+}
+
+.investigacao-painel__cabecalho {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #26394a;
+}
+
+.investigacao-painel__cabecalho h2 {
+  margin: 0;
+  color: var(--investigacao-texto);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.investigacao-painel__cabecalho p {
+  margin: 2px 0 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.64rem;
+  line-height: 1.35;
+}
+
+.investigacao-ajuda {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #486072;
+  border-radius: 50%;
+  color: #b8cad7;
+  background: #142330;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: default;
+}
+
+.investigacao-ajuda * { cursor: default; }
+
+.investigacao-ajuda__texto {
+  position: absolute;
+  z-index: 4;
+  top: 37px;
+  right: 10px;
+  width: min(270px, calc(100% - 20px));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #3c5366;
+  border-radius: 7px;
+  color: #e6eef4;
+  background: #0b141e;
+  box-shadow: 0 8px 20px #050a10;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+}
+
+.investigacao-painel:has(.investigacao-ajuda:hover) .investigacao-ajuda__texto,
+.investigacao-painel:has(.investigacao-ajuda:focus-visible) .investigacao-ajuda__texto {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* organiza o coeficiente de pearson, sua faixa de interpretação e a leitura técnica */
+.investigacao-pearson {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.investigacao-pearson__resultado {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #2b554c;
+  border-left: 3px solid var(--investigacao-verde);
+  border-radius: 8px;
+  color: var(--investigacao-verde);
+  background: var(--investigacao-superficie-interna);
+  text-align: left;
+}
+
+.investigacao-pearson__resultado output {
+  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.investigacao-pearson__resultado span {
+  max-width: 100%;
+  color: #b8cbd5;
+  font-size: 0.58rem;
+  line-height: 1.25;
+}
+
+.investigacao-pearson__legenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  color: #c3d0da;
+  font-size: 0.63rem;
+}
+
+.investigacao-pares-detalhes {
+  min-width: 0;
+  grid-column: 1 / -1;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.6rem;
+}
+
+.investigacao-pares-detalhes summary {
+  width: fit-content;
+  color: var(--investigacao-ciano);
+  cursor: pointer;
+}
+
+.investigacao-pares-detalhes ul {
+  max-height: 104px;
+  overflow: auto;
+  margin: 5px 0 0;
+  padding-left: 16px;
+}
+
+.investigacao-pearson__legenda span,
+.investigacao-legenda li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.ponto-legenda {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--investigacao-ciano);
+}
+
+.ponto-legenda--positivo,
+.ponto-legenda--forte { background: var(--investigacao-verde); }
+.ponto-legenda--moderada { background: var(--investigacao-amarelo); }
+.ponto-legenda--fraca { background: var(--investigacao-vermelho); }
+.ponto-legenda--moderada-fraca { background: linear-gradient(90deg, var(--investigacao-amarelo) 50%, var(--investigacao-vermelho) 50%); }
+.ponto-legenda--negativa { background: var(--investigacao-roxo); }
+.ponto-legenda--observacao { background: var(--investigacao-roxo); }
+.ponto-legenda--desvio,
+.ponto-legenda--anomalia { background: var(--investigacao-amarelo); }
+.ponto-legenda--cpu { background: var(--investigacao-ciano); }
+.ponto-legenda--ram { background: var(--investigacao-roxo); }
+
+.investigacao-leitura-tecnica {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding-left: 10px;
+  border-left: 1px solid #304556;
+}
+
+.investigacao-leitura-tecnica h3,
+.investigacao-lista-anomalias h3,
+.investigacao-boxplot__legenda h3 {
+  margin: 0 0 2px;
+  color: var(--investigacao-texto);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.investigacao-boxplot__corpo > label {
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.61rem;
+}
+
+.investigacao-boxplot__corpo > select {
+  min-height: 29px;
+  padding: 4px 7px;
+  font-size: 0.65rem;
+}
+
+.investigacao-leitura-tecnica dl,
+.investigacao-boxplot__legenda dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.investigacao-leitura-tecnica dl div,
+.investigacao-boxplot__legenda dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #26394a;
+  font-size: 0.62rem;
+}
+
+.investigacao-leitura-tecnica dt,
+.investigacao-boxplot__legenda dt {
+  color: var(--investigacao-texto-secundario);
+}
+
+.investigacao-leitura-tecnica dd,
+.investigacao-boxplot__legenda dd {
+  margin: 0;
+  color: #e7eef4;
+  font-weight: 650;
+  text-align: right;
+}
+
+.investigacao-leitura-tecnica > p {
+  margin: 0;
+  color: #8398a9;
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
+/* divide a regressão entre seus parâmetros e o gráfico de dispersão */
+.investigacao-regressao {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(155px, 0.76fr) minmax(0, 1.55fr);
+  gap: 10px;
+  padding-top: 7px;
+}
+
+.investigacao-regressao__resumo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+.investigacao-regressao__resumo > select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid #34485a;
+  border-radius: 6px;
+  color: var(--investigacao-texto);
+  background: var(--investigacao-superficie-interna);
+  font: inherit;
+  font-size: 0.66rem;
+}
+
+.investigacao-regressao__resumo > div {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid #2c4254;
+  border-radius: 6px;
+  background: var(--investigacao-superficie-interna);
+}
+
+.investigacao-regressao__resumo > div span {
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.59rem;
+}
+
+.investigacao-regressao__resumo > div strong {
+  color: #e8f0f5;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.investigacao-regressao__resumo > p {
+  margin: 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
+.investigacao-grafico {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  margin: 0;
+}
+
+.investigacao-grafico figcaption {
+  margin: 0 0 4px;
+  color: #dce7ef;
+  font-size: 0.66rem;
+  font-weight: 650;
+}
+
+.investigacao-grafico canvas {
+  display: block;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.investigacao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  margin: 5px 0 0;
+  padding: 0;
+  color: #c4d0d9;
+  font-size: 0.58rem;
+  list-style: none;
+}
+
+.linha-legenda {
+  display: inline-block;
+  width: 18px;
+  height: 2px;
+  flex: 0 0 18px;
+  background: var(--investigacao-ciano);
+}
+
+.linha-legenda--limite {
+  height: 0;
+  border-top: 2px dashed var(--investigacao-vermelho);
+  background: transparent;
+}
+
+.linha-legenda--regressao { background: var(--investigacao-ciano); }
+
+/* divide a investigação temporal do resumo de anomalias sem deixar a lista alongar o painel */
+.investigacao-anomalias {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.65fr) minmax(170px, 0.75fr);
+  gap: 10px;
+  padding-top: 7px;
+}
+
+.investigacao-grafico--temporal {
+  min-height: 0;
+}
+
+.investigacao-lista-anomalias {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  padding-left: 9px;
+  border-left: 1px solid #304556;
+}
+
+.investigacao-lista-anomalias__vazia {
+  margin: 3px 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.62rem;
+  line-height: 1.4;
+}
+
+.investigacao-lista-anomalias ul {
+  display: grid;
+  min-height: 0;
+  gap: 5px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* reserva uma coluna menor para a legenda e um gráfico amplo para comparar os servidores */
+.investigacao-boxplot__corpo {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 0.38fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px 9px;
+  padding-top: 7px;
+}
+
+.investigacao-boxplot__corpo > label {
+  align-self: center;
+}
+
+.investigacao-boxplot__corpo > select {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.investigacao-grafico--boxplot {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.investigacao-boxplot__legenda {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  grid-column: 2;
+  grid-row: 2;
+  padding: 8px;
+  border: 1px solid #2b4051;
+  border-radius: 7px;
+  background: var(--investigacao-superficie-interna);
+}
+
+.investigacao-boxplot__legenda h3 {
+  font-size: 0.65rem;
+}
+
+.investigacao-boxplot__legenda dl div {
+  gap: 5px;
+  font-size: 0.56rem;
+}
+
+.investigacao-boxplot__legenda > p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: #c5d2dc;
+  font-size: 0.58rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* reapresenta o pearson mediano em um anel; a direção usa cor e texto próprios */
+.investigacao-pearson__resultado {
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.investigacao-pearson__anel {
+  --pearson-arco: 0deg;
+  --pearson-cor: #718096;
+  position: relative;
+  display: grid;
+  width: clamp(104px, 10vw, 134px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--pearson-cor) 0deg var(--pearson-arco), #293746 var(--pearson-arco) 360deg);
+}
+
+.investigacao-pearson__anel::before {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #304253;
+  border-radius: inherit;
+  background: var(--investigacao-superficie);
+  content: "";
+}
+
+.investigacao-pearson__anel > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+}
+
+.investigacao-pearson__anel > div span {
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.62rem;
+}
+
+.investigacao-pearson__anel output {
+  color: var(--pearson-cor);
+  font-size: clamp(1.15rem, 1.55vw, 1.55rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.investigacao-pearson__anel[data-faixa="forte"] { --pearson-cor: var(--investigacao-verde); }
+.investigacao-pearson__anel[data-faixa="moderada"] { --pearson-cor: var(--investigacao-amarelo); }
+.investigacao-pearson__anel[data-faixa="fraca"] { --pearson-cor: var(--investigacao-vermelho); }
+.investigacao-pearson__anel[data-faixa="sem-dados"] { --pearson-cor: #8293a3; }
+
+.investigacao-pearson__resultado .investigacao-pearson__direcao {
+  color: #e3edf4;
+  font-size: 0.67rem;
+  font-weight: 650;
+}
+
+.investigacao-pearson__resultado > p {
+  max-width: 220px;
+  margin: 1px 0 0;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.59rem;
+  line-height: 1.35;
+}
+
+.investigacao-pearson__legenda small {
+  grid-column: 1 / -1;
+  color: #8293a3;
+  font-size: 0.54rem;
+  line-height: 1.3;
+}
+
+.investigacao-pearson__legenda b {
+  margin-left: auto;
+  color: #f2f6fa;
+  font-variant-numeric: tabular-nums;
+}
+
+/* resume inclinação, intercepto, R² e desvio ao lado do gráfico de dispersão */
+.investigacao-regressao {
+  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.7fr);
+}
+
+.investigacao-regressao__resumo {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(92px, 0.55fr) minmax(0, 1fr);
+  gap: 5px;
+}
+
+.investigacao-regressao__resumo > p {
+  grid-column: 1 / -1;
+}
+
+.investigacao-regressao__resumo > label {
+  grid-column: 1;
+  align-self: center;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.62rem;
+}
+
+.investigacao-regressao__resumo > select {
+  grid-column: 2;
+  min-height: 31px;
+}
+
+.investigacao-regressao__metricas {
+  display: grid;
+  min-width: 0;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.investigacao-regressao__metricas > div {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid #2c4254;
+  border-radius: 6px;
+  background: var(--investigacao-superficie-interna);
+}
+
+.investigacao-regressao__metricas > div span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.58rem;
+}
+
+.investigacao-regressao__metricas > div strong {
+  display: block;
+  min-width: 0;
+  color: #e8f0f5;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.investigacao-regressao__metricas > .investigacao-regressao__equacao {
+  grid-column: 1 / -1;
+}
+
+.investigacao-regressao__metricas > .investigacao-regressao__desvio {
+  grid-column: 1 / -1;
+}
+
+.investigacao-regressao__metricas > .investigacao-regressao__equacao strong {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.investigacao-regressao__resumo > p {
+  overflow: hidden;
+  font-size: 0.54rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* mantém a tabela de ocorrências compacta e limita a rolagem ao corpo de eventos */
+.investigacao-lista-anomalias {
+  padding-left: 8px;
+}
+
+.investigacao-lista-anomalias h3 {
+  flex: 0 0 auto;
+  margin-bottom: 5px;
+}
+
+.investigacao-lista-anomalias__nota {
+  flex: 0 0 auto;
+  margin: 0 0 4px;
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.53rem;
+  line-height: 1.3;
+}
+
+.investigacao-tabela-anomalias__rolagem {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  border: 1px solid #2c4254;
+  border-radius: 7px;
+  scrollbar-color: #496376 #111c27;
+  scrollbar-width: thin;
+}
+
+.investigacao-tabela-anomalias__rolagem[hidden] { display: none; }
+
+.investigacao-tabela-anomalias {
+  width: 100%;
+  border-collapse: collapse;
+  color: #dce7ef;
+  font-size: 0.58rem;
+  text-align: left;
+}
+
+.investigacao-tabela-anomalias th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 5px;
+  color: #a6b7c7;
+  background: #111c27;
+  font-size: 0.55rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.investigacao-tabela-anomalias td {
+  padding: 4px 5px;
+  border-top: 1px solid #263746;
+  line-height: 1.25;
+}
+
+.investigacao-tabela-anomalias tr:hover td { background: #1b2a36; }
+.investigacao-tabela-anomalias tr.selecionada td { background: #263746; }
+.investigacao-tabela-anomalias td:nth-child(2) { overflow-wrap: anywhere; }
+.investigacao-tabela-anomalias td:nth-child(4) { white-space: nowrap; }
+
+.investigacao-severidade {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #758597;
+}
+
+.investigacao-severidade--normal { background: var(--investigacao-verde); }
+.investigacao-severidade--atencao { background: var(--investigacao-amarelo); }
+.investigacao-severidade--critico { background: var(--investigacao-vermelho); }
+
+.investigacao-evento__simultaneo {
+  display: block;
+  color: #a6b7c7;
+  font-size: 0.5rem;
+}
+
+.investigacao-anomalia__selecionar {
+  padding: 0;
+  border: 0;
+  color: var(--investigacao-ciano);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.investigacao-anomalia__selecionar:hover { text-decoration: underline; }
+.investigacao-anomalia__selecionar:focus-visible { outline: 2px solid var(--investigacao-ciano); outline-offset: 2px; }
+
+/* evita o texto duplicado: o botão já contém “sair” no HTML */
+.pagina-investigacao .btn-logout::after { content: none; }
+
+/* reserva uma redução leve somente durante a requisição; erro e ausência de dados não apagam os painéis */
+.investigacao-conteudo[aria-busy="true"] .investigacao-painel {
+  opacity: 0.92;
+  transition: opacity 140ms ease;
+}
+
+/* distribui a investigação em duas linhas de análises na área útil da tela computador */
+@media (min-width: 1101px) and (min-height: 760px) {
+  .pagina-investigacao .container-dash {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .pagina-investigacao .investigacao-conteudo {
+    display: grid;
+    min-height: 0;
+    grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px 14px 10px;
+    overflow: hidden;
+  }
+
+  .pagina-investigacao .dashboard-welcome {
+    min-height: 46px;
+    padding: 8px 14px;
+    margin-bottom: 0;
+  }
+
+  .investigacao-relacoes,
+  .investigacao-comportamento {
+    min-height: 0;
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.45fr);
+  }
+
+  .investigacao-comportamento { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+
+  .investigacao-relacoes .investigacao-painel,
+  .investigacao-comportamento .investigacao-painel {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* em telas médias, empilha os painéis e mantém filtros e indicadores legíveis */
+@media (max-width: 1100px) {
+  .pagina-investigacao .investigacao-conteudo {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .investigacao-relacoes,
+  .investigacao-comportamento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .investigacao-filtros {
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(120px, 0.8fr));
+  }
+
+  .investigacao-filtro--periodo {
+    grid-column: 1 / -1;
+  }
+
+  .investigacao-relacoes .investigacao-painel,
+  .investigacao-comportamento .investigacao-painel {
+    height: 300px;
+  }
+
+  .investigacao-conteudo { overflow: visible; }
+}
+
+@media (max-width: 760px) {
+  .investigacao-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .investigacao-filtro--periodo {
+    grid-column: auto;
+  }
+
+  .investigacao-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .investigacao-pearson {
+    grid-template-columns: minmax(90px, 0.75fr) minmax(100px, 1fr);
+  }
+
+  .investigacao-leitura-tecnica {
+    grid-column: 1 / -1;
+    padding: 8px 0 0;
+    border-top: 1px solid #304556;
+    border-left: 0;
+  }
+
+  .investigacao-relacoes .investigacao-painel,
+  .investigacao-comportamento .investigacao-painel {
+    height: auto;
+    min-height: 300px;
+  }
+
+  .investigacao-regressao,
+  .investigacao-anomalias {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .investigacao-regressao__resumo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .investigacao-regressao__resumo > p {
+    grid-column: 1 / -1;
+  }
+
+  .investigacao-regressao .investigacao-grafico {
+    min-height: 210px;
+  }
+
+  .investigacao-anomalias .investigacao-grafico--temporal {
+    min-height: 210px;
+  }
+
+  .investigacao-lista-anomalias {
+    min-height: 100px;
+    padding: 8px 0 0;
+    border-top: 1px solid #304556;
+    border-left: 0;
+  }
+
+  .investigacao-regressao__resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .investigacao-tabela-anomalias { min-width: 440px; }
+}
+
+@media (max-width: 520px) {
+  .investigacao-regressao__metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .investigacao-regressao__metricas > .investigacao-regressao__desvio,
+  .investigacao-regressao__metricas > .investigacao-regressao__equacao { grid-column: 1 / -1; }
+}
+
+@media (max-width: 520px) {
+  .pagina-investigacao .investigacao-conteudo {
+    gap: 8px;
+    padding: 9px 9px 16px;
+  }
+
+  .investigacao-introducao h1 {
+    font-size: 1.2rem;
+  }
+
+  .investigacao-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .investigacao-periodo__campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .investigacao-periodo__campos button {
+    grid-column: 1 / -1;
+  }
+
+  .investigacao-kpi {
+    min-height: 68px;
+  }
+
+  .investigacao-relacoes .investigacao-painel,
+  .investigacao-comportamento .investigacao-painel {
+    padding: 9px;
+  }
+
+  .investigacao-boxplot__corpo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(190px, 1fr) auto;
+  }
+
+  .investigacao-boxplot__corpo > label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .investigacao-boxplot__corpo > select {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .investigacao-grafico--boxplot {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .investigacao-boxplot__legenda {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .investigacao-boxplot__legenda dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* amplia o anel e separa intensidade estatística de direção da correlação */
+.investigacao-pearson {
+  grid-template-columns: minmax(158px, 0.78fr) minmax(0, 1.22fr);
+  gap: 14px;
+}
+
+.investigacao-pearson__resultado {
+  justify-self: center;
+  gap: 6px;
+}
+
+.investigacao-pearson__anel {
+  width: clamp(148px, 12vw, 172px);
+}
+
+.investigacao-pearson__anel::before { inset: 9px; }
+.investigacao-pearson__anel output { font-size: clamp(1.45rem, 1.8vw, 1.8rem); }
+.investigacao-pearson__anel[data-faixa="nula"] { --pearson-cor: #8293a3; }
+.investigacao-pearson__resultado .investigacao-pearson__sinal {
+  color: #aebdca;
+  font-size: 0.68rem;
+}
+
+.investigacao-pearson__legenda {
+  align-content: center;
+  gap: 7px;
+  font-size: 0.7rem;
+}
+
+.investigacao-pearson__legenda > span {
+  min-height: 30px;
+  padding: 5px 7px;
+  border: 1px solid #293b4b;
+  border-radius: 6px;
+  background: var(--investigacao-superficie-interna);
+}
+
+.ponto-legenda--positivo { background: var(--investigacao-ciano); }
+.ponto-legenda--anomalia { background: #77A9C7; }
+.ponto-legenda--simultaneo { background: var(--investigacao-roxo); }
+.investigacao-pearson__legenda small { font-size: 0.62rem; }
+
+/* reserva mais largura aos resultados sem tirar prioridade do gráfico de dispersão */
+.investigacao-regressao {
+  grid-template-columns: minmax(330px, 0.92fr) minmax(0, 1.48fr);
+  gap: 12px;
+}
+
+.investigacao-regressao__resumo { gap: 7px; }
+.investigacao-regressao__resumo > label { font-size: 0.68rem; }
+.investigacao-regressao__resumo > select { min-height: 34px; font-size: 0.7rem; }
+.investigacao-regressao__metricas { gap: 6px; }
+.investigacao-regressao__metricas > div { padding: 6px 8px; }
+.investigacao-regressao__metricas > div span { font-size: 0.63rem; }
+.investigacao-regressao__metricas > div strong { font-size: 0.74rem; }
+.investigacao-regressao__metricas > .investigacao-regressao__equacao { grid-column: span 2; }
+.investigacao-regressao__metricas > .investigacao-regressao__desvio { grid-column: auto; }
+.investigacao-regressao__metricas > .investigacao-regressao__desvio strong { color: var(--investigacao-ciano); }
+
+/* dá espaço à tabela e mantém a rolagem limitada aos registros */
+.investigacao-anomalias {
+  grid-template-columns: minmax(0, 1.28fr) minmax(320px, 0.92fr);
+  gap: 12px;
+}
+
+.investigacao-lista-anomalias { padding-left: 11px; }
+.investigacao-lista-anomalias__nota { font-size: 0.62rem; }
+.investigacao-tabela-anomalias { table-layout: fixed; font-size: 0.68rem; }
+.investigacao-tabela-anomalias th { padding: 7px 6px; font-size: 0.63rem; }
+.investigacao-tabela-anomalias td {
+  overflow: hidden;
+  padding: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.investigacao-tabela-anomalias th:nth-child(1) { width: 27%; }
+.investigacao-tabela-anomalias th:nth-child(2) { width: 28%; }
+.investigacao-tabela-anomalias th:nth-child(3) { width: 12%; }
+.investigacao-tabela-anomalias th:nth-child(4) { width: 17%; }
+.investigacao-tabela-anomalias th:nth-child(5) { width: 16%; }
+.investigacao-tabela-anomalias td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.investigacao-tabela-anomalias td:nth-child(4) { font-variant-numeric: tabular-nums; }
+.investigacao-evento__simultaneo { overflow: hidden; color: #c4a5fd; text-overflow: ellipsis; }
+.investigacao-severidade--grupo { background: var(--investigacao-roxo); }
+.investigacao-anomalia__selecionar { font-size: 0.67rem; }
+
+/* usa toda a largura do painel para comparar os diagramas de caixa selecionados */
+.investigacao-boxplot__corpo {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px 10px;
+}
+.investigacao-boxplot__corpo > label { grid-column: 1; grid-row: 1; }
+.investigacao-boxplot__corpo > select { grid-column: 2; grid-row: 1; min-width: 150px; }
+.investigacao-grafico--boxplot { grid-column: 1 / -1; grid-row: 2; }
+.investigacao-boxplot__legenda { display: none; }
+
+/* mostra a faixa da cobertura como estado operacional, sem colorir relações estatísticas */
+.investigacao-cobertura__estado {
+  width: fit-content;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--cobertura-estado);
+  background: color-mix(in srgb, var(--cobertura-estado) 13%, transparent);
+  font-size: 0.56rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+@media (min-width: 1101px) and (min-height: 760px) {
+  .investigacao-relacoes { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); }
+  .investigacao-comportamento { grid-template-columns: minmax(0, 0.43fr) minmax(0, 0.57fr); }
+}
+
+@media (max-width: 1100px) {
+  .investigacao-regressao { grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.1fr); }
+  .investigacao-anomalias { grid-template-columns: minmax(0, 1fr) minmax(290px, 0.9fr); }
+}
+
+@media (max-width: 760px) {
+  .investigacao-pearson { grid-template-columns: minmax(140px, 0.7fr) minmax(0, 1.3fr); }
+  .investigacao-pearson__anel { width: clamp(132px, 34vw, 158px); }
+  .investigacao-regressao,
+  .investigacao-anomalias { grid-template-columns: minmax(0, 1fr); }
+  .investigacao-regressao__metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .investigacao-regressao__metricas > .investigacao-regressao__equacao { grid-column: 1 / -1; }
+  .investigacao-regressao__metricas > .investigacao-regressao__desvio { grid-column: auto; }
+  .investigacao-tabela-anomalias { min-width: 560px; }
+  .investigacao-boxplot__corpo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(190px, 1fr);
+  }
+  .investigacao-grafico--boxplot { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* deixa visível a procedência reportada pela resposta da API sem aumentar a altura do cabeçalho */
+.investigacao-introducao__linha {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.investigacao-introducao__linha p {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.investigacao-origem {
+  display: inline-flex;
+  max-width: 52%;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  padding: 4px 8px;
+  border: 1px solid #34485a;
+  border-radius: 999px;
+  color: #c7d3dc;
+  background: var(--investigacao-superficie);
+  font-size: 0.62rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.investigacao-origem::before {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #8293a3;
+  content: "";
+}
+
+.investigacao-origem[data-estado="confirmada"]::before { background: var(--investigacao-verde); }
+
+/* separa as cores de intensidade estatística da direção positiva ou negativa */
+.investigacao-pearson__legenda {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
+  font-size: 0.68rem;
+}
+
+.investigacao-pearson__legenda .investigacao-pearson__grupo-titulo {
+  grid-column: 1 / -1;
+  min-height: 0;
+  padding: 3px 0 0;
+  border: 0;
+  color: #92a6b5;
+  background: transparent;
+  font-size: 0.59rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.investigacao-pearson__anel[data-faixa="forte"] { --pearson-cor: var(--investigacao-vermelho); }
+.investigacao-pearson__anel[data-faixa="moderada"] { --pearson-cor: var(--investigacao-amarelo); }
+.investigacao-pearson__anel[data-faixa="fraca"],
+.investigacao-pearson__anel[data-faixa="nula"] { --pearson-cor: var(--investigacao-verde); }
+
+.ponto-legenda--forte { background: var(--investigacao-vermelho); }
+.ponto-legenda--fraca { background: var(--investigacao-verde); }
+.ponto-legenda--direcao {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+  place-items: center;
+  border: 1px solid #607585;
+  border-radius: 4px;
+  color: #e0e8ee;
+  background: #263746;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+/* mantém o diagrama de caixa horizontal, amplo e legível, com uma chave compacta dos elementos */
+.investigacao-boxplot__corpo {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 5px;
+}
+
+.investigacao-boxplot__metrica {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #c3d0da;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
+.investigacao-grafico--boxplot {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 3px;
+  margin: 0;
+}
+
+.investigacao-boxplot__legenda {
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 2px 0 0;
+  color: #9fb0bd;
+  font-size: 0.59rem;
+  list-style: none;
+}
+
+.investigacao-boxplot__legenda li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.investigacao-boxplot__chave {
+  display: inline-block;
+  width: 15px;
+  height: 9px;
+}
+
+.investigacao-boxplot__chave--caixa {
+  border: 1px solid #91A3B0;
+  border-radius: 2px;
+  background: rgba(145, 163, 176, 0.24);
+}
+
+.investigacao-boxplot__chave--mediana {
+  width: 2px;
+  height: 11px;
+  margin: 0 6px;
+  background: #E5EDF2;
+}
+
+.investigacao-boxplot__chave--outlier {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #C3D0D8;
+  border-radius: 50%;
+  background: #C3D0D8;
+}
+
+@media (max-width: 760px) {
+  .investigacao-boxplot__legenda { gap: 10px; font-size: 0.56rem; }
+}
+
+/* encurta a faixa dos filtros para devolver altura útil aos painéis analíticos */
+.investigacao-filtros {
+  align-items: start;
+  gap: 8px 10px;
+  padding: 7px 9px;
+}
+
+.investigacao-filtro { gap: 3px; }
+.investigacao-filtro__rotulo { font-size: 0.69rem; }
+.investigacao-filtro select { min-height: 34px; padding: 6px 9px; }
+.investigacao-seletor-servidores { min-height: 36px; padding: 3px 6px; }
+.investigacao-servidor-chip { height: 25px; }
+.investigacao-periodo__campos input[type="date"],
+.investigacao-periodo__campos button { height: 34px; min-height: 34px; }
+.investigacao-periodo__estado {
+  overflow: hidden;
+  margin-top: 2px;
+  color: #8fa3b2;
+  font-size: 0.61rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.investigacao-filtro--periodo { align-self: start; }
+.investigacao-periodo__campos label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+.investigacao-periodo__campos label > span { flex: 0 0 auto; }
+.investigacao-periodo__campos input[type="date"] { flex: 1 1 auto; }
+
+/* uniformiza os quatro kpis e prioriza seus valores sem colorir estatísticas como severidade */
+.investigacao-kpis { gap: 10px; }
+.investigacao-kpi {
+  min-height: 68px;
+  gap: 9px;
+  padding: 8px 10px;
+}
+.investigacao-kpi__icone {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  border: 0;
+  border-radius: 8px;
+  color: #91a3b0;
+  background: #202d38;
+  font-size: 1.12rem;
+}
+.investigacao-kpi--anomalias .investigacao-kpi__icone,
+.investigacao-kpi--desvio .investigacao-kpi__icone { color: #91a3b0; background: #202d38; }
+.investigacao-kpi--critico .investigacao-kpi__icone { color: var(--investigacao-vermelho); background: #321e25; }
+.investigacao-kpi h2 { font-size: 0.7rem; }
+.investigacao-kpi output { font-size: clamp(1.3rem, 1.65vw, 1.55rem); }
+.investigacao-kpi p { font-size: 0.62rem; }
+
+/* deixa a legenda do pearson sem cartões e separa direção de intensidade em blocos simples */
+.investigacao-pearson {
+  grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.28fr);
+  gap: 12px;
+}
+.investigacao-pearson__legenda {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  align-content: center;
+  font-size: 0.67rem;
+}
+.investigacao-pearson__legenda > span {
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.investigacao-pearson__legenda .investigacao-pearson__grupo-titulo {
+  padding: 5px 0 2px;
+}
+.investigacao-pearson__legenda small { font-size: 0.58rem; }
+
+/* reduz contornos do resumo da regressão e libera área para o gráfico de dispersão */
+.investigacao-regressao {
+  grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.8fr);
+  gap: 12px;
+}
+.investigacao-regressao__resumo { gap: 6px; }
+.investigacao-regressao__metricas { gap: 2px 8px; }
+.investigacao-regressao__metricas > div {
+  padding: 4px 3px;
+  border: 0;
+  border-bottom: 1px solid #273a49;
+  border-radius: 0;
+  background: transparent;
+}
+.investigacao-regressao__metricas > div span { font-size: 0.62rem; }
+.investigacao-regressao__metricas > div strong { font-size: 0.76rem; }
+.investigacao-regressao__metricas > .investigacao-regressao__equacao {
+  padding-top: 7px;
+  border-top: 1px solid #34495a;
+  border-bottom: 0;
+}
+.investigacao-regressao__metricas > .investigacao-regressao__desvio { border-bottom: 0; }
+.investigacao-regressao__metricas > .investigacao-regressao__desvio strong { color: var(--investigacao-ciano); }
+.investigacao-regressao .investigacao-grafico figcaption { font-size: 0.73rem; }
+
+/* aumenta contraste e alinhamento das ocorrências sem mudar a tabela ou seus dados */
+.investigacao-anomalias { gap: 12px; }
+.investigacao-lista-anomalias { padding-left: 12px; }
+.investigacao-lista-anomalias h3 { color: #e4edf3; font-size: 0.72rem; }
+.investigacao-lista-anomalias__nota { font-size: 0.62rem; }
+.investigacao-tabela-anomalias { font-size: 0.68rem; }
+.investigacao-tabela-anomalias th {
+  padding: 7px 6px;
+  color: #c3d0da;
+  font-size: 0.63rem;
+}
+.investigacao-tabela-anomalias td { padding: 6px; color: #e0e8ee; }
+.investigacao-tabela-anomalias td:nth-child(1),
+.investigacao-tabela-anomalias td:nth-child(4),
+.investigacao-tabela-anomalias td:nth-child(5) { font-variant-numeric: tabular-nums; }
+.investigacao-lista-anomalias .investigacao-severidade--grupo { background: var(--investigacao-roxo); }
+
+@media (min-width: 1101px) {
+  .investigacao-regressao__metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1100px) {
+  .investigacao-regressao { grid-template-columns: minmax(240px, 0.82fr) minmax(0, 1.18fr); }
+}
+
+@media (max-width: 760px) {
+  .investigacao-pearson { grid-template-columns: minmax(132px, 0.8fr) minmax(0, 1.2fr); }
+  .investigacao-regressao { grid-template-columns: minmax(0, 1fr); }
+  .investigacao-anomalias { grid-template-columns: minmax(0, 1fr); }
+}
+.investigacao-origem[data-estado="ausente"]::before { background: var(--investigacao-amarelo); }
+.investigacao-origem[data-estado="erro"]::before { background: var(--investigacao-vermelho); }
+
+@media (max-width: 760px) {
+  .investigacao-introducao__linha { align-items: flex-start; flex-direction: column; }
+  .investigacao-origem { max-width: 100%; }
+}
+
+/* mantém anomalias e desvio neutros quando não há classificação definida */
+.investigacao-kpi--anomalias output,
+.investigacao-kpi--desvio output { color: #dce7ef; }
+.investigacao-kpi--anomalias .investigacao-kpi__icone,
+.investigacao-kpi--desvio .investigacao-kpi__icone {
+  color: #91a3b0;
+  background: #202d38;
+}
+
+/* colore tempo crítico apenas quando dados e limites permitem classificar o resultado */
+.investigacao-kpi--critico { --tempo-critico-cor: #8293a3; }
+.investigacao-kpi--critico[data-estado="normal"] { --tempo-critico-cor: var(--investigacao-verde); }
+.investigacao-kpi--critico[data-estado="atencao"] { --tempo-critico-cor: var(--investigacao-amarelo); }
+.investigacao-kpi--critico[data-estado="critico"] { --tempo-critico-cor: var(--investigacao-vermelho); }
+.investigacao-kpi--critico output,
+.investigacao-kpi--critico .investigacao-kpi__icone { color: var(--tempo-critico-cor); }
+.investigacao-kpi--critico .investigacao-kpi__icone { background: #202d38; }
+
+/* resume as faixas de força e o sentido das relações em uma legenda compacta */
+.investigacao-pearson__legenda {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.68rem;
+}
+.investigacao-pearson__grupo { display: grid; gap: 5px; min-width: 0; }
+.investigacao-pearson__legenda .investigacao-pearson__grupo-titulo {
+  margin: 0 0 1px;
+  padding: 0;
+  color: #dce7ef;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.investigacao-pearson__faixa > div,
+.investigacao-pearson__sentido,
+.investigacao-pearson__sentido > span {
+  display: flex;
+  align-items: center;
+}
+.investigacao-pearson__faixa > div,
+.investigacao-pearson__sentido { justify-content: space-between; gap: 8px; }
+.investigacao-pearson__faixa b,
+.investigacao-pearson__sentido b,
+.investigacao-pearson__total { font-variant-numeric: tabular-nums; }
+.investigacao-pearson__faixa b { font-weight: 600; }
+.investigacao-pearson__trilho {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #344250;
+}
+.investigacao-pearson__barra { display: block; height: 100%; border-radius: inherit; }
+.investigacao-pearson__barra--fraca { background: var(--investigacao-verde); }
+.investigacao-pearson__barra--moderada { background: var(--investigacao-amarelo); }
+.investigacao-pearson__barra--forte { background: var(--investigacao-vermelho); }
+.investigacao-pearson__comportamento {
+  padding-top: 7px;
+  border-top: 1px solid #344250;
+}
+.investigacao-pearson__sentido > span { gap: 7px; }
+.investigacao-pearson__sentido i { color: #a9bac7; font-size: 0.9rem; font-style: normal; line-height: 1; }
+.investigacao-pearson__sentido b { font-weight: 600; }
+.investigacao-pearson__total {
+  padding-top: 1px;
+  color: #a9bac7;
+  font-size: 0.66rem;
+}
+
+/* dá prioridade à síntese do conjunto e mantém a reta representativa claramente identificada */
+.investigacao-regressao {
+  grid-template-columns: minmax(205px, 0.72fr) minmax(0, 1.8fr);
+  gap: 14px;
+}
+.investigacao-regressao__resumo {
+  display: flex;
+  align-content: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.investigacao-regressao__destaque,
+.investigacao-regressao__tendencias { display: grid; gap: 4px; min-width: 0; }
+.investigacao-regressao__resumo > div {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.investigacao-regressao__destaque > span,
+.investigacao-regressao__tendencias > div > span,
+.investigacao-regressao__desvio > span {
+  color: var(--investigacao-texto-secundario);
+  font-size: 0.66rem;
+  line-height: 1.3;
+}
+.investigacao-regressao__destaque > strong {
+  color: #e8f0f5;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.investigacao-regressao__tendencias { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.investigacao-regressao__tendencias > div { display: grid; gap: 2px; }
+.investigacao-regressao__tendencias > div > strong {
+  color: #dce7ef;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.investigacao-regressao__interpretacao {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid #344250;
+  color: #dce7ef;
+  font-size: 0.69rem;
+  line-height: 1.4;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+.investigacao-regressao__desvio {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+.investigacao-regressao__desvio > strong {
+  color: var(--investigacao-ciano);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+.investigacao-regressao .investigacao-grafico figcaption { font-size: 0.7rem; }
+
+@media (max-width: 1100px) {
+  .investigacao-regressao { grid-template-columns: minmax(195px, 0.8fr) minmax(0, 1.2fr); }
+}
+@media (max-width: 760px) {
+  .investigacao-regressao { grid-template-columns: minmax(0, 1fr); }
+  .investigacao-regressao__resumo { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+
+/* mantém a interpretação completa e destaca a síntese dos modelos sem criar novos cartões */
+.investigacao-regressao__resumo > .investigacao-regressao__destaque > span { font-size: 0.74rem; }
+.investigacao-regressao__resumo > .investigacao-regressao__destaque > strong { font-size: 1.55rem; }
+.investigacao-regressao__resumo > .investigacao-regressao__tendencias > div > span { font-size: 0.72rem; }
+.investigacao-regressao__resumo > .investigacao-regressao__tendencias > div > strong { font-size: 1.08rem; }
+.investigacao-regressao__resumo > .investigacao-regressao__interpretacao {
+  overflow: visible;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-overflow: clip;
+  white-space: normal;
+}
+.investigacao-regressao__resumo > .investigacao-regressao__desvio { font-size: 0.72rem; }
+
+/* melhora a leitura do resumo de pearson mantendo suas contagens e cores estatísticas */
+.investigacao-painel--pearson .investigacao-painel__cabecalho p { font-size: 0.76rem; }
+.investigacao-pearson__anel > div span {
+  max-width: 112px;
+  color: #c3d0da;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.investigacao-pearson__legenda { gap: 10px; font-size: 0.76rem; }
+.investigacao-pearson__legenda .investigacao-pearson__grupo-titulo { font-size: 0.78rem; }
+.investigacao-pearson__faixa > div { min-height: 1.1em; }
+.investigacao-pearson__faixa b,
+.investigacao-pearson__sentido b { font-size: 0.78rem; }
+.investigacao-pearson__trilho { height: 6px; }
+.investigacao-pearson__sentido i { font-size: 1rem; }
+.investigacao-pearson__total { font-size: 0.72rem; }
+
+/* usa o ciano infratech no diagrama de caixa e reserva espaço entre a última caixa e o eixo X */
+.investigacao-boxplot__legenda { gap: 18px; color: #c3d0da; font-size: 0.68rem; }
+.investigacao-boxplot__chave--caixa {
+  border: 2px solid #00CFFF;
+  background: rgba(0, 207, 255, 0.24);
+}
+.investigacao-boxplot__chave--mediana { width: 3px; background: #EAFBFF; }
+.investigacao-boxplot__chave--outlier { border-color: #EAFBFF; background: #00CFFF; }
+
+/* permite que data e horário quebrem em linhas e distribui melhor as colunas existentes */
+.investigacao-tabela-anomalias { font-size: 0.7rem; }
+.investigacao-tabela-anomalias th { font-size: 0.66rem; }
+.investigacao-tabela-anomalias th:nth-child(1) { width: 34%; }
+.investigacao-tabela-anomalias th:nth-child(2) { width: 25%; }
+.investigacao-tabela-anomalias th:nth-child(3) { width: 12%; }
+.investigacao-tabela-anomalias th:nth-child(4) { width: 16%; }
+.investigacao-tabela-anomalias th:nth-child(5) { width: 13%; }
+.investigacao-tabela-anomalias td:nth-child(1) {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+.investigacao-tabela-anomalias td:nth-child(2) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+.investigacao-tabela-anomalias td:nth-child(4),
+.investigacao-tabela-anomalias td:nth-child(5) { text-align: right; }
+.investigacao-anomalia__selecionar {
+  display: block;
+  max-width: 100%;
+  font-size: 0.7rem;
+  white-space: normal;
+}
+
+/* enxuga o topo e mantém o estado real da gold junto à saudação */
+.pagina-investigacao .dashboard-welcome {
+  min-height: 42px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.dashboard-welcome__principal {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.investigacao-origem {
+  max-width: 180px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.investigacao-origem[data-estado="confirmada"]::before { background: var(--investigacao-verde); }
+.investigacao-origem[data-estado="verificando"]::before { background: var(--investigacao-amarelo); }
+.investigacao-origem[data-estado="ausente"]::before,
+.investigacao-origem[data-estado="erro"]::before { background: var(--investigacao-vermelho); }
+
+.pagina-investigacao .investigacao-conteudo { gap: 7px; }
+.investigacao-introducao { margin-bottom: 0; }
+.investigacao-introducao h1 { font-size: clamp(1.2rem, 1.35vw, 1.4rem); }
+.investigacao-filtros { gap: 6px 9px; padding: 6px 8px; }
+.investigacao-filtro__rotulo { font-size: 0.68rem; }
+.investigacao-seletor-servidores { min-height: 34px; padding: 2px 5px; }
+.investigacao-servidor-chip { height: 24px; gap: 5px; padding-right: 6px; padding-left: 8px; font-size: 0.65rem; }
+.investigacao-periodo__estado { margin-top: 1px; font-size: 0.59rem; }
+
+/* resume pearson em valor, distribuição proporcional e direção, sem anel decorativo */
+.investigacao-pearson {
+  grid-template-columns: minmax(120px, 0.42fr) minmax(0, 1.58fr);
+  gap: 14px;
+  padding-top: 9px;
+}
+
+.investigacao-pearson__resultado {
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--investigacao-texto);
+  text-align: left;
+}
+
+.investigacao-pearson__mediana {
+  display: grid;
+  gap: 4px;
+  border-left: 3px solid #8293a3;
+  padding-left: 10px;
+}
+
+.investigacao-pearson__mediana[data-faixa="forte"] { border-color: var(--investigacao-vermelho); }
+.investigacao-pearson__mediana[data-faixa="moderada"] { border-color: var(--investigacao-amarelo); }
+.investigacao-pearson__mediana[data-faixa="fraca"],
+.investigacao-pearson__mediana[data-faixa="nula"] { border-color: var(--investigacao-verde); }
+.investigacao-pearson__mediana > span { color: #c3d0da; font-size: 0.75rem; }
+.investigacao-pearson__mediana output {
+  color: #f2f6fa;
+  font-size: clamp(1.55rem, 2.3vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.investigacao-pearson__mediana[data-faixa="forte"] output { color: var(--investigacao-vermelho); }
+.investigacao-pearson__mediana[data-faixa="moderada"] output { color: var(--investigacao-amarelo); }
+.investigacao-pearson__mediana[data-faixa="fraca"] output,
+.investigacao-pearson__mediana[data-faixa="nula"] output { color: var(--investigacao-verde); }
+.investigacao-pearson__mediana small { color: #93a8b8; font-size: 0.68rem; }
+
+.investigacao-pearson__resumo {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 7px;
+}
+.investigacao-pearson__interpretacao {
+  margin: 0;
+  color: #e5eef4;
+  font-size: 0.77rem;
+  line-height: 1.35;
+}
+.investigacao-pearson__segmentos {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2c3b49;
+}
+.investigacao-pearson__segmento { display: block; min-width: 0; transition: width 160ms ease; }
+.investigacao-pearson__segmento--fraca { background: var(--investigacao-verde); }
+.investigacao-pearson__segmento--moderada { background: var(--investigacao-amarelo); }
+.investigacao-pearson__segmento--forte { background: var(--investigacao-vermelho); }
+.investigacao-pearson__legenda,
+.investigacao-pearson__direcoes {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 10px;
+  color: #b9c8d2;
+  font-size: 0.69rem;
+}
+.investigacao-pearson__legenda > span,
+.investigacao-pearson__direcoes > span { display: inline-flex; align-items: center; gap: 5px; }
+.investigacao-pearson__legenda b,
+.investigacao-pearson__direcoes b { color: #f2f6fa; font-variant-numeric: tabular-nums; }
+.investigacao-pearson__direcoes { justify-content: flex-start; gap: 8px 18px; }
+.investigacao-pearson__direcoes i { color: #aebdca; font-size: 0.95rem; font-style: normal; }
+.investigacao-pearson__total { color: #879aaa; font-size: 0.65rem; }
+
+/* mantém o gráfico de dispersão como protagonista e reduz o resumo da regressão ao essencial */
+.investigacao-regressao {
+  grid-template-columns: minmax(170px, 0.43fr) minmax(0, 1.57fr);
+  gap: 12px;
+}
+.investigacao-regressao__resumo { justify-content: center; gap: 11px; }
+.investigacao-regressao__resumo .investigacao-regressao__destaque {
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.investigacao-regressao__destaque > span { color: #b9c8d2; font-size: 0.76rem; line-height: 1.35; }
+.investigacao-regressao__destaque > strong { color: #f2f6fa; font-size: 1.65rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.investigacao-regressao__resumo > .investigacao-regressao__interpretacao {
+  overflow: visible;
+  margin: 0;
+  color: #d4dfe7;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-overflow: clip;
+  white-space: normal;
+}
+.investigacao-regressao .investigacao-grafico { min-height: 0; }
+.investigacao-regressao .investigacao-grafico canvas { min-height: 0; }
+
+/* deixa a série temporal ocupar o painel e recolhe a tabela detalhada até ser solicitada */
+.investigacao-anomalias {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+}
+.investigacao-anomalias .investigacao-grafico--temporal { min-height: 0; flex: 1 1 auto; }
+.investigacao-lista-anomalias {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.investigacao-lista-anomalias[hidden] { display: none; }
+.investigacao-lista-anomalias summary {
+  width: fit-content;
+  color: #9fc2d2;
+  cursor: pointer;
+  font-size: 0.68rem;
+}
+.investigacao-lista-anomalias summary:hover { color: var(--investigacao-ciano); }
+.investigacao-lista-anomalias[open] .investigacao-tabela-anomalias__rolagem {
+  max-height: 116px;
+  margin-top: 5px;
+  overflow: auto;
+}
+.investigacao-lista-anomalias .investigacao-tabela-anomalias { min-width: 0; }
+.investigacao-lista-anomalias__vazia { margin: 2px 0 0; font-size: 0.7rem; }
+
+/* amplia o diagrama de caixa horizontal e mantém a explicação estatística no ícone de ajuda */
+.investigacao-boxplot__corpo { display: flex; min-height: 0; flex: 1; padding-top: 4px; }
+.investigacao-grafico--boxplot { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0; }
+.investigacao-grafico--boxplot canvas { min-height: 0; flex: 1; }
+.investigacao-boxplot__legenda { display: none; }
+
+/* reserva espaço para a leitura resumida sem criar outro painel */
+.investigacao-boxplot__interpretacao {
+  flex: 0 0 auto;
+  margin: 4px 0 0;
+  color: #d4dfe7;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .dashboard-welcome__principal { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .investigacao-origem { max-width: 100%; }
+  .investigacao-pearson { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .investigacao-pearson__resultado { padding: 0; }
+  .investigacao-pearson__mediana { grid-template-columns: auto auto; align-items: baseline; }
+  .investigacao-pearson__mediana small { grid-column: 1 / -1; }
+  .investigacao-regressao { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* recoloca o anel da mediana ao lado da legenda compacta e mantém a interpretação abaixo */
+.investigacao-pearson {
+  grid-template-columns: minmax(136px, 0.68fr) minmax(0, 1.32fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px 16px;
+  padding-top: 8px;
+}
+.investigacao-pearson__resultado {
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.investigacao-pearson__anel {
+  --pearson-arco: 0deg;
+  --pearson-cor: #8293a3;
+  position: relative;
+  display: grid;
+  width: clamp(128px, 10vw, 158px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--pearson-cor) 0deg var(--pearson-arco), #293746 var(--pearson-arco) 360deg);
+}
+.investigacao-pearson__anel::before {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid #304253;
+  border-radius: inherit;
+  background: var(--investigacao-superficie);
+  content: "";
+}
+.investigacao-pearson__anel[data-faixa="forte"] { --pearson-cor: var(--investigacao-vermelho); }
+.investigacao-pearson__anel[data-faixa="moderada"] { --pearson-cor: var(--investigacao-amarelo); }
+.investigacao-pearson__anel[data-faixa="fraca"],
+.investigacao-pearson__anel[data-faixa="nula"] { --pearson-cor: var(--investigacao-verde); }
+.investigacao-pearson__anel > .investigacao-pearson__mediana {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+.investigacao-pearson__anel .investigacao-pearson__mediana > span {
+  color: #c3d0da;
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+.investigacao-pearson__anel .investigacao-pearson__mediana output {
+  color: var(--pearson-cor);
+  font-size: clamp(1.35rem, 1.75vw, 1.7rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.investigacao-pearson__anel .investigacao-pearson__mediana small {
+  color: #aebdca;
+  font-size: 0.67rem;
+  line-height: 1.25;
+}
+.investigacao-pearson__resumo {
+  grid-column: 2;
+  grid-row: 1;
+  align-content: center;
+  gap: 6px;
+}
+.investigacao-pearson__titulo-forca { color: #e5eef4; font-size: 0.77rem; }
+.investigacao-pearson__segmentos { height: 9px; }
+.investigacao-pearson__legenda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.investigacao-pearson__legenda > span {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+.investigacao-pearson__legenda > span > span { min-width: 0; }
+.investigacao-pearson__legenda b,
+.investigacao-pearson__direcoes b { justify-self: end; text-align: right; }
+.investigacao-pearson__ponto { width: 7px; height: 7px; border-radius: 50%; }
+.investigacao-pearson__ponto--fraca { background: var(--investigacao-verde); }
+.investigacao-pearson__ponto--moderada { background: var(--investigacao-amarelo); }
+.investigacao-pearson__ponto--forte { background: var(--investigacao-vermelho); }
+.investigacao-pearson__direcoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+  padding-top: 6px;
+  border-top: 1px solid #304253;
+  font-size: 0.66rem;
+}
+.investigacao-pearson__direcoes > span {
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.investigacao-pearson__interpretacao {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-top: 6px;
+  border-top: 1px solid #304253;
+  font-size: 0.73rem;
+}
+.investigacao-pearson__total {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: start;
+  font-size: 0.64rem;
+}
+
+@media (max-width: 760px) {
+  .investigacao-pearson {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+  .investigacao-pearson__resultado,
+  .investigacao-pearson__resumo,
+  .investigacao-pearson__interpretacao,
+  .investigacao-pearson__total { grid-column: 1; }
+  .investigacao-pearson__resultado { grid-row: 1; }
+  .investigacao-pearson__resumo { grid-row: 2; }
+  .investigacao-pearson__interpretacao { grid-row: 3; }
+  .investigacao-pearson__total { grid-row: 4; }
+}
+
+/* dá mais destaque à mediana e mantém a legenda de pearson legível sem ampliar o painel */
+.investigacao-pearson {
+  grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.1fr);
+  column-gap: clamp(14px, 2vw, 24px);
+  align-items: center;
+}
+
+.investigacao-pearson__anel {
+  width: clamp(140px, 11vw, 174px);
+}
+
+.investigacao-pearson__anel .investigacao-pearson__mediana > span {
+  color: #d7e0e8;
+  max-width: 100%;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.investigacao-pearson__anel .investigacao-pearson__mediana output {
+  font-size: clamp(1.55rem, 2vw, 1.95rem);
+}
+
+.investigacao-pearson__anel .investigacao-pearson__mediana small {
+  color: #c3d0da;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+/* mantém o estado sem resultado neutro e evita que N/D pareça um coeficiente válido */
+.investigacao-pearson__anel[data-faixa="sem-dados"] .investigacao-pearson__mediana output {
+  color: #aebdca;
+  font-size: clamp(1.2rem, 1.55vw, 1.45rem);
+}
+
+.investigacao-pearson__titulo-forca {
+  font-size: 0.82rem;
+}
+
+.investigacao-pearson__legenda,
+.investigacao-pearson__direcoes {
+  color: #d7e0e8;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.investigacao-pearson__segmentos {
+  height: 10px;
+}
+
+.investigacao-pearson__interpretacao {
+  color: #f0f5f8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.investigacao-pearson__total {
+  color: #aebdca;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .investigacao-pearson {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

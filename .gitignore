@@ -11,3 +11,7 @@ package-lock.json
 .env.dev
 deploy/infratech.env
 docs/
+
+# Arquivos temporários de Python
+__pycache__/
+*.pyc
