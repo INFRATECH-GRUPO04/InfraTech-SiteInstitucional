@@ -246,8 +246,11 @@ header.cabecalho.scrolled {
     box-sizing: border-box;
     flex-shrink: 0;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     user-select: none;
     font-family: var(--fonte-principal);
+    font-size: 15px;
+    line-height: 1.5;
 }
 
 /* A navegação mantém a mesma largura e permanece visível durante a rolagem. */
@@ -262,7 +265,9 @@ header.cabecalho.scrolled {
         max-width: 240px !important;
         height: 100vh !important;
         height: 100dvh !important;
+        padding: 16px 10px !important;
         overflow-y: auto;
+        scrollbar-gutter: stable;
     }
 }
 
@@ -281,14 +286,24 @@ body aside.header-left [hidden] {
 
 .header-left .logo {
     width: 100%;
+    min-height: 82px;
     display: flex;
+    align-items: center;
     justify-content: center;
     margin-bottom: 10px;
 }
 
+.header-left .logo a {
+    display: block;
+    line-height: 0;
+}
+
 .header-left .logo img {
+    width: 110px;
     max-width: 110px;
     height: auto;
+    aspect-ratio: 138 / 103;
+    object-fit: contain;
 }
 
 .header-left hr.linha {
@@ -299,15 +314,17 @@ body aside.header-left [hidden] {
     margin: 2px 0 10px 0;
 }
 
-.nav-categoria {
+body .header-left .nav-categoria {
     width: 100%;
     display: flex;
     align-items: center;
     gap: 7px;
+    box-sizing: border-box;
     padding: 0 6px;
     margin: 10px 0 4px;
     color: var(--cor-cyan);
     font-size: 11px;
+    line-height: 1.4;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
@@ -322,7 +339,7 @@ body aside.header-left [hidden] {
     opacity: 0.85;
 }
 
-.nav-item {
+body .header-left .nav-item {
     width: 100%;
     height: 36px;
     min-height: 36px;
@@ -330,6 +347,7 @@ body aside.header-left [hidden] {
     display: flex;
     align-items: center;
     gap: 8px;
+    box-sizing: border-box;
     padding: 0 10px;
     margin-bottom: 2px;
     border-radius: var(--raio);
@@ -375,9 +393,11 @@ body aside.header-left [hidden] {
 }
 
 /* ----------- Logout ----------- */
-.btn-logout {
+body .header-left .btn-logout {
     width: 100%;
     height: 42px;
+    flex: 0 0 42px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -392,6 +412,7 @@ body aside.header-left [hidden] {
     cursor: pointer;
     font-weight: 700;
     font-size: 13px;
+    line-height: 1.2;
     transition: all var(--transicao);
     box-shadow: 0 2px 10px rgb(220 38 38 / 0.25);
 }

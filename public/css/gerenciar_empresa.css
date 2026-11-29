@@ -17,15 +17,6 @@ body.pagina-empresas {
   flex-shrink: 0;
 }
 
-/* Linha divisória da barra lateral */
-.pagina-empresas .header-left hr.linha {
-  width: 100%;
-  border: none;
-  height: 1px;
-  background-color: #122832;
-  margin: 0 0 32px 0;
-}
-
 .conteudo-empresas {
   flex: 1;
   min-width: 0;

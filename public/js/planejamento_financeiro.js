@@ -789,6 +789,9 @@ function carregarPlanejamentoBackend() {
     })
     .then(function (dados) {
       aplicarDadosServidor(dados);
+      if (typeof atualizarDadosGeradosEm === 'function') {
+        atualizarDadosGeradosEm(dados.telemetriaGeradaEm || null);
+      }
       atualizarAvisoOrigem(true);
       renderTudo();
     })
@@ -796,6 +799,9 @@ function carregarPlanejamentoBackend() {
       planejamento.servidores = [];
       planejamento.historico = [];
       planejamento.origemTelemetria = 'sem_dados';
+      if (typeof atualizarDadosGeradosEm === 'function') {
+        atualizarDadosGeradosEm(null);
+      }
       atualizarAvisoOrigem(false);
       renderTudo();
     });
@@ -1162,7 +1168,6 @@ function gerarRelatorioIA() {
 /* ---------- Inicialização ---------- */
 
 document.addEventListener('DOMContentLoaded', function () {
-  iniciarRelogio();
   carregarPlanejamentoBackend();
 
   el('btn-premissas-topo').addEventListener('click', abrirPremissas);

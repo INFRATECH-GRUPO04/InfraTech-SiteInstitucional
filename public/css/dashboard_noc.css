@@ -3,10 +3,10 @@
   --noc-bg: var(--dashboard-fundo, #070d16);
   --noc-panel: var(--fundo-card, #0d1a28);
   --noc-panel-alt: var(--fundo-card-alt, #09131e);
-  --noc-border: var(--borda-card, rgb(0 207 255 / 0.16));
+  --noc-border: var(--borda-card, rgb(0 207 255 / 0.18));
   --noc-line: rgb(255 255 255 / 0.08);
   --noc-text: var(--texto-card-titulo, #eef5fb);
-  --noc-muted: var(--texto-card-suave, #9db4c6);
+  --noc-muted: var(--texto-card-suave, #8b98a5);
   --noc-cyan: var(--dash-ciano, #00d8ff);
   --noc-purple: var(--dash-roxo, #a78bfa);
   --noc-red: var(--dash-critico, #ef4444);
@@ -83,10 +83,17 @@ body.pagina-noc .conteudo-painel {
   background: rgba(0, 210, 223, 0.10);
 }
 
+.noc-heading-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .noc-panel {
-  background: var(--noc-panel);
+  background: linear-gradient(180deg, var(--noc-panel), var(--noc-panel-alt));
   border: 1px solid var(--noc-border);
   border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
   overflow: hidden;
 }
 
@@ -419,17 +426,46 @@ body.pagina-noc .conteudo-painel {
   flex: 0 0 auto;
 }
 
-.badge-status.critical { background: #613137; color: #ffd4d6; }
+.badge-status.critical {
+  background: rgb(239 68 68 / 0.16);
+  border: 1px solid rgb(239 68 68 / 0.32);
+  color: #f87171;
+}
 .badge-status.critical .badge-dot { color: var(--noc-red); }
 
-.badge-status.warning { background: #55470c; color: #ffe23d; }
+.badge-status.warning {
+  background: rgb(251 191 36 / 0.14);
+  border: 1px solid rgb(251 191 36 / 0.3);
+  color: #fbbf24;
+}
 .badge-status.warning .badge-dot { color: var(--noc-yellow); }
 
-.badge-status.neutral { background: #2d2542; color: #e2c8ff; }
+.badge-status.neutral {
+  background: rgb(167 139 250 / 0.14);
+  border: 1px solid rgb(167 139 250 / 0.3);
+  color: #c4b5fd;
+}
 .badge-status.neutral .badge-dot { color: var(--noc-purple); }
 
-.badge-status.healthy { background: #00593d; color: #d5ffeb; }
+.badge-status.healthy {
+  background: rgb(34 197 94 / 0.14);
+  border: 1px solid rgb(34 197 94 / 0.3);
+  color: #4ade80;
+}
 .badge-status.healthy .badge-dot { color: var(--noc-green); }
+
+.jira-fleet-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--noc-cyan);
+  background: rgb(0 216 255 / 0.12);
+  border: 1px solid rgb(0 207 255 / 0.28);
+  white-space: nowrap;
+}
 
 .inspect-pill {
   display: inline-flex;

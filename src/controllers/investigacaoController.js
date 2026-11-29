@@ -54,6 +54,7 @@ async function metadados(req, res) {
         });
         return res.status(200).json({
             idEmpresa,
+            gerado_em: gold && gold.gerado_em || null,
             origemDados: { ...origemGold(idEmpresa), metadadosEncontrados: Boolean(gold) },
             historicoDisponivel: Boolean(gold && gold.primeira_captura && gold.ultima_captura),
             primeiraCaptura: gold && gold.primeira_captura || null,
@@ -250,6 +251,7 @@ async function analisar(req, res) {
             const detalhe = investigacaoModel.montarDetalheRegressao(origem, destino, metricas, 30, 400);
             return res.status(200).json({
                 tipoResposta: 'detalhe-relacao',
+                gerado_em: metadata && metadata.gerado_em || null,
                 origemDados: {
                     ...origemGold(idEmpresa), particoesLidas: particoesGoldLidas,
                     particoesListadas: chaves.length, capturasNoPeriodo
@@ -265,6 +267,7 @@ async function analisar(req, res) {
         const resultado = investigacaoModel.calcularAnalise({
             servidores, inicioUtc: periodo.inicioUtc, fimUtc: periodo.fimUtc, metricas, limitesCriticos
         });
+        resultado.gerado_em = metadata && metadata.gerado_em || null;
         resultado.limitesOperacionais = prepararLimitesOperacionais(limitesCriticos, ids);
         resultado.origemDados = {
             ...origemGold(idEmpresa), particoesLidas: particoesGoldLidas,

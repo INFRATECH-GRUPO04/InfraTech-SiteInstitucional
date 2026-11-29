@@ -116,6 +116,7 @@ async function obterMetadados(idEmpresa, cliente = s3Config, bucket = BUCKET) {
 
         return {
             ...metadados,
+            gerado_em: dashboard.gerado_em || null,
             servidores: servidoresComParticoes,
             colunas_captura: colunas,
             particoes_chaves: particoesChaves
@@ -143,6 +144,7 @@ async function obterMetadados(idEmpresa, cliente = s3Config, bucket = BUCKET) {
     });
     return {
         ...metadados,
+        gerado_em: dashboard.gerado_em || null,
         colunas_captura: colunas,
         particoes_historicas: particoesLegado
     };

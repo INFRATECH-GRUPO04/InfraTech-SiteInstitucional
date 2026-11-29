@@ -3,9 +3,9 @@
   --investigacao-fundo: var(--dashboard-fundo, #070d16);
   --investigacao-superficie: var(--fundo-card, #0d1a28);
   --investigacao-superficie-interna: var(--fundo-card-alt, #09131e);
-  --investigacao-borda: var(--borda-card, rgb(0 207 255 / 0.16));
+  --investigacao-borda: var(--borda-card, rgb(0 207 255 / 0.18));
   --investigacao-texto: var(--texto-card-titulo, #eef5fb);
-  --investigacao-texto-secundario: var(--texto-card-suave, #9db4c6);
+  --investigacao-texto-secundario: var(--texto-card-suave, #8b98a5);
   --investigacao-ciano: var(--dash-ciano, #00d8ff);
   --investigacao-roxo: var(--dash-roxo, #a78bfa);
   --investigacao-verde: var(--dash-ok, #22c55e);
@@ -550,15 +550,17 @@
   min-height: 0;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 10px 11px;
+  padding: 14px 16px;
   border: 1px solid var(--investigacao-borda);
   border-radius: var(--investigacao-raio);
-  background: var(--investigacao-superficie);
+  background: linear-gradient(180deg, var(--investigacao-superficie), var(--investigacao-superficie-interna));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
 }
 
 .investigacao-relacoes .investigacao-painel,
 .investigacao-comportamento .investigacao-painel {
-  height: clamp(228px, calc(50dvh - 250px), 310px);
+  height: auto;
+  min-height: 290px;
 }
 
 .investigacao-painel__cabecalho {
@@ -569,14 +571,16 @@
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 7px;
-  border-bottom: 1px solid #26394a;
+  border-bottom: 1px solid rgb(0 207 255 / 0.12);
 }
 
 .investigacao-painel__cabecalho h2 {
   margin: 0;
-  color: var(--investigacao-texto);
-  font-size: 0.98rem;
+  color: var(--investigacao-ciano);
+  font-size: 0.78rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1.25;
 }
 
@@ -1286,17 +1290,17 @@
 /* distribui a investigação em duas linhas de análises na área útil da tela computador */
 @media (min-width: 1101px) and (min-height: 760px) {
   .pagina-investigacao .container-dash {
-    height: 100dvh;
-    min-height: 0;
+    height: auto;
+    min-height: 100dvh;
   }
 
   .pagina-investigacao .investigacao-conteudo {
     display: grid;
     min-height: 0;
-    grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    padding: 7px 14px 10px;
-    overflow: hidden;
+    grid-template-rows: auto auto auto auto auto;
+    gap: 12px;
+    padding: 16px clamp(16px, 1.8vw, 24px) 24px;
+    overflow: visible;
   }
 
   .pagina-investigacao .dashboard-welcome {
@@ -1317,8 +1321,8 @@
   .investigacao-comportamento .investigacao-painel {
     width: 100%;
     height: auto;
-    min-height: 0;
-    overflow: hidden;
+    min-height: 300px;
+    overflow: visible;
   }
 }
 
@@ -2316,9 +2320,27 @@
 .investigacao-lista-anomalias__vazia { margin: 2px 0 0; font-size: 0.7rem; }
 
 /* amplia o diagrama de caixa horizontal e mantém a explicação estatística no ícone de ajuda */
-.investigacao-boxplot__corpo { display: flex; min-height: 0; flex: 1; padding-top: 4px; }
-.investigacao-grafico--boxplot { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0; }
-.investigacao-grafico--boxplot canvas { min-height: 0; flex: 1; }
+.investigacao-boxplot__corpo {
+  display: flex;
+  flex-direction: column;
+  min-height: 210px;
+  flex: 1;
+  padding-top: 6px;
+}
+.investigacao-grafico--boxplot {
+  position: relative;
+  display: flex;
+  min-height: 205px;
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+}
+.investigacao-grafico--boxplot canvas {
+  width: 100% !important;
+  min-height: 200px;
+  flex: 1;
+}
 .investigacao-boxplot__legenda { display: none; }
 
 /* reserva espaço para a leitura resumida sem criar outro painel */
@@ -2479,30 +2501,41 @@
 
 /* dá mais destaque à mediana e mantém a legenda de pearson legível sem ampliar o painel */
 .investigacao-pearson {
-  grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.1fr);
-  column-gap: clamp(14px, 2vw, 24px);
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(14px, 1.8vw, 22px);
   align-items: center;
 }
 
 .investigacao-pearson__anel {
-  width: clamp(140px, 11vw, 174px);
+  width: clamp(134px, 10.5vw, 158px);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.investigacao-pearson__anel > .investigacao-pearson__mediana {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 12px;
 }
 
 .investigacao-pearson__anel .investigacao-pearson__mediana > span {
   color: #d7e0e8;
-  max-width: 100%;
-  font-size: 0.7rem;
-  white-space: nowrap;
+  max-width: 88%;
+  font-size: 0.66rem;
+  white-space: normal;
+  text-align: center;
 }
 
 .investigacao-pearson__anel .investigacao-pearson__mediana output {
-  font-size: clamp(1.55rem, 2vw, 1.95rem);
+  font-size: clamp(1.38rem, 1.75vw, 1.75rem);
 }
 
 .investigacao-pearson__anel .investigacao-pearson__mediana small {
   color: #c3d0da;
-  font-size: 0.72rem;
-  white-space: nowrap;
+  max-width: 88%;
+  font-size: 0.66rem;
+  white-space: normal;
+  text-align: center;
 }
 
 /* mantém o estado sem resultado neutro e evita que N/D pareça um coeficiente válido */

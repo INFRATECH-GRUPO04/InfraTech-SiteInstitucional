@@ -37,6 +37,7 @@
         <header class="dash-topo barra-superior">
             <div class="dash-topo__esquerda">
                 <h1 class="dash-topo__titulo">Investigação e Confiabilidade</h1>
+                <time class="dash-gerado-em" id="dados-gerados" aria-live="polite">Dados gerados em —</time>
             </div>
             <div class="dash-topo__meta filtros">
                 <div class="box-filtro">
@@ -178,10 +179,28 @@
 
         var historicoJira = { carregado: false, erro: false, itens: [] };
 
+        function inicializarDatasPadrao() {
+            if (filtroDataInicio.value && filtroDataFinal.value) return;
+            var agora = new Date();
+            var hojeBrt = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(agora);
+            if (!filtroDataFinal.value) filtroDataFinal.value = hojeBrt;
+            if (!filtroDataInicio.value) {
+                var base = new Date(hojeBrt + 'T12:00:00Z');
+                base.setUTCDate(base.getUTCDate() - 6);
+                filtroDataInicio.value = base.toISOString().slice(0, 10);
+            }
+        }
+
+        inicializarDatasPadrao();
         mostrarPedidoDatas('Selecione o servidor e o período para carregar os dados');
         carregarHistoricoJira();
 
-        fetch('/dashboardSarah/servidores', { cache: 'no-store' })
+        fetch('/dashboardSarah/servidores', { credentials: 'same-origin', cache: 'no-store' })
             .then(function (response) {
                 if (response.status === 204) {
                     mostrarSemServidor();
@@ -301,24 +320,37 @@
         }
 
         function diaLocal(data) {
-            return data.getFullYear() + '-' + String(data.getMonth() + 1).padStart(2, '0')
-                + '-' + String(data.getDate()).padStart(2, '0');
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(data);
         }
 
         function periodoComVariosDias() {
             var inicio = filtroDataInicio.value;
             var fim = filtroDataFinal.value;
             if (!inicio || !fim) return false;
-            return (new Date(fim + 'T00:00:00') - new Date(inicio + 'T00:00:00')) / 86400000 > 1;
+            return (new Date(fim + 'T00:00:00Z') - new Date(inicio + 'T00:00:00Z')) / 86400000 >= 1;
         }
 
         function horaAlertaJira(item, mostrarData) {
             var data = dataCriacaoJira(item);
             if (!data) return '—';
-            var hora = String(data.getHours()).padStart(2, '0') + ':' + String(data.getMinutes()).padStart(2, '0');
-            return mostrarData
-                ? String(data.getDate()).padStart(2, '0') + '/' + String(data.getMonth() + 1).padStart(2, '0') + ' ' + hora
-                : hora;
+            var partes = {};
+            new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'America/Sao_Paulo',
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23'
+            }).formatToParts(data).forEach(function (parte) {
+                if (parte.type !== 'literal') partes[parte.type] = parte.value;
+            });
+            var horaNorm = (partes.hour === '24' ? '00' : partes.hour) + ':' + partes.minute;
+            return mostrarData ? partes.day + '/' + partes.month + ' ' + horaNorm : horaNorm;
         }
 
         function prioridadeJira(item) {
@@ -366,7 +398,7 @@
                     if (idItem !== idSelecionado) return false;
                 } else {
                     var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
-                    if (servidor !== nomeServidor) return false;
+                    if (normalizarRecursoJira(servidor) !== normalizarRecursoJira(nomeServidor)) return false;
                 }
                 var recurso = String((item && (item.recurso || item.componente)) || '').trim();
                 if (!recursoCombinaJira(recurso, filtroComponentes.value)) return false;
@@ -407,15 +439,18 @@
             }
             return alertas.slice(0, 20).map(function (item) {
                 var nivel = prioridadeJira(item);
-                var recurso = String((item && (item.recurso || item.componente)) || '—');
+                var recurso = String((item && (item.recurso || item.componente)) || '').trim() || '—';
                 var chamado = 'Chamado ' + String((item && item.id) || '—') + ' (' + estadoJira(item) + ')';
+                var eventoHtml = item && item.url_jira
+                    ? `<a class="dash-link-jira" href="${escapeHtml(item.url_jira)}" target="_blank" rel="noopener noreferrer">${escapeHtml(chamado)}</a>`
+                    : escapeHtml(chamado);
                 return `
                         <tr>
                             <td>${escapeHtml(horaAlertaJira(item, mostrarData))}</td>
                             <td>${escapeHtml(recurso)}</td>
                             <td class="valor-log">${formatarValor(item && item.valor)}</td>
                             <td><span class="badge ${nivel}">${rotuloPrioridadeJira(nivel)}</span></td>
-                            <td>${escapeHtml(chamado)}</td>
+                            <td>${eventoHtml}</td>
                         </tr>`;
             }).join('');
         }
@@ -449,7 +484,7 @@
 
         async function carregarHistoricoJira() {
             try {
-                var resposta = await fetch('/dashboardSarah/incidentes', { cache: 'no-store' });
+                var resposta = await fetch('/dashboardSarah/incidentes', { credentials: 'same-origin', cache: 'no-store' });
                 if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
                 var dados = await resposta.json();
                 if (!dados || !Array.isArray(dados.historico)) {
@@ -772,7 +807,7 @@
         async function buscarCapturas(idServidor, inicio, fim) {
             var resposta = await fetch(
                 `/dashboardSarah/historico/${idServidor}?inicio=${inicio}&fim=${fim}`,
-                { cache: 'no-store' }
+                { credentials: 'same-origin', cache: 'no-store' }
             );
             if (resposta.status === 401) { location.href = '/paginas/autenticacao/login/login.html'; return null; }
             if (resposta.status === 204) return null;
@@ -799,6 +834,10 @@
 
                 await carregarLimites(idServidor);
                 ultimosDados = dados;
+                if (typeof atualizarDadosGeradosEm === 'function' && Array.isArray(dados.dias)) {
+                    var geradoEm = dados.dias.map(function (d) { return d && d.geradoEm; }).filter(Boolean).pop() || null;
+                    atualizarDadosGeradosEm(geradoEm);
+                }
                 plotarDashboardEspecifica(dados.capturas, dados);
             } catch (e) {
                 console.error("Erro ao buscar capturas:", e);
@@ -823,7 +862,7 @@
 
         async function carregarLimites(idServidor) {
             COMPONENTES.forEach(function (comp) { limites[comp.chave] = { atencao: null, critico: null }; });
-            var response = await fetch(`/servidor/listarComponentes/${idServidor}`, { cache: 'no-store' });
+            var response = await fetch(`/servidor/listarComponentes/${idServidor}`, { credentials: 'same-origin', cache: 'no-store' });
             if (response.status === 204) return;
             if (!response.ok) throw new Error("Falha ao buscar limites");
 

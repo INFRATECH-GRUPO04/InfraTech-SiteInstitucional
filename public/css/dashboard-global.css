@@ -263,13 +263,6 @@ body.dashboard-compartilhada :is(.panorama, .kpi-grid, .status-servidores, .bloc
 }
 
 @media (max-width: 760px) {
-  body.dashboard-compartilhada .header-left {
-    flex: 0 0 var(--dashboard-sidebar-width) !important;
-    width: var(--dashboard-sidebar-width) !important;
-    min-width: var(--dashboard-sidebar-width) !important;
-    max-width: var(--dashboard-sidebar-width) !important;
-  }
-
   .dashboard-welcome {
     align-items: flex-start;
     flex-direction: column;
@@ -458,11 +451,30 @@ body.dashboard-compartilhada .dash-topo__meta {
   font-size: 0.82rem;
 }
 
-body.dashboard-compartilhada .dash-topo__hora {
+body.dashboard-compartilhada .dash-topo__hora,
+body.dashboard-compartilhada .dash-gerado-em {
   color: var(--texto-card-suave, #9db4c6);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+body.dashboard-compartilhada .dash-link-jira {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--dash-ciano, #00d8ff);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.dashboard-compartilhada .dash-link-jira:hover {
+  background: rgb(0 216 255 / 0.12);
 }
 
 body.dashboard-compartilhada :is(
@@ -471,9 +483,10 @@ body.dashboard-compartilhada :is(
   .container-rede, .container-matriz-calor, .painel-logs
 ) {
   color: #eef5fb;
-  background: var(--fundo-card);
-  border-color: var(--borda-card);
-  box-shadow: var(--sombra-card);
+  background: linear-gradient(180deg, var(--fundo-card), var(--fundo-card-alt));
+  border: 1px solid rgb(0 207 255 / 0.18);
+  border-radius: var(--dashboard-raio-card, 12px);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
 }
 
 body.dashboard-compartilhada :is(

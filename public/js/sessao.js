@@ -258,11 +258,18 @@ function configurarMenusPorPerfil(tipoAcesso) {
     var sidebar = document.querySelector("aside.header-left");
     if (!sidebar) return;
 
+    var cargoNormalizado = String(tipoAcesso || "").toUpperCase();
+    var caminhoAtual = String(window.location.pathname || "").toLowerCase();
+    if (sidebar.dataset.perfilMontado === cargoNormalizado && sidebar.dataset.caminhoMontado === caminhoAtual) {
+        return;
+    }
+    sidebar.dataset.perfilMontado = cargoNormalizado;
+    sidebar.dataset.caminhoMontado = caminhoAtual;
+
     sidebar.querySelectorAll(".nav-categoria, a.nav-item").forEach(function (elemento) {
         elemento.remove();
     });
 
-    var caminhoAtual = String(window.location.pathname || "").toLowerCase();
     var fragmento = document.createDocumentFragment();
     montarSecoesSidebar(tipoAcesso).forEach(function (secao) {
         fragmento.appendChild(criarCategoriaSidebar(secao.classe, secao.icone, secao.titulo));
@@ -373,6 +380,36 @@ function atualizarRelogio() {
     }).format(new Date());
 }
 
+var _fmtDadosGerados = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: false
+});
+
+function formatarDataGeradoEm(valor) {
+    if (!valor) return "—";
+    var data = new Date(valor);
+    if (Number.isNaN(data.getTime())) return "—";
+    var partes = {};
+    _fmtDadosGerados.formatToParts(data).forEach(function (parte) {
+        if (parte.type !== "literal") partes[parte.type] = parte.value;
+    });
+    var hora = partes.hour === "24" ? "00" : partes.hour;
+    return partes.day + "/" + partes.month + "/" + partes.year + " " + hora + ":" + partes.minute;
+}
+
+function atualizarDadosGeradosEm(valor, idElemento) {
+    var no = document.getElementById(idElemento || "dados-gerados");
+    if (!no) return;
+    no.textContent = "Dados gerados em " + formatarDataGeradoEm(valor);
+    var data = valor ? new Date(valor) : null;
+    if (data && !Number.isNaN(data.getTime())) {
+        no.dateTime = data.toISOString();
+    } else {
+        no.removeAttribute("datetime");
+    }
+}
+
 // Algumas telas pós-login não chamam validarSessao() no body. Ainda assim,
 // quando já existe uma sessão, elas recebem a mesma navegação lateral.
 document.addEventListener("DOMContentLoaded", function () {
@@ -380,6 +417,10 @@ document.addEventListener("DOMContentLoaded", function () {
     window.setInterval(atualizarRelogio, 60000);
     var sidebar = document.querySelector("aside.header-left");
     if (!sidebar) return;
+    if (sessionStorage.TIPO_ACESSO) {
+        configurarMenusPorPerfil(sessionStorage.TIPO_ACESSO);
+        inicializarMenuLateralResponsivo();
+    }
     carregarSessaoConfiavel().then(function (usuario) {
         if (!usuario) return window.location.replace("/paginas/autenticacao/login/login.html");
         padronizarCabecalhoPosLogin(usuario);

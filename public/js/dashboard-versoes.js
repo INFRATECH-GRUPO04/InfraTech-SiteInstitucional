@@ -850,6 +850,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return resposta.json();
             })
             .then((dados) => {
+                if (typeof atualizarDadosGeradosEm === 'function') {
+                    atualizarDadosGeradosEm(dados.gerado_em);
+                }
                 listaServidoresTeste = Array.isArray(dados.servidores) ? dados.servidores : [];
                 popularSeletoresServidores(listaServidoresTeste);
             })

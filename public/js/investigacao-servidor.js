@@ -297,6 +297,9 @@
             }
 
             var metadados = await resposta.json();
+            if (typeof atualizarDadosGeradosEm === 'function') {
+                atualizarDadosGeradosEm(metadados.gerado_em);
+            }
             atualizarIndicadorOrigem(metadados.origemDados);
             idEmpresaAtual = Number(metadados.idEmpresa);
             chaveSelecaoServidores = `infratech.investigacao.servidores.${idEmpresaAtual}`;
@@ -402,6 +405,9 @@
             var documento = await resposta.json();
             if (!resposta.ok) throw new Error(documento.erro || `A API respondeu com erro (${resposta.status}).`);
             documentoAnaliseAtual = documento;
+            if (typeof atualizarDadosGeradosEm === 'function' && documento.gerado_em) {
+                atualizarDadosGeradosEm(documento.gerado_em);
+            }
             atualizarIndicadorOrigem(documento.origemDados, documento.origemDados);
             renderizarAnalise(documento);
             if (conteudoInvestigacao) {
@@ -828,7 +834,7 @@
         var itens = (documento.boxplot.porServidor || []).slice()
             .sort(function (a, b) { return Number(a.idServidor) - Number(b.idServidor); });
         var nomes = itens.map(function (item) { return item.nomeServidor; });
-        var nomesEixo = nomes.length > 0 && nomes.length <= 3 ? [' ', ...nomes, ' '] : nomes;
+        var nomesEixo = nomes;
         var metricasPercentuais = ['cpu', 'ram', 'disco'];
         var metrica = documento.boxplot.metrica;
         var unidade = metricasPercentuais.includes(metrica) ? '%' : ' Mbps';
@@ -875,7 +881,7 @@
             afterDatasetsDraw: function (grafico, args, opcoes) {
                 var ctx = grafico.ctx, escalaX = grafico.scales.x, escalaY = grafico.scales.y;
                 var alturaCategoria = escalaY.height / Math.max(1, (opcoes.itens || []).length);
-                var alturaCaixa = Math.min(32, Math.max(16, alturaCategoria * 0.76));
+                var alturaCaixa = Math.min(26, Math.max(10, alturaCategoria * 0.56));
                 var corCaixa = '#00CFFF';
                 ctx.save();
                 (opcoes.itens || []).forEach(function (item) {
@@ -905,7 +911,7 @@
         graficosInvestigacao.boxplot = new Chart(document.getElementById('graficoBoxplot'), {
             type: 'scatter', data: { datasets: [{ data: pontosTooltip, pointRadius: 0, pointHitRadius: 12, pointHoverRadius: 0 }] }, plugins: [pluginBoxplot],
             options: { responsive: true, maintainAspectRatio: false,
-                layout: { padding: { top: 7, bottom: 18 } },
+                layout: { padding: { top: 8, right: 12, bottom: 4, left: 4 } },
                 plugins: { legend: { display: false }, infratechBoxplot: { itens: itens }, tooltip: { callbacks: {
                     title: function (contextos) { return contextos[0] && contextos[0].raw.item.nomeServidor; },
                     label: function (contexto) {
@@ -922,7 +928,7 @@
                 } } },
                 scales: {
                     x: { type: 'linear', min: minimo, max: maximo, title: { display: true, text: rotuloMetrica(metrica) }, ticks: { color: '#c3d0da', padding: 8, maxTicksLimit: 7, callback: function (valor) { return `${formatarNumero(valor)}${unidade}`; } }, grid: { color: '#293746' } },
-                    y: { type: 'category', labels: nomesEixo, reverse: false, ticks: { color: '#e0e8ee', font: { size: 11, weight: '600' }, padding: 9 }, grid: { display: false } }
+                    y: { type: 'category', labels: nomesEixo, offset: true, reverse: false, ticks: { color: '#e0e8ee', font: { size: 11, weight: '600' }, padding: 8 }, grid: { display: false } }
                 }
             }
         });

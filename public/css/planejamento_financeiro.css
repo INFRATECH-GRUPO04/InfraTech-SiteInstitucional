@@ -8,9 +8,9 @@ body.pagina-planejamento-financeiro {
   --plan-fundo: var(--dashboard-fundo, #070d16);
   --plan-cartao: var(--fundo-card, #0d1a28);
   --plan-cartao-alt: var(--fundo-card-alt, #09131e);
-  --plan-borda: var(--borda-card, rgb(0 207 255 / 0.16));
+  --plan-borda: var(--borda-card, rgb(0 207 255 / 0.18));
   --plan-texto: var(--texto-card-titulo, #eef5fb);
-  --plan-texto-suave: var(--texto-card-suave, #9db4c6);
+  --plan-texto-suave: var(--texto-card-suave, #8b98a5);
   --plan-texto-mudo: var(--texto-card-apagado, #6f8aa0);
   --plan-ciano: var(--dash-ciano, #00d8ff);
   --plan-ciano-fraco: rgb(0 207 255 / 0.1);
@@ -44,7 +44,7 @@ body.pagina-planejamento-financeiro .conteudo-principal {
   font-weight: 600;
 }
 
-body.pagina-planejamento-financeiro :is(h1, h2, h3, p) {
+body.pagina-planejamento-financeiro .conteudo-principal :is(h1, h2, h3, p) {
   margin-top: 0;
 }
 
@@ -207,10 +207,11 @@ body.pagina-planejamento-financeiro :is(h1, h2, h3, p) {
 .plan-secao__titulo,
 .plan-cartao__titulo {
   margin: 0;
-  color: #f2f7fb;
-  font-size: 15.5px;
+  color: var(--plan-ciano);
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .plan-secao__descricao,
@@ -236,11 +237,11 @@ body.pagina-planejamento-financeiro :is(h1, h2, h3, p) {
 
 .plan-faturamento {
   margin-bottom: 16px;
-  padding: 18px;
+  padding: 14px 18px 16px;
   border: 1px solid var(--plan-borda);
   border-radius: 12px;
-  background: var(--plan-cartao);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  background: linear-gradient(180deg, var(--plan-cartao), var(--plan-cartao-alt));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
 }
 
 .plan-kpis {
@@ -327,11 +328,11 @@ body.pagina-planejamento-financeiro :is(h1, h2, h3, p) {
 
 .plan-cartao {
   min-width: 0;
-  padding: 16px 18px;
+  padding: 14px 18px 16px;
   border: 1px solid var(--plan-borda);
   border-radius: 12px;
-  background: var(--plan-cartao);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  background: linear-gradient(180deg, var(--plan-cartao), var(--plan-cartao-alt));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
 }
 
 .plan-cartao__cabecalho {

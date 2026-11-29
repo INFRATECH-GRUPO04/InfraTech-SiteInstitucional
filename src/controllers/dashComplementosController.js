@@ -6,6 +6,7 @@
 
 var dashComplementosModel = require("../models/dashComplementosModel");
 var dashGeralModel = require("../models/dashGeralModel");
+var jiraDashGeral = require("../services/jiraDashGeral");
 
 var CARGOS_INTERNOS = ['INFRATECH'];
 

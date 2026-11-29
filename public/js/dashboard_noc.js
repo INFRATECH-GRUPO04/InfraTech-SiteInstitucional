@@ -72,10 +72,20 @@
       ]);
       aplicarLimites(state.limitesGlobais, globais);
 
+      if (typeof atualizarDadosGeradosEm === 'function') {
+        atualizarDadosGeradosEm(nocResp?.gerado_em || null);
+      }
+
       if (nocResp?.disponivel && Array.isArray(nocResp.servidores)) {
         usouS3Real = true;
         nocResp.servidores.forEach((s) => nocPorId.set(Number(s.id_servidor), s));
       }
+
+      const normNome = (nome) => String(nome || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
 
       if (Array.isArray(incidentesResp?.abertos)) {
         incidentesResp.abertos.forEach((item) => {
@@ -83,10 +93,13 @@
           if (Number.isInteger(idSrv) && idSrv > 0) {
             if (!jiraPorServidorId.has(idSrv)) jiraPorServidorId.set(idSrv, []);
             jiraPorServidorId.get(idSrv).push(item);
-          } else if (item.servidor) {
-            const chaveNome = String(item.servidor).trim().toLowerCase();
-            if (!jiraPorNome.has(chaveNome)) jiraPorNome.set(chaveNome, []);
-            jiraPorNome.get(chaveNome).push(item);
+          }
+          if (item.servidor) {
+            const chaveNome = normNome(item.servidor);
+            if (chaveNome) {
+              if (!jiraPorNome.has(chaveNome)) jiraPorNome.set(chaveNome, []);
+              jiraPorNome.get(chaveNome).push(item);
+            }
           }
         });
       }
@@ -116,16 +129,29 @@
         raw = { sem_telemetria: true, atraso_segundos: null, ultima_coleta: null, metricas_atuais: {}, series_24h: [], processos: [] };
       }
 
-      const chamadosRota = jiraPorServidorId.get(Number(srv.id_servidor))
-        || jiraPorNome.get(String(srv.nome || '').trim().toLowerCase())
-        || [];
+      const chaveNomeSrv = String(srv.nome || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+      const porId = jiraPorServidorId.get(Number(srv.id_servidor)) || [];
+      const porNome = chaveNomeSrv ? (jiraPorNome.get(chaveNomeSrv) || []) : [];
+      const vistos = new Set();
+      const chamadosRota = [];
+      porId.concat(porNome).forEach((ch) => {
+        const chaveChamado = String((ch && ch.id) || '');
+        if (!chaveChamado || vistos.has(chaveChamado)) return;
+        vistos.add(chaveChamado);
+        chamadosRota.push(ch);
+      });
       const chamadosJira = Array.isArray(raw.chamados_jira) && raw.chamados_jira.length
         ? raw.chamados_jira
         : chamadosRota.map((ch) => ({
             key: ch.id,
             summary: `${ch.responsavel ? `Resp.: ${ch.responsavel} · ` : ''}Aberto há ${formatarDuracao(ch.minutos ?? 0)}`,
             status: ch.prioridade === 'critico' ? 'Crítico' : ch.prioridade === 'atencao' ? 'Atenção' : 'Aberto',
-            status_categoria: ch.prioridade === 'critico' ? 'new' : 'indeterminate'
+            status_categoria: ch.prioridade === 'critico' ? 'new' : ch.prioridade === 'atencao' ? 'indeterminate' : 'neutral',
+            url: ch.url_jira || null
           }));
 
       const met = raw.metricas_atuais || {};
@@ -355,6 +381,7 @@
                 <small>${esc(s.localizacao || 'Região padrão')}</small>
               </div>
               <span class="badge-status ${s.estado}"><span class="badge-dot"></span>${esc(badgeText)}</span>
+              ${(tel.chamadosJira && tel.chamadosJira.length) ? `<span class="jira-fleet-badge" title="${tel.chamadosJira.length} chamado(s) Jira aberto(s)">${tel.chamadosJira.length} Jira</span>` : ''}
             </div>
             <div class="heartbeat-strip" aria-label="Histórico recente de ${esc(s.nome)}">${montarTicksHeartbeat(s)}</div>
             <div class="fleet-metrics">${metricasHtml}</div>
@@ -526,7 +553,13 @@
     const chamados = tel.chamadosJira || [];
     $('jira-tickets-list').innerHTML = chamados.length
       ? chamados.map((ch) => {
-          const cat = ch.status_categoria === 'done' ? 'healthy' : ch.status_categoria === 'indeterminate' ? 'warning' : 'critical';
+          const cat = ch.status_categoria === 'done'
+            ? 'healthy'
+            : ch.status_categoria === 'indeterminate'
+              ? 'warning'
+              : ch.status_categoria === 'neutral'
+                ? 'neutral'
+                : 'critical';
           const keyEl = ch.url
             ? `<a class="jira-ticket-key" href="${esc(ch.url)}" target="_blank" rel="noopener noreferrer">${esc(ch.key)}</a>`
             : `<span class="jira-ticket-key">${esc(ch.key)}</span>`;

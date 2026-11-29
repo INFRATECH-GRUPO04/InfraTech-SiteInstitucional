@@ -1,8 +1,10 @@
 :root {
     --fundo-caixas: #0d1a28;
-    --borda-caixas: rgb(0 207 255 / 0.16);
+    --fundo-caixas-alt: #09131e;
+    --borda-caixas: rgb(0 207 255 / 0.18);
     --cor-titulos: #eef5fb;
-    --cor-subtitulos: #9db4c6;
+    --cor-subtitulos: #8b98a5;
+    --cor-destaque: #00d8ff;
     --cor-v1: #4da6ff;
     --cor-v2: #a78bfa;
     --cor-critico: #ef4444;
@@ -84,10 +86,11 @@
     display: flex;
     align-items: flex-end;
     gap: 10px;
-    background-color: var(--fundo-caixas);
+    background: linear-gradient(180deg, var(--fundo-caixas), var(--fundo-caixas-alt));
     border: 1px solid var(--borda-caixas);
-    border-radius: 10px;
-    padding: 6px 10px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+    padding: 8px 12px;
 }
 
 /* .A .B -> seleciona qualquer B dentro de A,
@@ -172,18 +175,21 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
-    background-color: var(--fundo-caixas);
+    background: linear-gradient(180deg, var(--fundo-caixas), var(--fundo-caixas-alt));
     border: 1px solid var(--borda-caixas);
-    border-radius: 10px;
-    padding: 16px 18px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+    padding: 14px 18px 16px;
     margin: 0;
     width: 100%;
 }
 
 .titulo-kpi h5 {
     font-size: 0.72rem;
-    font-weight: 500;
-    color: #9bb0c4;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cor-destaque);
 }
 
 .status-kpi {
@@ -304,33 +310,37 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
 
 .dashboard-compartilhada .titulo-kpi h5 {
     font-size: 0.72rem;
-    font-weight: 500;
-    color: #9bb0c4;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cor-destaque);
     text-align: left;
 }
 
 .dashboard-compartilhada .status-kpi {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     width: 100%;
     gap: 8px;
 }
 
-/* Sobe o badge de status para ficar logo abaixo do título, encostado à direita */
+/* Mantém o badge de status abaixo do título e o valor alinhado à esquerda */
 .dashboard-compartilhada .status-kpi .status {
     order: 1;
-    align-self: flex-end;
+    align-self: flex-start;
 }
 
-/* Mantém o valor + métrica abaixo do status, centralizado no card */
+/* Alinha valor + métrica à esquerda no card */
 .dashboard-compartilhada .status-kpi p {
     order: 2;
-    align-self: center;
+    align-self: flex-start;
     display: flex;
     align-items: baseline;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 4px;
     margin: 0;
+    text-align: left;
     font-variant-numeric: tabular-nums;
 }
 
@@ -340,10 +350,11 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
-    background-color: var(--fundo-caixas);
+    background: linear-gradient(180deg, var(--fundo-caixas), var(--fundo-caixas-alt));
     border: 1px solid var(--borda-caixas);
-    border-radius: 10px;
-    padding: 18px 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+    padding: 14px 18px 16px;
     margin-top: 0;
 }
 
@@ -363,9 +374,11 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
 }
 
 .titulo-principal h4 {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--cor-titulos);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cor-destaque);
 }
 
 .subtitulo-principal h6 {
@@ -385,9 +398,9 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
     display: flex;
     align-items: center;
     gap: 2px;
-    background-color: #0d141c;
-    border: 1px solid #223040;
-    border-radius: 7px;
+    background-color: var(--fundo-caixas-alt);
+    border: 1px solid var(--borda-caixas);
+    border-radius: 8px;
     padding: 3px;
 }
 
@@ -413,12 +426,12 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
 }
 
 .recurso-selecionado.ativo {
-    background-color: #123340;
-    border-color: #1b5266;
+    background-color: rgb(0 216 255 / 0.14);
+    border-color: rgb(0 207 255 / 0.35);
 }
 
 .recurso-selecionado.ativo h4 {
-    color: #38d2e6;
+    color: var(--cor-destaque);
 }
 
 
@@ -454,10 +467,11 @@ enquanto A > B so selciona o B que for filho DIRETO de A */
     align-items: stretch;
     justify-content: space-between;
     gap: 12px;
-    background-color: var(--fundo-caixas);
+    background: linear-gradient(180deg, var(--fundo-caixas), var(--fundo-caixas-alt));
     border: 1px solid var(--borda-caixas);
-    border-radius: 10px;
-    padding: 18px 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+    padding: 14px 18px 16px;
     min-width: 0;
 }
 
