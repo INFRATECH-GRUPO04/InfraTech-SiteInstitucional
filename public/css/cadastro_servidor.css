@@ -730,3 +730,83 @@ dialog.modal-servidor::backdrop {
     padding: 14px 24px 20px;
     border-top: 1px solid var(--cor-borda);
 }
+
+/* ----------- Botão de download do script do agente ----------- */
+body.pagina-servidores .intro-pagina.intro-servidor-com-acao {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    flex-wrap: wrap;
+}
+
+.intro-servidor-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.btn-baixar-script {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 9px 16px;
+    background: linear-gradient(135deg, rgb(0 207 255 / 0.18), rgb(0 207 255 / 0.09));
+    border: 1px solid rgb(0 207 255 / 0.65);
+    border-radius: var(--raio);
+    box-shadow: 0 0 14px rgb(0 207 255 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    color: #e8faff;
+    font-family: var(--fonte-principal);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background var(--transicao), border-color var(--transicao), color var(--transicao), box-shadow var(--transicao), transform var(--transicao);
+}
+
+.btn-baixar-script svg {
+    width: 16px;
+    height: 16px;
+    color: #00CFFF;
+    flex-shrink: 0;
+    transition: color var(--transicao);
+}
+
+.btn-baixar-script__ext {
+    font-family: var(--fonte-mono, 'JetBrains Mono', monospace);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgb(0 207 255 / 0.2);
+    border: 1px solid rgb(0 207 255 / 0.45);
+    color: #00CFFF;
+    transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.btn-baixar-script:hover {
+    background: #00CFFF;
+    border-color: #00CFFF;
+    color: #050b12;
+    box-shadow: 0 0 18px rgb(0 207 255 / 0.4);
+    transform: translateY(-1px);
+}
+
+.btn-baixar-script:hover svg {
+    color: #050b12;
+}
+
+.btn-baixar-script:hover .btn-baixar-script__ext {
+    background: rgb(5 11 18 / 0.16);
+    border-color: rgb(5 11 18 / 0.3);
+    color: #050b12;
+}
+
+.btn-baixar-script:focus-visible {
+    outline: 2px solid #00CFFF;
+    outline-offset: 2px;
+}

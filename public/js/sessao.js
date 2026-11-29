@@ -143,6 +143,8 @@ var ICONES_SIDEBAR = {
     "building-2": '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
     "building": '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
     "plus-square": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+    "book-open": '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    "file-down": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/>',
     "log-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
 };
 
@@ -183,10 +185,14 @@ function criarItemSidebar(item, caminhoAtual) {
     link.href = item.href;
     link.className = "nav-item";
 
+    if (item.download) {
+        link.setAttribute("download", typeof item.download === "string" ? item.download : "");
+    }
+
     link.appendChild(criarIconeSidebar(item.icone, "menu-icon"));
     link.appendChild(document.createTextNode(item.label));
 
-    if (String(item.href || "").toLowerCase() === caminhoAtual) {
+    if (!item.download && String(item.href || "").toLowerCase() === caminhoAtual) {
         link.classList.add("ativo");
         link.setAttribute("aria-current", "page");
     }
@@ -235,6 +241,19 @@ function montarSecoesSidebar(tipoAcesso) {
             itens: [
                 { href: "/paginas/pos-login/empresas/gerenciar_empresa.html", label: "Gerenciar empresas", icone: "building" },
                 { href: "/paginas/pos-login/empresas/cadastro_empresa.html", label: "Cadastrar empresa", icone: "plus-square" }
+            ]
+        },
+        {
+            classe: "secao-instrucoes",
+            icone: "book-open",
+            titulo: "Instruções",
+            itens: [
+                {
+                    href: "/assets/manuais/Manual_instalacao_pdf.pdf",
+                    label: "Manual de instalação",
+                    icone: "file-down",
+                    download: "Manual_instalacao_pdf.pdf"
+                }
             ]
         }
     ];
