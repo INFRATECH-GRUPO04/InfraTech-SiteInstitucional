@@ -77,7 +77,7 @@ npm start      # ou npm run dev
 
 ## Docker / EC2
 
-O compose único está na raiz (`docker-compose.yml`) e faz build do site local (`build: .`). O MySQL é puxado direto; o serviço de alertas usa a imagem Java publicada. A aplicação é exposta na **porta 80 da EC2** e escuta 8080 dentro do container. O arquivo de ambiente fica na raiz como `infratech.env`, fora do git.
+O compose único está na raiz (`docker-compose.yml`) e usa imagens publicadas no Docker Hub para o site (`luizdsilva/infratech-site:1.1`) e para os alertas (`luizdsilva/infratech-alertas:1.0`); o MySQL é puxado direto. A aplicação é exposta na **porta 80 da EC2** e escuta 8080 dentro do container. O arquivo de ambiente fica na raiz como `infratech.env`, fora do git.
 
 ### 1. Arquivo de ambiente
 
@@ -85,31 +85,52 @@ Copie `infratech.env.example` para `infratech.env` e ajuste senhas, bucket, Slac
 
 As variáveis AWS são opcionais: sem elas, os SDKs usam perfil local ou IAM Role. Se preenchidas, use o par completo (`AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`, com `AWS_SESSION_TOKEN` quando aplicável) **ou** `AWS_PROFILE` com os arquivos compartilhados.
 
-### 2. Copiar os arquivos para a EC2
+### 2. Publicar uma nova imagem do site
 
-Como o compose usa `build: .`, a EC2 precisa também do código-fonte do site (Dockerfile, `package.json`, `app.js`, `src/` e `public/`) — compose, SQL e env sozinhos não bastam.
+Na máquina de desenvolvimento, na raiz do repositório:
+
+```bash
+docker login
+docker build -t luizdsilva/infratech-site:1.1 .
+docker push luizdsilva/infratech-site:1.1
+```
+
+Crie o repositório `infratech-site` no Docker Hub antes, se ele ainda não existir. Use uma tag nova a cada versão — a anterior era `1.0`. Se quiser atualizar também o `latest`:
+
+```bash
+docker tag luizdsilva/infratech-site:1.1 luizdsilva/infratech-site:latest
+docker push luizdsilva/infratech-site:latest
+```
+
+O `.dockerignore` mantém `node_modules`, `.git` e os arquivos de ambiente fora do contexto de build.
+
+### 3. Copiar os arquivos para a EC2
+
+Como o site vem do Docker Hub, a EC2 não precisa do código-fonte. Copie apenas compose, SQL e env:
 
 ```bash
 ssh ubuntu@<ec2> 'mkdir -p /opt/infratech/src/database'
-scp docker-compose.yml Dockerfile package.json app.js ubuntu@<ec2>:/opt/infratech/
-scp -r src public ubuntu@<ec2>:/opt/infratech/
+scp docker-compose.yml ubuntu@<ec2>:/opt/infratech/
+scp src/database/infratech-init.sql ubuntu@<ec2>:/opt/infratech/src/database/
 scp infratech.env ubuntu@<ec2>:/opt/infratech/infratech.env
 ```
 
-Confira antes se a porta 80 está livre (`sudo ss -tlnp | grep ':80 '`); se houver nginx/apache, pare-o ou altere o mapeamento no compose.
+Se a imagem for privada, faça `docker login` na EC2 também. Confira antes se a porta 80 está livre (`sudo ss -tlnp | grep ':80 '`); se houver nginx/apache, pare-o ou altere o mapeamento no compose.
 
-### 3. Subir e re-seedar
+### 4. Subir e re-seedar
 
 ```bash
 cd /opt/infratech
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 Há **um único script de banco**: `src/database/infratech-init.sql` (schema + seed). Ele só é executado quando o volume do MySQL está vazio. Para descartar os dados atuais e reaplicar o seed na EC2:
 
 ```bash
 docker compose down -v
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 O seed cria a empresa interna InfraTech (oculta) e uma única cliente de testes (GameCloud) com 12 servidores, um usuário por cargo, convites e premissas financeiras. Não existe script de migração: volumes antigos devem ser removidos com `down -v`.

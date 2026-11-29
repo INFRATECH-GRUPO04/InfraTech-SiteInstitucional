@@ -19,8 +19,8 @@ services:
       retries: 10
 
   site:
-    build: .
-    image: infratech-site:local
+    # Imagem publicada no Docker Hub (build/push no README).
+    image: luizdsilva/infratech-site:1.1
     restart: unless-stopped
     env_file: ./infratech.env
     depends_on:
