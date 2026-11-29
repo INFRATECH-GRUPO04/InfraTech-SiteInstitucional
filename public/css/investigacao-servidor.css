@@ -1277,9 +1277,6 @@
 .investigacao-anomalia__selecionar:hover { text-decoration: underline; }
 .investigacao-anomalia__selecionar:focus-visible { outline: 2px solid var(--investigacao-ciano); outline-offset: 2px; }
 
-/* evita o texto duplicado: o botão já contém “sair” no HTML */
-.pagina-investigacao .btn-logout::after { content: none; }
-
 /* reserva uma redução leve somente durante a requisição; erro e ausência de dados não apagam os painéis */
 .investigacao-conteudo[aria-busy="true"] .investigacao-painel {
   opacity: 0.92;

@@ -118,162 +118,124 @@ function protegerRotaPorPerfil(tipoAcesso) {
     }
 }
 
-/* Monta os links de dashboard a partir das permissões do cargo e os insere na
- * sidebar compartilhada, mantendo o destaque da tela atualmente aberta.
- */
-function adicionarMenuDashboards(sidebar) {
-    if (!sidebar) return;
+function criarCategoriaSidebar(classeSecao, iconeSrc, titulo) {
+    var categoria = document.createElement("h3");
+    categoria.className = "nav-categoria " + classeSecao;
 
-    var categoria = sidebar.querySelector(".secao-dashboards");
-    if (!categoria) {
-        categoria = document.createElement("h3");
-        categoria.className = "nav-categoria secao-dashboards";
+    var icone = document.createElement("img");
+    icone.src = iconeSrc;
+    icone.alt = "";
+    icone.className = "menu-icon-title";
 
-        var iconeCategoria = document.createElement("img");
-        iconeCategoria.src = "/assets/imgs/dashboards.png";
-        iconeCategoria.alt = "";
-        iconeCategoria.className = "menu-icon-title";
-        categoria.appendChild(iconeCategoria);
-        categoria.appendChild(document.createTextNode("Dashboards"));
-    }
-
-    var perfil = InfraTechPermissoes.obter(sessionStorage.TIPO_ACESSO);
-    var dashboards = InfraTechPermissoes.dashboards.filter(function (item) { return perfil.dashboards.includes(item.id); });
-    var fragmento = document.createDocumentFragment();
-    if (!categoria.parentElement) fragmento.appendChild(categoria);
-
-    dashboards.forEach(function (dashboard) {
-        var linkExistente = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-            try {
-                return new URL(item.getAttribute("href"), window.location.href).pathname === dashboard.href;
-            } catch (erro) {
-                return false;
-            }
-        });
-        var link = linkExistente || document.createElement("a");
-        var icone = link.querySelector("img") || document.createElement("img");
-
-        link.href = dashboard.href;
-        link.classList.add("nav-item");
-        icone.src = "/assets/imgs/dashboards.png";
-        icone.alt = "";
-        icone.className = "menu-icon";
-        link.textContent = "";
-        link.appendChild(icone);
-        link.appendChild(document.createTextNode(dashboard.label));
-
-        if (linkExistente) linkExistente.remove();
-
-        if (window.location.pathname === dashboard.href) {
-            link.classList.add("ativo");
-            link.setAttribute("aria-current", "page");
-        } else {
-            link.classList.remove("ativo");
-            link.removeAttribute("aria-current");
-        }
-
-        fragmento.appendChild(link);
-    });
-
-    var logout = sidebar.querySelector(".btn-logout");
-    if (!categoria.parentElement) {
-        var divisor = sidebar.querySelector("hr.linha");
-        sidebar.insertBefore(fragmento, divisor ? divisor.nextElementSibling : logout || null);
-    } else {
-        sidebar.insertBefore(fragmento, categoria.nextElementSibling || logout || null);
-    }
+    categoria.appendChild(icone);
+    categoria.appendChild(document.createTextNode(titulo));
+    return categoria;
 }
 
-/* Filtra os itens administrativos e as dashboards da sidebar. A interface mostra
- * somente opções permitidas, enquanto o backend continua protegendo as APIs.
- */
+function criarItemSidebar(item, caminhoAtual) {
+    var link = document.createElement("a");
+    link.href = item.href;
+    link.className = "nav-item";
+
+    var icone = document.createElement("img");
+    icone.src = item.icone;
+    icone.alt = "";
+    icone.className = "menu-icon";
+
+    link.appendChild(icone);
+    link.appendChild(document.createTextNode(item.label));
+
+    if (String(item.href || "").toLowerCase() === caminhoAtual) {
+        link.classList.add("ativo");
+        link.setAttribute("aria-current", "page");
+    }
+    return link;
+}
+
+function montarSecoesSidebar(tipoAcesso) {
+    var dashboards = InfraTechPermissoes.dashboards.map(function (dashboard) {
+        return {
+            href: dashboard.href,
+            label: dashboard.label,
+            icone: "/assets/imgs/dashboards.png"
+        };
+    });
+
+    var secoes = [
+        {
+            classe: "secao-dashboards",
+            icone: "/assets/imgs/dashboards.png",
+            titulo: "Dashboards",
+            itens: dashboards
+        },
+        {
+            classe: "secao-servidores",
+            icone: "/assets/imgs/servidores.png",
+            titulo: "Servidores",
+            itens: [
+                { href: "/paginas/pos-login/servidores/cadastro_servidor.html", label: "Cadastrar servidor", icone: "/assets/imgs/modificar.png" },
+                { href: "/paginas/pos-login/servidores/modificar_servidor.html", label: "Modificar servidor", icone: "/assets/imgs/modificar.png" },
+                { href: "/paginas/pos-login/dashboards/servidores-de-teste.html", label: "Servidores de teste", icone: "/assets/imgs/servidores.png" }
+            ]
+        },
+        {
+            classe: "secao-funcionarios",
+            icone: "/assets/imgs/funcionarios.png",
+            titulo: "Funcionários",
+            itens: [
+                { href: "/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html", label: "Gerenciar acesso", icone: "/assets/imgs/funcionarios.png" },
+                { href: "/paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html", label: "Cadastrar token", icone: "/assets/imgs/token.png" }
+            ]
+        },
+        {
+            classe: "secao-empresas",
+            icone: "/assets/imgs/servidores.png",
+            titulo: "Empresas",
+            itens: [
+                { href: "/paginas/pos-login/empresas/gerenciar_empresa.html", label: "Gerenciar empresas", icone: "/assets/imgs/modificar.png" },
+                { href: "/paginas/pos-login/empresas/cadastro_empresa.html", label: "Cadastrar empresa", icone: "/assets/imgs/modificar.png" }
+            ]
+        }
+    ];
+
+    return secoes.map(function (secao) {
+        return {
+            classe: secao.classe,
+            icone: secao.icone,
+            titulo: secao.titulo,
+            itens: secao.itens.filter(function (item) {
+                return InfraTechPermissoes.podeAcessar(tipoAcesso, item.href);
+            })
+        };
+    }).filter(function (secao) {
+        return secao.itens.length > 0;
+    });
+}
+
+/* Monta os itens permitidos da sidebar em ordem fixa e sem duplicação. */
 function configurarMenusPorPerfil(tipoAcesso) {
     var sidebar = document.querySelector("aside.header-left");
     if (!sidebar) return;
-    adicionarMenuDashboards(sidebar);
-    adicionarMenuGerenciarAcesso(sidebar);
-    adicionarMenuModificarServidor(sidebar);
-    sidebar.querySelectorAll("a.nav-item").forEach(function (link) {
-        var rota = new URL(link.getAttribute("href") || "#", window.location.href).pathname;
-        var liberado = InfraTechPermissoes.podeAcessar(tipoAcesso, rota);
-        link.hidden = !liberado;
-        link.style.display = liberado ? "flex" : "none";
-        link.classList.toggle("ativo", liberado && rota === window.location.pathname);
-        if (liberado && rota === window.location.pathname) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
+
+    sidebar.querySelectorAll(".nav-categoria, a.nav-item").forEach(function (elemento) {
+        elemento.remove();
     });
-    sidebar.querySelectorAll(".nav-categoria").forEach(function (categoria) {
-        var item = categoria.nextElementSibling;
-        var visivel = false;
-        while (item && !item.classList.contains("nav-categoria") && !item.classList.contains("btn-logout")) {
-            if (item.matches("a.nav-item") && item.style.display !== "none") visivel = true;
-            item = item.nextElementSibling;
-        }
-        categoria.style.display = visivel ? "flex" : "none";
-        categoria.hidden = !visivel;
+
+    var caminhoAtual = String(window.location.pathname || "").toLowerCase();
+    var fragmento = document.createDocumentFragment();
+    montarSecoesSidebar(tipoAcesso).forEach(function (secao) {
+        fragmento.appendChild(criarCategoriaSidebar(secao.classe, secao.icone, secao.titulo));
+        secao.itens.forEach(function (item) {
+            fragmento.appendChild(criarItemSidebar(item, caminhoAtual));
+        });
     });
+
+    var logout = sidebar.querySelector(".btn-logout");
+    sidebar.insertBefore(fragmento, logout || null);
+
     var logo = sidebar.querySelector(".logo a");
     if (logo) logo.href = obterDestinoInicial(tipoAcesso);
     window.dispatchEvent(new CustomEvent('infratech:sessao-validada', { detail: { tipoAcesso: tipoAcesso } }));
-}
-
-function adicionarMenuGerenciarAcesso(sidebar) {
-    var caminho = "/paginas/pos-login/funcionarios/gerenciar_funcionario/gerenciar_funcionario.html";
-    var link = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (item) {
-        return new URL(item.getAttribute("href"), window.location.href).pathname === caminho;
-    });
-    var categoria = sidebar.querySelector(".secao-funcionarios");
-    if (!categoria) {
-        categoria = document.createElement("h3");
-        categoria.className = "nav-categoria secao-funcionarios";
-        categoria.innerHTML = '<img src="/assets/imgs/funcionarios.png" alt="" class="menu-icon-title">Funcionários';
-        sidebar.insertBefore(categoria, sidebar.querySelector(".btn-logout"));
-    }
-    if (!link) {
-        link = document.createElement("a");
-        link.className = "nav-item";
-    }
-    link.href = caminho;
-    link.innerHTML = '<img src="/assets/imgs/funcionarios.png" alt="" class="menu-icon">Gerenciar acesso';
-    categoria.after(link);
-}
-
-/* Recoloca as entradas de servidores na sidebar compartilhada. A regra de
- * cargo esconde o que não é permitido; a API continua protegendo as operações.
- */
-function adicionarMenuModificarServidor(sidebar) {
-    var itens = [
-        { href: '/paginas/pos-login/servidores/cadastro_servidor.html', label: 'Cadastrar servidor', icone: '/assets/imgs/modificar.png' },
-        { href: '/paginas/pos-login/servidores/modificar_servidor.html', label: 'Modificar servidor', icone: '/assets/imgs/modificar.png' },
-        { href: '/paginas/pos-login/dashboards/servidores-de-teste.html', label: 'Servidores de teste', icone: '/assets/imgs/servidores.png' }
-    ];
-
-    var categoria = sidebar.querySelector(".secao-servidores");
-    if (!categoria) {
-        categoria = document.createElement("h3");
-        categoria.className = "nav-categoria secao-servidores";
-        categoria.innerHTML = '<img src="/assets/imgs/servidores.png" alt="" class="menu-icon-title">Servidores';
-        sidebar.insertBefore(categoria, sidebar.querySelector(".btn-logout"));
-    }
-
-    itens.forEach(function (item) {
-        var link = Array.from(sidebar.querySelectorAll("a.nav-item")).find(function (existente) {
-            return new URL(existente.getAttribute("href") || "#", window.location.href).pathname === item.href;
-        });
-        if (!link) {
-            link = document.createElement("a");
-            sidebar.insertBefore(link, sidebar.querySelector(".btn-logout"));
-        }
-        link.href = item.href;
-        link.className = "nav-item";
-        link.innerHTML = '<img src="' + item.icone + '" alt="" class="menu-icon">' + item.label;
-        if (window.location.pathname === item.href) {
-            link.classList.add("ativo");
-            link.setAttribute("aria-current", "page");
-        } else {
-            link.removeAttribute("aria-current");
-        }
-    });
 }
 
 /* Adiciona os controles necessários para abrir e fechar a sidebar em telas
@@ -339,8 +301,10 @@ function inicializarMenuLateralResponsivo() {
         if (window.matchMedia("(min-width: 992px)").matches) fechar();
     });
 
-    sidebar.querySelectorAll(".nav-item, .btn-logout").forEach(function (item) {
-        item.addEventListener("click", fechar);
+    sidebar.addEventListener("click", function (evento) {
+        if (evento.target && evento.target.closest(".nav-item, .btn-logout")) {
+            fechar();
+        }
     });
 }
 
