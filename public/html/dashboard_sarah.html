@@ -126,21 +126,29 @@
                 <div class="dash-parte2 especifica">
                     <div class="card-logs cards">
                         <div class="cabecalho-logs">
-                            <div>
+                            <div class="cabecalho-logs__esquerda">
                                 <div class="titulo-card">Alertas registrados</div>
+                                <div class="subtitulo-ocorrencias" id="subtitulo_logs">Chamados do Jira no período</div>
                             </div>
-                            <div class="contador-logs" id="contador_logs">0</div>
+                            <div class="cabecalho-logs__controles">
+                                <div class="escopo-jira-toggle" role="group" aria-label="Escopo dos chamados do Jira">
+                                    <button type="button" class="escopo-jira-toggle__btn ativo" id="btn_escopo_servidor" onclick="definirEscopoJira('servidor')">Servidor (0)</button>
+                                    <button type="button" class="escopo-jira-toggle__btn" id="btn_escopo_todos" onclick="definirEscopoJira('todos')">Todos (0)</button>
+                                </div>
+                                <div class="contador-logs" id="contador_logs">0</div>
+                            </div>
                         </div>
 
                         <div class="tabela-wrapper tabela-logs-wrapper">
                             <table class="tabela-ocorrencias tabela-logs">
                                 <thead>
                                     <tr>
-                                        <th>Hora</th>
+                                        <th>Chamado</th>
+                                        <th>Servidor</th>
                                         <th>Recurso</th>
-                                        <th>Valor</th>
-                                        <th>Faixa</th>
-                                        <th>Evento</th>
+                                        <th>Prioridade</th>
+                                        <th>Status</th>
+                                        <th>Abertura</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tabela_logs"></tbody>
@@ -178,6 +186,7 @@
         var filtroDataFinal = document.getElementById('filtro_data_final');
 
         var historicoJira = { carregado: false, erro: false, itens: [] };
+        var escopoJira = 'auto';
 
         function inicializarDatasPadrao() {
             if (filtroDataInicio.value && filtroDataFinal.value) return;
@@ -197,7 +206,7 @@
         }
 
         inicializarDatasPadrao();
-        mostrarPedidoDatas('Selecione o servidor e o período para carregar os dados');
+        renderizarEstadoSemTelemetria('Carregando telemetria...', 'Buscando capturas do servidor e chamados do Jira.');
         carregarHistoricoJira();
 
         fetch('/dashboardSarah/servidores', { credentials: 'same-origin', cache: 'no-store' })
@@ -335,7 +344,7 @@
             return (new Date(fim + 'T00:00:00Z') - new Date(inicio + 'T00:00:00Z')) / 86400000 >= 1;
         }
 
-        function horaAlertaJira(item, mostrarData) {
+        function horaAlertaJira(item) {
             var data = dataCriacaoJira(item);
             if (!data) return '—';
             var partes = {};
@@ -350,7 +359,7 @@
                 if (parte.type !== 'literal') partes[parte.type] = parte.value;
             });
             var horaNorm = (partes.hour === '24' ? '00' : partes.hour) + ':' + partes.minute;
-            return mostrarData ? partes.day + '/' + partes.month + ' ' + horaNorm : horaNorm;
+            return partes.day + '/' + partes.month + ' ' + horaNorm;
         }
 
         function prioridadeJira(item) {
@@ -366,6 +375,19 @@
             return String((item && (item.estado || item.status)) || '').toLowerCase() === 'resolvido'
                 ? 'resolvido'
                 : 'aberto';
+        }
+
+        function rotuloEstadoJira(item) {
+            return estadoJira(item) === 'resolvido' ? 'Resolvido' : 'Aberto';
+        }
+
+        function formatarRecursoJira(recurso) {
+            var limpo = normalizarRecursoJira(recurso);
+            if (limpo === 'cpu') return 'CPU';
+            if (limpo === 'ram' || limpo === 'memoria') return 'RAM';
+            if (limpo === 'disco') return 'Disco';
+            if (limpo === 'rede') return 'Rede';
+            return 'Geral';
         }
 
         function normalizarRecursoJira(texto) {
@@ -384,81 +406,136 @@
             return nomes.some(function (nome) { return normalizarRecursoJira(nome) === atual; });
         }
 
-        function alertasFiltradosJira() {
-            if (!historicoJira.carregado) return [];
-            var idSelecionado = Number(filtroServidor && filtroServidor.value);
-            var nomeServidor = servidorSelecionado();
-            var inicio = filtroDataInicio.value;
-            var fim = filtroDataFinal.value;
-            if (!nomeServidor || !inicio || !fim) return [];
+        function itemPertenceAoServidor(item, idSelecionado, nomeServidor) {
+            var idItem = Number(item && item.id_servidor);
+            if (Number.isInteger(idItem) && idItem > 0 && Number.isInteger(idSelecionado) && idSelecionado > 0) {
+                return idItem === idSelecionado;
+            }
+            var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
+            return normalizarRecursoJira(servidor) === normalizarRecursoJira(nomeServidor);
+        }
 
-            return historicoJira.itens.filter(function (item) {
-                var idItem = Number(item && item.id_servidor);
-                if (Number.isInteger(idItem) && idItem > 0 && Number.isInteger(idSelecionado) && idSelecionado > 0) {
-                    if (idItem !== idSelecionado) return false;
-                } else {
-                    var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim();
-                    if (normalizarRecursoJira(servidor) !== normalizarRecursoJira(nomeServidor)) return false;
-                }
-                var recurso = String((item && (item.recurso || item.componente)) || '').trim();
-                if (!recursoCombinaJira(recurso, filtroComponentes.value)) return false;
-                var criada = dataCriacaoJira(item);
-                if (!criada) return false;
-                var dia = diaLocal(criada);
-                return dia >= inicio && dia <= fim;
-            }).sort(function (a, b) {
+        function ordenarAlertasJira(lista) {
+            return lista.slice().sort(function (a, b) {
                 var dataA = dataCriacaoJira(a);
                 var dataB = dataCriacaoJira(b);
+                if (!dataA && !dataB) return 0;
                 if (!dataA) return 1;
                 if (!dataB) return -1;
                 return dataB.getTime() - dataA.getTime();
             });
         }
 
+        function resumoAlertasJira() {
+            var nomeServidor = servidorSelecionado();
+            var idSelecionado = Number(filtroServidor && filtroServidor.value);
+            var inicio = filtroDataInicio.value;
+            var fim = filtroDataFinal.value;
+
+            if (!historicoJira.carregado || !inicio || !fim) {
+                return {
+                    escopoEfetivo: 'servidor',
+                    alertas: [],
+                    totalServidor: 0,
+                    totalTodos: 0,
+                    nomeServidor: nomeServidor
+                };
+            }
+
+            var noPeriodoEComponente = historicoJira.itens.filter(function (item) {
+                var recurso = String((item && (item.recurso || item.componente)) || '').trim();
+                if (!recursoCombinaJira(recurso, filtroComponentes.value)) return false;
+                var criada = dataCriacaoJira(item);
+                if (!criada) return false;
+                var dia = diaLocal(criada);
+                return dia >= inicio && dia <= fim;
+            });
+
+            var todosOrdenados = ordenarAlertasJira(noPeriodoEComponente);
+            var doServidor = nomeServidor
+                ? todosOrdenados.filter(function (item) {
+                    return itemPertenceAoServidor(item, idSelecionado, nomeServidor);
+                })
+                : [];
+
+            var escopoEfetivo = escopoJira;
+            if (escopoEfetivo === 'auto') {
+                escopoEfetivo = doServidor.length > 0 || !todosOrdenados.length ? 'servidor' : 'todos';
+            }
+
+            return {
+                escopoEfetivo: escopoEfetivo,
+                alertas: escopoEfetivo === 'todos' ? todosOrdenados : doServidor,
+                totalServidor: doServidor.length,
+                totalTodos: todosOrdenados.length,
+                nomeServidor: nomeServidor
+            };
+        }
+
         function historicoDisponivel() {
-            return historicoJira.carregado && !!servidorSelecionado()
-                && !!filtroDataInicio.value && !!filtroDataFinal.value;
+            return historicoJira.carregado && !!filtroDataInicio.value && !!filtroDataFinal.value;
         }
 
-        function totalAlertasJira() {
-            return historicoDisponivel() ? alertasFiltradosJira().length : 0;
+        function definirEscopoJira(novoEscopo) {
+            escopoJira = novoEscopo === 'todos' ? 'todos' : 'servidor';
+            atualizarBlocoAlertasJira();
         }
 
-        function mensagemVaziaJira() {
-            if (!servidorSelecionado()) return 'Selecione um servidor';
+        function mensagemVaziaJira(resumo) {
             if (!filtroDataInicio.value || !filtroDataFinal.value) return 'Selecione as datas';
             if (!historicoJira.carregado) {
                 return historicoJira.erro ? 'Histórico de alertas do Jira indisponível' : 'Carregando alertas do Jira...';
             }
-            return 'Nenhum alerta registrado no período';
+            if (resumo && resumo.escopoEfetivo === 'servidor' && resumo.nomeServidor) {
+                return 'Nenhum chamado do Jira para ' + resumo.nomeServidor + ' no período';
+            }
+            return 'Nenhum alerta do Jira registrado no período';
         }
 
-        function htmlLinhasAlertasJira(alertas, mostrarData) {
+        function htmlLinhasAlertasJira(resumo) {
+            var alertas = resumo && Array.isArray(resumo.alertas) ? resumo.alertas : [];
             if (!alertas.length || !historicoDisponivel()) {
-                return `<tr><td colspan="5">${mensagemVaziaJira()}</td></tr>`;
+                return `<tr><td colspan="6">${escapeHtml(mensagemVaziaJira(resumo))}</td></tr>`;
             }
-            return alertas.slice(0, 20).map(function (item) {
+            return alertas.slice(0, 30).map(function (item) {
                 var nivel = prioridadeJira(item);
-                var recurso = String((item && (item.recurso || item.componente)) || '').trim() || '—';
-                var chamado = 'Chamado ' + String((item && item.id) || '—') + ' (' + estadoJira(item) + ')';
-                var eventoHtml = item && item.url_jira
-                    ? `<a class="dash-link-jira" href="${escapeHtml(item.url_jira)}" target="_blank" rel="noopener noreferrer">${escapeHtml(chamado)}</a>`
-                    : escapeHtml(chamado);
+                var estado = estadoJira(item);
+                var codigo = String((item && item.id) || '—');
+                var servidor = String((item && (item.servidor || item.nome_servidor)) || '').trim() || '—';
+                var recursoFmt = formatarRecursoJira(item && (item.recurso || item.componente));
+                var valorFmt = numero(item && item.valor) !== null ? formatarValor(item.valor) : '';
+                var tituloTooltip = [
+                    item && item.titulo ? item.titulo : codigo,
+                    item && item.status ? 'Status: ' + item.status : '',
+                    item && item.responsavel ? 'Responsável: ' + item.responsavel : ''
+                ].filter(Boolean).join(' · ');
+
+                var chamadoHtml = item && item.url_jira
+                    ? `<a class="dash-link-jira" href="${escapeHtml(item.url_jira)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(tituloTooltip)}">${escapeHtml(codigo)} ↗</a>`
+                    : `<span title="${escapeHtml(tituloTooltip)}">${escapeHtml(codigo)}</span>`;
+
+                var recursoHtml = valorFmt
+                    ? `<span class="recurso-jira"><span>${escapeHtml(recursoFmt)}</span><span class="recurso-jira__valor">${escapeHtml(valorFmt)}</span></span>`
+                    : `<span class="recurso-jira"><span>${escapeHtml(recursoFmt)}</span></span>`;
+
                 return `
                         <tr>
-                            <td>${escapeHtml(horaAlertaJira(item, mostrarData))}</td>
-                            <td>${escapeHtml(recurso)}</td>
-                            <td class="valor-log">${formatarValor(item && item.valor)}</td>
+                            <td>${chamadoHtml}</td>
+                            <td>${escapeHtml(servidor)}</td>
+                            <td>${recursoHtml}</td>
                             <td><span class="badge ${nivel}">${rotuloPrioridadeJira(nivel)}</span></td>
-                            <td>${eventoHtml}</td>
+                            <td><span class="badge ${estado}" title="${escapeHtml((item && item.status) || rotuloEstadoJira(item))}">${rotuloEstadoJira(item)}</span></td>
+                            <td>${escapeHtml(horaAlertaJira(item))}</td>
                         </tr>`;
             }).join('');
         }
 
-        function htmlKpiAlertasJira() {
-            var alertas = alertasFiltradosJira();
+        function htmlKpiAlertasJira(resumo) {
+            var info = resumo || resumoAlertasJira();
+            var alertas = info.alertas;
             var atencao = alertas.filter(function (item) { return prioridadeJira(item) === 'atencao'; }).length;
             var critico = alertas.filter(function (item) { return prioridadeJira(item) === 'critico'; }).length;
+            var notaEscopo = info.escopoEfetivo === 'todos' ? 'Empresa' : 'Servidor';
 
             return `
                 <div class="kpi cards" id="kpi_alertas_jira">
@@ -467,19 +544,46 @@
                     <div class="especificacao">
                         <div class="alerta" style="color: #fbbf24;">${atencao} Atenção</div>
                         <div class="alerta" style="color: #f04a55;">${critico} Crítico</div>
+                        <span class="escopo-jira-nota">${notaEscopo}</span>
                     </div>
                 </div>`;
         }
 
         function atualizarBlocoAlertasJira() {
+            var resumo = resumoAlertasJira();
             var kpi = document.getElementById('kpi_alertas_jira');
-            if (kpi) kpi.outerHTML = htmlKpiAlertasJira();
+            if (kpi) kpi.outerHTML = htmlKpiAlertasJira(resumo);
+
+            var subtitulo = document.getElementById('subtitulo_logs');
+            if (subtitulo) {
+                if (resumo.escopoEfetivo === 'todos') {
+                    subtitulo.textContent = resumo.nomeServidor && resumo.totalServidor === 0
+                        ? 'Todos os servidores (nenhum em ' + resumo.nomeServidor + ')'
+                        : 'Todos os servidores da empresa no período';
+                } else {
+                    subtitulo.textContent = resumo.nomeServidor
+                        ? 'Chamados de ' + resumo.nomeServidor + ' no período'
+                        : 'Chamados do Jira no período';
+                }
+            }
+
+            var btnServidor = document.getElementById('btn_escopo_servidor');
+            var btnTodos = document.getElementById('btn_escopo_todos');
+            if (btnServidor) {
+                btnServidor.textContent = 'Servidor (' + resumo.totalServidor + ')';
+                btnServidor.classList.toggle('ativo', resumo.escopoEfetivo === 'servidor');
+            }
+            if (btnTodos) {
+                btnTodos.textContent = 'Todos (' + resumo.totalTodos + ')';
+                btnTodos.classList.toggle('ativo', resumo.escopoEfetivo === 'todos');
+            }
+
+            var contador = document.getElementById('contador_logs');
+            if (contador) contador.textContent = String(historicoDisponivel() ? resumo.alertas.length : 0);
 
             var tabela = document.getElementById('tabela_logs');
             if (!tabela) return;
-            tabela.innerHTML = htmlLinhasAlertasJira(alertasFiltradosJira(), periodoComVariosDias());
-            var contador = document.getElementById('contador_logs');
-            if (contador) contador.textContent = String(totalAlertasJira());
+            tabela.innerHTML = htmlLinhasAlertasJira(resumo);
         }
 
         async function carregarHistoricoJira() {
@@ -828,7 +932,8 @@
 
                 if (!dados || !Array.isArray(dados.capturas) || dados.capturas.length === 0) {
                     pararGrafico();
-                    mostrarPedidoDatas('Sem dados para o período');
+                    ultimosDados = null;
+                    renderizarEstadoSemTelemetria('Sem telemetria no período', 'Não há capturas de métricas para este servidor no intervalo selecionado.');
                     return;
                 }
 
@@ -842,7 +947,8 @@
             } catch (e) {
                 console.error("Erro ao buscar capturas:", e);
                 pararGrafico();
-                mostrarPedidoDatas('Falha ao ler os dados');
+                ultimosDados = null;
+                renderizarEstadoSemTelemetria('Telemetria indisponível', 'Não foi possível carregar as métricas agora; os chamados do Jira seguem atualizados.');
             } finally {
                 atualizando = false;
                 if (proximoServidor !== null) {
@@ -899,8 +1005,8 @@
         }
 
         filtroServidor.addEventListener('change', function () {
-            atualizarDashboard()
-            // carregarServidor(filtroServidor.value);
+            escopoJira = 'auto';
+            atualizarDashboard();
         });
 
         filtroComponentes.addEventListener('change', function () {
@@ -911,6 +1017,103 @@
             }
             atualizarBlocoAlertasJira();
         });
+
+        function htmlCardAlertasJira(resumo) {
+            var info = resumo || resumoAlertasJira();
+            return `
+                    <div class="card-logs cards">
+                        <div class="cabecalho-logs">
+                            <div class="cabecalho-logs__esquerda">
+                                <div class="titulo-card">Alertas registrados</div>
+                                <div class="subtitulo-ocorrencias" id="subtitulo_logs">Chamados do Jira no período</div>
+                            </div>
+                            <div class="cabecalho-logs__controles">
+                                <div class="escopo-jira-toggle" role="group" aria-label="Escopo dos chamados do Jira">
+                                    <button type="button" class="escopo-jira-toggle__btn ${info.escopoEfetivo === 'servidor' ? 'ativo' : ''}" id="btn_escopo_servidor" onclick="definirEscopoJira('servidor')">Servidor (${info.totalServidor})</button>
+                                    <button type="button" class="escopo-jira-toggle__btn ${info.escopoEfetivo === 'todos' ? 'ativo' : ''}" id="btn_escopo_todos" onclick="definirEscopoJira('todos')">Todos (${info.totalTodos})</button>
+                                </div>
+                                <div class="contador-logs" id="contador_logs">${historicoDisponivel() ? info.alertas.length : 0}</div>
+                            </div>
+                        </div>
+                        <div class="tabela-wrapper tabela-logs-wrapper">
+                            <table class="tabela-ocorrencias tabela-logs">
+                                <thead>
+                                    <tr>
+                                        <th>Chamado</th>
+                                        <th>Servidor</th>
+                                        <th>Recurso</th>
+                                        <th>Prioridade</th>
+                                        <th>Status</th>
+                                        <th>Abertura</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela_logs">${htmlLinhasAlertasJira(info)}</tbody>
+                            </table>
+                        </div>
+                    </div>`;
+        }
+
+        function renderizarEstadoSemTelemetria(titulo, detalhe) {
+            mostrarKpis();
+            var resumo = resumoAlertasJira();
+            kpis.innerHTML = `
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Componente com mais alertas</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">
+                        <div class="alerta" style="color: #fbbf24;">— Atenção</div>
+                        <div class="alerta" style="color: #f04a55;">— Crítico</div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Saúde do servidor</div>
+                    <div class="conteudo-saude">
+                        <div class="conteudo">—</div>
+                        <div class="especificacao">
+                            <div class="barra-fundo">
+                                <div class="barra-preenchida" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="kpi cards">
+                    <div class="titulo-conteudo">Maior variação</div>
+                    <div class="conteudo">—</div>
+                    <div class="especificacao">—</div>
+                </div>
+                ${htmlKpiAlertasJira(resumo)}
+            `;
+
+            dashboard_main.innerHTML = `
+                <div class="dash-parte1">
+                    <div class="card-ranking-variacoes cards">
+                        <div class="titulo-card">Maior variação dos componentes</div>
+                        <div class="estado-telemetria-vazio">
+                            <strong>${escapeHtml(titulo)}</strong>
+                            <span>${escapeHtml(detalhe)}</span>
+                        </div>
+                    </div>
+                    <div class="card-uso-recursos cards">
+                        <div class="titulo-card">Uso de recursos</div>
+                        <div class="estado-telemetria-vazio">
+                            <strong>${escapeHtml(titulo)}</strong>
+                            <span>${escapeHtml(detalhe)}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="dash-parte2 especifica">
+                    ${htmlCardAlertasJira(resumo)}
+                    <div class="card-demanda-mapa-calor cards">
+                        <div class="titulo-card">Saúde por Período</div>
+                        <div class="estado-telemetria-vazio">
+                            <strong>${escapeHtml(titulo)}</strong>
+                            <span>${escapeHtml(detalhe)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            atualizarBlocoAlertasJira();
+        }
 
         function plotarDashboardEspecifica(capturas, dados) {
             mostrarKpis();
@@ -928,6 +1131,7 @@
             var contagemMais = indicadores.componenteMais
                 ? indicadores.contagem[indicadores.componenteMais.chave]
                 : { atencao: 0, critico: 0 };
+            var resumo = resumoAlertasJira();
 
             kpis.innerHTML = `
                 <div class="kpi cards">
@@ -954,13 +1158,10 @@
                     <div class="conteudo ${classeValor(maiorNivel)}">${maior ? escapeHtml(maior.componente.nome) + ' ' + formatarValor(maior.valor) : '—'}</div>
                     <div class="especificacao ${classeValor(maiorNivel)}">${maior ? formatarVariacao(maior.variacao) : '—'}</div>
                 </div>
-                ${htmlKpiAlertasJira()}
+                ${htmlKpiAlertasJira(resumo)}
             `;
 
             var ranking = htmlRankingVariacoes(linhas);
-
-            var linhasLogs = htmlLinhasAlertasJira(alertasFiltradosJira(), periodoComVariosDias());
-
             var htmlCalor = htmlMapaCalor(linhas);
 
             dashboard_main.innerHTML = `
@@ -979,28 +1180,7 @@
                     </div>
                 </div>
                 <div class="dash-parte2 especifica">
-                    <div class="card-logs cards">
-                        <div class="cabecalho-logs">
-                            <div>
-                                <div class="titulo-card">Alertas registrados</div>
-                            </div>
-                            <div class="contador-logs" id="contador_logs">${totalAlertasJira()}</div>
-                        </div>
-                        <div class="tabela-wrapper tabela-logs-wrapper">
-                            <table class="tabela-ocorrencias tabela-logs">
-                                <thead>
-                                    <tr>
-                                        <th>Hora</th>
-                                        <th>Recurso</th>
-                                        <th>Valor</th>
-                                        <th>Faixa</th>
-                                        <th>Evento</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tabela_logs">${linhasLogs}</tbody>
-                            </table>
-                        </div>
-                    </div>
+                    ${htmlCardAlertasJira(resumo)}
                     <div class="card-demanda-mapa-calor cards">
                         <div class="titulo-card">Saúde por Período</div>
                         <div class="mapa-calor" id="mapa_calor">
@@ -1009,6 +1189,7 @@
                     </div>
                 </div>
             `;
+            atualizarBlocoAlertasJira();
             plotarGraficoUsoRecursos(linhas);
         }
 

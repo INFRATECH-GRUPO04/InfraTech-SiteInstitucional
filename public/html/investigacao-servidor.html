@@ -184,7 +184,9 @@
                         </div>
                         <figure class="investigacao-grafico investigacao-grafico--dispersao">
                             <figcaption id="tituloGraficoRegressao">Regressão representativa</figcaption>
-                            <canvas id="graficoRegressao" role="img" aria-label="Gráfico de dispersão e reta de regressão"></canvas>
+                            <div class="investigacao-grafico__canvas investigacao-grafico__canvas--dispersao">
+                                <canvas id="graficoRegressao" role="img" aria-label="Gráfico de dispersão e reta de regressão"></canvas>
+                            </div>
                             <ul class="investigacao-legenda" aria-label="Legenda do gráfico de regressão">
                                 <li><i class="ponto-legenda ponto-legenda--observacao" aria-hidden="true"></i>Observações</li>
                                 <li><i class="linha-legenda linha-legenda--regressao" aria-hidden="true"></i>Reta de regressão</li>
@@ -206,7 +208,9 @@
                     <div class="investigacao-anomalias">
                         <figure class="investigacao-grafico investigacao-grafico--temporal">
                             <figcaption id="tituloGraficoAnomalias">Média temporal do conjunto · métricas selecionadas</figcaption>
-                            <canvas id="graficoAnomalias" role="img" aria-label="Evolução temporal das duas métricas selecionadas e marcações de anomalia"></canvas>
+                            <div class="investigacao-grafico__canvas investigacao-grafico__canvas--temporal">
+                                <canvas id="graficoAnomalias" role="img" aria-label="Evolução temporal das duas métricas selecionadas e marcações de anomalia"></canvas>
+                            </div>
                             <ul class="investigacao-legenda" aria-label="Legenda do gráfico temporal">
                                 <li><i class="ponto-legenda ponto-legenda--cpu" aria-hidden="true"></i><span id="legendaMetricaPrimaria">CPU</span></li>
                                 <li><i class="ponto-legenda ponto-legenda--ram" aria-hidden="true"></i><span id="legendaMetricaComparada">RAM</span></li>
@@ -239,7 +243,9 @@
                     <div class="investigacao-boxplot__corpo">
                         <figure class="investigacao-grafico investigacao-grafico--boxplot">
                             <figcaption class="visually-hidden">Distribuição da métrica no conjunto de servidores selecionados</figcaption>
-                            <canvas id="graficoBoxplot" role="img" aria-label="Diagrama de caixa comparando a distribuição da métrica entre os servidores selecionados"></canvas>
+                            <div class="investigacao-grafico__canvas investigacao-grafico__canvas--boxplot">
+                                <canvas id="graficoBoxplot" role="img" aria-label="Diagrama de caixa comparando a distribuição da métrica entre os servidores selecionados"></canvas>
+                            </div>
                         </figure>
                     </div>
                     <!-- resume as distribuições dos servidores selecionados com os dados da análise -->

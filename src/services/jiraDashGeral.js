@@ -196,6 +196,9 @@ function montarHistorico(issues, nomesPorId) {
                 valor: issue.valor == null ? null : issue.valor,
                 prioridade: prioridadeFront(issue.prioridadeNome),
                 estado: estaConcluida(issue) ? 'resolvido' : 'aberto',
+                status: issue.statusNome || null,
+                responsavel: issue.responsavel || null,
+                titulo: issue.summary || null,
                 criado_em: issue.criadoEm ? issue.criadoEm.toISOString() : null,
                 url_jira: jira.urlIssue(issue.key)
             };
