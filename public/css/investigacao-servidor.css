@@ -1,19 +1,19 @@
 /* define a paleta e as medidas usadas somente pela página de investigação */
 .pagina-investigacao {
-  --investigacao-fundo: var(--dashboard-fundo, #0b1119);
-  --investigacao-superficie: var(--fundo-card, #151e29);
-  --investigacao-superficie-interna: var(--fundo-card-alt, #101923);
-  --investigacao-borda: var(--borda-card, #293746);
-  --investigacao-texto: var(--texto-card-titulo, #f2f6fa);
-  --investigacao-texto-secundario: var(--texto-card-suave, #a6b7c7);
-  --investigacao-ciano: #00d2df;
-  --investigacao-roxo: #a855f7;
-  --investigacao-verde: #20C997;
-  --investigacao-amarelo: #F5B82E;
-  --investigacao-vermelho: #F05262;
+  --investigacao-fundo: var(--dashboard-fundo, #070d16);
+  --investigacao-superficie: var(--fundo-card, #0d1a28);
+  --investigacao-superficie-interna: var(--fundo-card-alt, #09131e);
+  --investigacao-borda: var(--borda-card, rgb(0 207 255 / 0.16));
+  --investigacao-texto: var(--texto-card-titulo, #eef5fb);
+  --investigacao-texto-secundario: var(--texto-card-suave, #9db4c6);
+  --investigacao-ciano: var(--dash-ciano, #00d8ff);
+  --investigacao-roxo: var(--dash-roxo, #a78bfa);
+  --investigacao-verde: var(--dash-ok, #22c55e);
+  --investigacao-amarelo: var(--dash-atencao, #fbbf24);
+  --investigacao-vermelho: var(--dash-critico, #ef4444);
   --investigacao-raio: var(--dashboard-raio-card, 12px);
   color: var(--investigacao-texto);
-  background: var(--investigacao-fundo);
+  background: var(--dashboard-fundo-glow, var(--investigacao-fundo));
   overflow-x: hidden;
 }
 
@@ -31,9 +31,9 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: var(--dashboard-card-gap, 12px);
+  gap: 14px;
   box-sizing: border-box;
-  padding: 12px 20px 24px;
+  padding: 16px clamp(16px, 1.8vw, 24px) 24px;
 }
 
 /* mantém o título e a explicação compactos, mas fáceis de localizar */

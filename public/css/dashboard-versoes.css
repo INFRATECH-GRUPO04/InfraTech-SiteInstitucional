@@ -1,13 +1,13 @@
 :root {
-    --fundo-caixas: #131c26;
-    --borda-caixas: #222f3e;
-    --cor-titulos: #f2f6fa;
-    --cor-subtitulos: #7c92a6;
+    --fundo-caixas: #0d1a28;
+    --borda-caixas: rgb(0 207 255 / 0.16);
+    --cor-titulos: #eef5fb;
+    --cor-subtitulos: #9db4c6;
     --cor-v1: #4da6ff;
     --cor-v2: #a78bfa;
-    --cor-critico: #f06565;
-    --cor-alerta: #f0b44c;
-    --cor-estavel: #3dd68c;
+    --cor-critico: #ef4444;
+    --cor-alerta: #fbbf24;
+    --cor-estavel: #22c55e;
 }
 
 /* Remove a margem inferior padrão (0.5em) definida em global.css para h1-h6 e p */
@@ -21,10 +21,10 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 8px 12px 14px;
-    background-color: #0b1119;
-    color: #eef4f8;
+    gap: 14px;
+    padding: 16px clamp(16px, 1.8vw, 24px) 24px;
+    background: transparent;
+    color: #eef5fb;
 }
 
 /* ----------- Cabeçalho Superior ----------- */
@@ -83,11 +83,11 @@
 .caixa-builds .builds {
     display: flex;
     align-items: flex-end;
-    gap: 12px;
+    gap: 10px;
     background-color: var(--fundo-caixas);
     border: 1px solid var(--borda-caixas);
     border-radius: 10px;
-    padding: 10px 14px;
+    padding: 6px 10px;
 }
 
 /* .A .B -> seleciona qualquer B dentro de A,

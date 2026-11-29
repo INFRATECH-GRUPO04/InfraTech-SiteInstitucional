@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>InfraTech – Monitoramento da Frota</title>
-    <link rel="icon" href="../assets/icon/logo.png" type="image/png" />
+    <link rel="icon" href="/assets/icon/logo.png" type="image/png" />
 
     <!-- Estilos globais compartilhados (ordem importa: o da página vem por último) -->
     <link rel="stylesheet" href="/css/global.css" />
@@ -37,23 +37,27 @@
     </aside>
 
     <!-- Conteúdo principal -->
-    <main class="conteudo-principal">
+    <div class="pagina-coluna">
+      <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
+      <main class="conteudo-principal">
 
-      <!-- Topo: título, data de geração e resumo da frota -->
-      <header class="fr-topo">
-        <h1 class="fr-topo__titulo">Monitoramento da Frota</h1>
+        <!-- Topo: título, data de geração e resumo da frota -->
+        <header class="dash-topo fr-topo">
+          <div class="dash-topo__esquerda">
+            <h1 class="dash-topo__titulo">Monitoramento da Frota</h1>
+          </div>
 
-        <div class="fr-topo__meta">
-          <ul class="fr-resumo-topo" aria-label="Resumo da frota">
-            <li class="fr-resumo-topo__item fr-resumo-topo__item--ok" id="topo-normais">— normais</li>
-            <li class="fr-resumo-topo__item fr-resumo-topo__item--atencao" id="topo-atencao">— atenção</li>
-            <li class="fr-resumo-topo__item fr-resumo-topo__item--critico" id="topo-critico">— crítico</li>
-            <li class="fr-resumo-topo__item fr-resumo-topo__item--offline" id="topo-offline">— offline</li>
-          </ul>
+          <div class="dash-topo__meta fr-topo__meta">
+            <ul class="fr-resumo-topo" aria-label="Resumo da frota">
+              <li class="fr-resumo-topo__item fr-resumo-topo__item--ok" id="topo-normais">— normais</li>
+              <li class="fr-resumo-topo__item fr-resumo-topo__item--atencao" id="topo-atencao">— atenção</li>
+              <li class="fr-resumo-topo__item fr-resumo-topo__item--critico" id="topo-critico">— crítico</li>
+              <li class="fr-resumo-topo__item fr-resumo-topo__item--offline" id="topo-offline">— offline</li>
+            </ul>
 
-          <time class="fr-gerado-em" id="dados-gerados">Dados gerados em —</time>
-        </div>
-      </header>
+            <time class="fr-gerado-em" id="dados-gerados">Dados gerados em —</time>
+          </div>
+        </header>
 
       <!-- Indicadores: saúde, disponibilidade, incidentes ativos e MTTR -->
       <section class="fr-linha fr-linha--indicadores" aria-label="Indicadores da frota">
@@ -182,6 +186,7 @@
       </section>
 
     </main>
+    </div>
 
     <!-- Script principal da dashboard -->
     <script src="/js/dash-geral.js"></script>

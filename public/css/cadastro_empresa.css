@@ -9,7 +9,7 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: clamp(20px, 2.5vh, 30px);
+    gap: 0;
 }
 
 /* ----------- Cabeçalho (migalhas + usuário) ----------- */

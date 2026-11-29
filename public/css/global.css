@@ -2,6 +2,7 @@
 
 /* ----------- Variáveis ----------- */
 :root {
+    color-scheme: dark;
     --cor-fundo: #050b12;
     --cor-fundo-secundario: #07101a;
     --cor-fundo-sidebar: #03080e;
@@ -28,7 +29,7 @@
 
     --fonte-principal: "Inter", sans-serif;
     --fonte-display: "Inter", sans-serif;
-    --fonte-mono: monospace;
+    --fonte-mono: "JetBrains Mono", monospace;
     --fonte-tecnica: "JetBrains Mono", monospace;
 
     --largura-max: 1200px;
@@ -502,7 +503,7 @@ input, select, textarea {
     border: 1px solid var(--cor-borda);
     border-radius: var(--raio);
     color: var(--cor-branco);
-    font-family: var(--fonte-mono);
+    font-family: var(--fonte-principal);
     font-size: 0.9rem;
     outline: none;
     transition: all var(--transicao);
@@ -761,6 +762,30 @@ input:-webkit-autofill:active {
     transition: background-color 5000s ease-in-out 0s;
 }
 
+.pagina-coluna {
+    flex: 1;
+    min-width: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body:has(.header-left) {
+    --fonte-principal: "Inter", sans-serif;
+    --fonte-display: "Inter", sans-serif;
+    --fonte-mono: "Inter", sans-serif;
+    --fonte-tecnica: "Inter", sans-serif;
+    font-family: "Inter", sans-serif;
+    background:
+        radial-gradient(1100px 520px at 78% -8%, rgb(0 207 255 / 0.08), transparent 60%),
+        #070d16;
+    color: #eef5fb;
+}
+
+body:has(.header-left) :is(button, input, select, textarea) {
+    font-family: "Inter", sans-serif;
+}
+
 body .cabecalho-padrao,
 body .barra-topo,
 body .barra-superior-painel,
@@ -773,14 +798,16 @@ body .container_main > .header {
     justify-content: space-between;
     gap: 20px;
     width: 100%;
-    height: 64px;
-    min-height: 64px;
-    flex: 0 0 64px;
+    height: 52px;
+    min-height: 52px;
+    flex: 0 0 52px;
     box-sizing: border-box;
-    padding: 12px clamp(18px, 2.5vw, 36px);
+    padding: 10px clamp(16px, 2vw, 28px);
     color: var(--cor-texto);
-    background: rgb(13 16 23 / 0.72);
-    border-bottom: 1px solid var(--cor-borda-cyan);
+    background: rgb(9 19 30 / 0.88);
+    border-bottom: 1px solid rgb(0 207 255 / 0.16);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .cabecalho-padrao__contexto {
@@ -788,9 +815,10 @@ body .container_main > .header {
     align-items: center;
     gap: 11px;
     min-width: 0;
-    font-family: var(--fonte-tecnica);
-    font-size: 12px;
-    letter-spacing: 0.025em;
+    font-family: var(--fonte-principal);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
 }
 
 .cabecalho-padrao__empresa,
@@ -801,7 +829,7 @@ body .container_main > .header {
 }
 
 .cabecalho-padrao__empresa {
-    color: var(--cor-texto-suave);
+    color: #9db4c6;
 }
 
 .cabecalho-padrao__separador {
@@ -810,7 +838,7 @@ body .container_main > .header {
 }
 
 .cabecalho-padrao__funcao {
-    color: var(--cor-cyan);
+    color: #00d8ff;
     font-weight: 600;
 }
 
@@ -820,13 +848,13 @@ body .container_main > .header {
     gap: 9px;
     flex: 0 0 auto;
     max-width: min(34vw, 280px);
-    padding: 7px 12px;
+    padding: 5px 12px;
     overflow: hidden;
     color: var(--cor-branco);
-    background: rgb(0 207 255 / 0.055);
-    border: 1px solid var(--cor-borda);
+    background: rgb(0 207 255 / 0.07);
+    border: 1px solid rgb(0 207 255 / 0.18);
     border-radius: var(--raio-pill);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
 }
 
@@ -846,69 +874,40 @@ body .container_main > .header {
 }
 
 body .intro-pagina {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     margin: 0;
-    padding: 26px 0 8px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.07);
 }
 
 body .intro-pagina h1 {
-    margin: 0 0 8px;
-    color: #f2f8fc;
+    margin: 0;
+    color: #00d8ff;
     font-family: var(--fonte-principal);
-    font-size: clamp(1.65rem, 2.4vw, 2rem);
+    font-size: clamp(1.15rem, 1.55vw, 1.5rem);
     font-weight: 700;
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
     line-height: 1.2;
-    text-transform: none;
+    text-transform: uppercase;
 }
 
 body .intro-pagina p {
-    max-width: 72ch;
+    max-width: 78ch;
     margin: 0;
-    color: #a9c1d3;
-    font-size: 14px;
-    line-height: 1.55;
-}
-
-body:has(.intro-pagina) {
-    --fonte-principal: "Inter", sans-serif;
-    --fonte-display: "Inter", sans-serif;
-    --fonte-mono: "Inter", sans-serif;
-    --fonte-tecnica: "Inter", sans-serif;
-    font-family: "Inter", sans-serif;
-}
-
-body:has(.intro-pagina) :is(button, input, select, textarea) {
-    font-family: "Inter", sans-serif;
-}
-
-body .conteudo-principal.main > .corpo-pagina > .intro-pagina {
-    padding-right: var(--margem-lateral, 32px);
-    padding-left: var(--margem-lateral, 32px);
-}
-
-body .content > .corpo-pagina > .intro-pagina {
-    padding-right: clamp(18px, 2.5vw, 36px);
-    padding-left: clamp(18px, 2.5vw, 36px);
-}
-
-body .content > .corpo-pagina > .intro-token-layout {
-    padding-right: clamp(18px, 1.7vw, 24px);
-    padding-left: clamp(18px, 1.7vw, 24px);
-}
-
-body .conteudo-empresas > .corpo-pagina > .intro-pagina {
-    padding-top: 26px;
-    padding-bottom: 22px;
+    color: #9db4c6;
+    font-size: 0.85rem;
+    line-height: 1.5;
 }
 
 body:has(.intro-pagina) .painel,
 body:has(.intro-pagina) .painel-formulario,
 body:has(.intro-pagina) .container-cadastro {
-    border: 1px solid #263946;
-    border-radius: 14px;
-    background: #101820;
-    box-shadow: none;
+    border: 1px solid rgb(0 207 255 / 0.16);
+    border-radius: 12px;
+    background: #0d1a28;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.24);
 }
 
 body:has(.intro-pagina) .corpo-pagina {
@@ -917,6 +916,7 @@ body:has(.intro-pagina) .corpo-pagina {
     display: flex;
     flex-direction: column;
     gap: 18px;
+    box-sizing: border-box;
 }
 
 body:has(.intro-pagina) .area-operacional {
@@ -929,28 +929,23 @@ body:has(.intro-pagina) .corpo-pagina > .area-operacional {
     gap: 16px;
 }
 
-body .conteudo-principal.main > .corpo-pagina {
-    padding-right: var(--margem-lateral, 32px);
-    padding-left: var(--margem-lateral, 32px);
+body .conteudo-principal.main > .corpo-pagina,
+body .conteudo-principal.pagina-cadastro-host > .corpo-pagina,
+body .conteudo-empresas > .corpo-pagina {
+    padding: 18px clamp(16px, 2.2vw, 32px) 0;
 }
 
 body .conteudo-principal.main .corpo-pagina .fluxo {
     width: 100%;
 }
 
-body .content > .corpo-pagina > .intro-pagina {
-    padding-right: clamp(18px, 3vw, 46px);
-    padding-left: clamp(18px, 3vw, 46px);
-}
-
 body .conteudo-empresas {
-    padding-right: clamp(18px, 3vw, 46px);
-    padding-left: clamp(18px, 3vw, 46px);
+    padding: 0 0 60px;
 }
 
 body .conteudo-principal.pagina-cadastro-host {
-    gap: 16px;
-    padding: 0 clamp(18px, 3vw, 46px) 60px;
+    gap: 0;
+    padding: 0 0 60px;
 }
 
 body.pagina-modificar-funcionario .conteudo-painel {
@@ -966,7 +961,7 @@ body.pagina-modificar-funcionario .conteudo-painel {
     body .container_main > .header {
         align-items: center;
         gap: 10px;
-        padding: 12px 16px;
+        padding: 10px 16px;
     }
 
     .cabecalho-padrao__contexto {
@@ -982,12 +977,12 @@ body.pagina-modificar-funcionario .conteudo-painel {
 
     .cabecalho-padrao__usuario {
         max-width: 42%;
-        padding: 6px 9px;
+        padding: 5px 9px;
         font-size: 12px;
     }
 
     body .intro-pagina {
-        padding-top: 20px;
+        padding-top: 0;
     }
 }
 
@@ -1035,14 +1030,18 @@ body.pagina-modificar-funcionario .conteudo-painel {
         left: calc(min(240px, 86vw) - 54px);
     }
 
+    .pagina-coluna,
     .conteudo-principal,
     .conteudo-empresas,
     .container_main,
     .content,
     .conteudo-painel,
     .principal {
+        width: 100%;
         min-width: 0;
         max-width: 100%;
+        height: auto;
+        min-height: 0;
     }
 
     .cabecalho-padrao,
@@ -1052,20 +1051,17 @@ body.pagina-modificar-funcionario .conteudo-painel {
     .container_main > .header {
         min-width: 0;
         height: auto;
-        min-height: 64px;
+        min-height: 52px;
+        flex: 0 0 auto;
         flex-wrap: wrap;
     }
 }
 
 /* Reduz paddings e impede campos, tabelas e controles de criarem rolagem lateral. */
 @media (max-width: 600px) {
-    .conteudo-principal,
-    .conteudo-principal.pagina-cadastro-host {
-        padding-right: 14px;
-        padding-left: 14px;
-    }
-
-    .conteudo-empresas {
+    .conteudo-principal.pagina-cadastro-host > .corpo-pagina,
+    .conteudo-empresas > .corpo-pagina,
+    .conteudo-principal.main > .corpo-pagina {
         padding-right: 14px;
         padding-left: 14px;
     }

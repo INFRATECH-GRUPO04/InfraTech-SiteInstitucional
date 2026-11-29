@@ -2,7 +2,6 @@
 body.pagina-servidores {
     display: flex;
     min-height: 100vh;
-    background-color: var(--cor-fundo, #050b12);
     margin: 0;
     overflow-x: hidden;
 }
@@ -10,7 +9,6 @@ body.pagina-servidores {
 .conteudo-principal {
     flex: 1;
     min-width: 0;
-    padding: 24px 36px 60px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -408,8 +406,8 @@ body.pagina-servidores {
         flex-direction: column;
     }
 
-    .conteudo-principal {
-        padding: 20px 16px 40px;
+    .conteudo-principal.pagina-cadastro-host > .corpo-pagina {
+        padding: 16px 16px 0;
     }
 }
 
@@ -449,6 +447,10 @@ body.pagina-servidores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
     align-items: start;
+}
+
+.grade-paineis-teste > .painel-formulario {
+    min-width: 0;
 }
 
 @media (max-width: 1100px) {
@@ -513,6 +515,7 @@ body.pagina-servidores {
 
 /* Item selecionável com bolinha (radio) */
 .item-servidor-opcao {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -538,6 +541,12 @@ body.pagina-servidores {
 
 .item-servidor-opcao input[type="radio"] {
     position: absolute;
+    width: 0;
+    height: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
     opacity: 0;
     pointer-events: none;
 }

@@ -34,7 +34,7 @@
     </aside>
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="conteudo-principal">
+    <main class="conteudo-principal pagina-cadastro-host">
         <div class="barra-superior-painel">
             <div class="migalhas">
                 <span class="text-muted">Servidores</span> / <span>Modificar Recursos</span>
@@ -45,11 +45,14 @@
             </div>
         </div>
 
-        <div class="titulo-pagina">
-            <span class="destaque">|</span> MODIFICAR RECURSOS
-        </div>
+        <div class="corpo-pagina">
+            <header class="intro-pagina">
+                <h1>Modificar servidor</h1>
+                <p>Gerencie os dados do host, gere a chave de acesso do agente e ajuste os limites de telemetria dos componentes.</p>
+            </header>
 
-        <div class="painel-formulario">
+            <div class="area-operacional">
+                <div class="painel-formulario">
             <div class="cabecalho-painel">
                 <img src="../../../assets/icon/logo_server.png" alt="Servidor">
                 <div>
@@ -85,7 +88,7 @@
                     Esta chave é utilizada pelo script de coleta para autenticar este servidor. Ao gerar uma nova chave, a anterior é invalidada.
                 </p>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                    <input type="text" class="controle-formulario" id="chave_servidor_input" readonly placeholder="Selecione um servidor e clique em 'Gerar Nova Chave'" style="flex: 1; min-width: 250px; font-family: monospace; letter-spacing: 0.5px; background: rgba(255,255,255,0.04);">
+                    <input type="text" class="controle-formulario" id="chave_servidor_input" readonly placeholder="Selecione um servidor e clique em 'Gerar Nova Chave'" style="flex: 1 1 220px; min-width: 0; letter-spacing: 0.3px; background: rgba(255,255,255,0.04);">
                     <button type="button" class="btn-cyan" id="btn_copiar_chave" onclick="copiarChaveServidor()" style="white-space: nowrap;" disabled>Copiar</button>
                     <button type="button" class="btn-cyan" onclick="gerarChaveServidor()" style="white-space: nowrap;">Gerar Nova Chave</button>
                 </div>
@@ -106,6 +109,8 @@
             <div class="acoes-rodape">
                 <button type="button" class="btn-danger" onclick="excluirServidor()">Excluir Servidor</button>
                 <button type="button" class="btn-cyan" onclick="atualizarServidor()">Salvar Alterações</button>
+            </div>
+                </div>
             </div>
         </div>
     </main>

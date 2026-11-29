@@ -70,6 +70,11 @@ body.dashboard-compartilhada .header-left * {
   font-family: var(--fonte-principal) !important;
 }
 
+body.dashboard-compartilhada .cabecalho-padrao {
+  background: rgb(9 19 30 / 0.88);
+  border-bottom: 1px solid rgb(0 207 255 / 0.16);
+}
+
 .dashboard-welcome {
   display: flex;
   align-items: center;
@@ -306,7 +311,7 @@ body.dashboard-compartilhada :is(.panorama, .kpi-grid, .status-servidores, .bloc
     overflow: visible;
   }
 
-  body.dashboard-compartilhada :is(.conteudo, .principal, .conteudo-principal, .container-dash) {
+  body.dashboard-compartilhada :is(.conteudo, .principal, .conteudo-principal, .container-dash, .pagina-coluna) {
     width: 100%;
     min-width: 0;
     height: auto;
@@ -380,30 +385,84 @@ body.dashboard-compartilhada :is(.panorama, .kpi-grid, .status-servidores, .bloc
   }
 }
 
-/* Paleta escura compartilhada pelas dashboards. */
+/* Paleta escura compartilhada pelas dashboards (alinhada ao padrão Monitoramento da Frota). */
 body.dashboard-compartilhada {
-  --dashboard-fundo: #0b1119;
-  --fundo-card: #151e29;
-  --fundo-card-alt: #101923;
-  --borda-card: #293746;
-  --texto-card-titulo: #f2f6fa;
+  --dashboard-fundo: #070d16;
+  --dashboard-fundo-glow: radial-gradient(1100px 520px at 78% -8%, rgb(0 207 255 / 0.08), transparent 60%), #070d16;
+  --fundo-card: #0d1a28;
+  --fundo-card-alt: #09131e;
+  --borda-card: rgb(0 207 255 / 0.16);
+  --borda-card-suave: rgb(255 255 255 / 0.07);
+  --texto-card-titulo: #eef5fb;
   --texto-card-corpo: #d0dbe5;
-  --texto-card-suave: #a6b7c7;
-  --texto-card-apagado: #8da1b3;
-  --cor-card: #151e29;
-  --cor-borda-card: #293746;
-  --cor-linha-tabela: #293746;
-  --cor-texto-card: #f2f6fa;
-  --cor-texto-card-suave: #c1cfda;
-  --cor-rotulo: #a0b2c2;
-  --texto-escuro: #f2f6fa;
-  --texto-suave: #a6b7c7;
-  --texto-mudo: #91a5b7;
-  --cor-texto-suave: #a6b7c7;
-  --cor-topbar: #101923;
-  --sombra-card: 0 8px 24px rgb(0 0 0 / 0.22);
-  background: #0b1119;
-  color: #eef4f8;
+  --texto-card-suave: #9db4c6;
+  --texto-card-apagado: #6f8aa0;
+  --dash-ciano: #00d8ff;
+  --dash-ok: #22c55e;
+  --dash-atencao: #fbbf24;
+  --dash-critico: #ef4444;
+  --dash-offline: #8b98a5;
+  --dash-roxo: #a78bfa;
+  --cor-card: #0d1a28;
+  --cor-borda-card: rgb(0 207 255 / 0.16);
+  --cor-linha-tabela: rgb(255 255 255 / 0.08);
+  --cor-texto-card: #eef5fb;
+  --cor-texto-card-suave: #9db4c6;
+  --cor-rotulo: #9db4c6;
+  --texto-escuro: #eef5fb;
+  --texto-suave: #9db4c6;
+  --texto-mudo: #6f8aa0;
+  --cor-texto-suave: #92abbd;
+  --cor-topbar: #09131e;
+  --sombra-card: 0 8px 24px rgb(0 0 0 / 0.24);
+  background: var(--dashboard-fundo-glow);
+  color: #eef5fb;
+}
+
+/* Topo compacto em 1 linha compartilhado pelas 6 dashboards */
+body.dashboard-compartilhada .dash-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  min-height: 40px;
+}
+
+body.dashboard-compartilhada .dash-topo__esquerda {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+body.dashboard-compartilhada .dash-topo__titulo {
+  margin: 0;
+  color: var(--dash-ciano, #00d8ff);
+  font-size: clamp(1.15rem, 1.55vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+body.dashboard-compartilhada .dash-topo__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: var(--texto-card-suave, #9db4c6);
+  font-size: 0.82rem;
+}
+
+body.dashboard-compartilhada .dash-topo__hora {
+  color: var(--texto-card-suave, #9db4c6);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 body.dashboard-compartilhada :is(
@@ -411,10 +470,10 @@ body.dashboard-compartilhada :is(
   .indicador, .container-titulo, .container-grafico-recursos,
   .container-rede, .container-matriz-calor, .painel-logs
 ) {
-  color: #eef4f8;
-  background: #151e29;
-  border-color: #293746;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  color: #eef5fb;
+  background: var(--fundo-card);
+  border-color: var(--borda-card);
+  box-shadow: var(--sombra-card);
 }
 
 body.dashboard-compartilhada :is(

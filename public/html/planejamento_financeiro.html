@@ -6,7 +6,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Planejamento Financeiro | InfraTech</title>
-  <link rel="icon" href="../assets/icon/logo.png" type="image/png" />
+  <link rel="icon" href="/assets/icon/logo.png" type="image/png" />
 
   <link rel="stylesheet" href="/css/global.css" />
   <link rel="stylesheet" href="/css/dashboard-global.css" />
@@ -36,35 +36,26 @@
     </aside>
 
   <!-- Conteúdo principal -->
+  <div class="pagina-coluna">
+  <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
   <main class="conteudo-principal">
 
-    <header class="dashboard-welcome">
-      <h1 class="dashboard-welcome__titulo">
-        BEM-VINDO, <span id="nome_usuario">USUÁRIO</span>
-        <span class="dashboard-welcome__cargo">(<span id="cargo_usuario">GESTOR</span>)</span>
-      </h1>
-      <div class="dashboard-welcome__meta">
+    <header class="dash-topo">
+      <div class="dash-topo__esquerda">
+        <h1 class="dash-topo__titulo">Planejamento Financeiro</h1>
+        <span class="plan-topo__atualizacao">
+          Atualizado por <strong id="nome-gestor">Alberto Santos</strong> em <strong id="data-cadastro">10/11/2026</strong>
+        </span>
+      </div>
+      <div class="dash-topo__meta">
         <span class="plan-selo plan-selo--online"><span class="plan-selo__ponto"></span><span
             id="fisicos-online">6</span> físicos online</span>
-        <time class="dashboard-welcome__hora" id="relogio"></time>
-      </div>
-    </header>
-
-    <section class="plan-introducao">
-      <div class="plan-introducao__texto">
-        <h2 class="plan-introducao__titulo">Planejamento Financeiro</h2>
-        <p class="plan-introducao__descricao">
-          Última atualização por <strong id="nome-gestor">Alberto Santos</strong>
-          em <strong id="data-cadastro">10/11/2026</strong>: custos, capacidade, crescimento,
-          orçamento, custo de expansão e meta de uso.
-        </p>
-      </div>
-      <div class="plan-introducao__acoes">
         <button type="button" class="plan-botao plan-botao--contorno" id="btn-premissas-topo">Premissas</button>
         <button type="button" class="plan-botao plan-botao--principal" id="btn-gerar-relatorio">Gerar relatório
           IA</button>
+        <time class="dash-topo__hora" id="relogio"></time>
       </div>
-    </section>
+    </header>
 
     <!-- Billing: custo, receita, lucro e retorno -->
     <section class="plan-faturamento" aria-label="Billing e rentabilidade">
@@ -229,6 +220,7 @@
       </article>
     </section>
   </main>
+  </div>
 
   <!-- Modal de premissas -->
   <div class="plan-modal" id="modal-premissas" hidden>
@@ -370,7 +362,7 @@
         <article class="plan-folha" id="folha-relatorio">
           <header class="plan-folha__cabecalho">
             <div class="plan-folha__marca">
-              <img src="../assets/icon/logo.png" alt="InfraTech">
+              <img src="/assets/icon/logo.png" alt="InfraTech">
               <div>
                 <span class="plan-folha__eyebrow">INFRATECH · RELATÓRIO EXECUTIVO DE FINOPS &amp; CAPACIDADE</span>
                 <h1 id="rel-titulo">Relatório Executivo de Infraestrutura</h1>

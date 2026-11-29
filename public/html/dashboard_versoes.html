@@ -4,15 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/global.css">
-    <link rel="stylesheet" href="../css/painel.css">
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/painel.css">
     <script src="/js/permissoes.js"></script>
     <script src="/js/sessao.js"></script>
-    <link rel="stylesheet" href="../css/dashboard-global.css">
-    <link rel="stylesheet" href="../css/dashboard-versoes.css">
+    <link rel="stylesheet" href="/css/dashboard-global.css">
+    <link rel="stylesheet" href="/css/dashboard-versoes.css">
 
     <title>Dashboard de Versões | InfraTech</title>
-    <link rel="icon" href="/public/assets/icon/logo.png" type="image/png" />
+    <link rel="icon" href="/assets/icon/logo.png" type="image/png" />
 </head>
 
 <body class="pagina-painel dashboard-compartilhada">
@@ -32,50 +32,40 @@
         </div>
     </aside>
 
+    <div class="pagina-coluna">
+    <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
     <div class="container-dashboard">
-        <div class="container-cabecalho-dash">
-            <div class="barra-bem-vindo">
-                <div>
-                    <h4 id="boas-vindas-qa">BEM-VINDO, ENGENHEIRO DE QA</h4>
-                </div>
+        <header class="dash-topo">
+            <div class="dash-topo__esquerda">
+                <h1 class="dash-topo__titulo">Comparativo de Versões</h1>
             </div>
-            <div class="caixa-titulo">
-                <div class="titulo-dash">
-                    <div class="primeiro-titulo">
-                        <h2>Comparativo entre versões do jogo</h2>
-                    </div>
-                    <div class="barra-bem-vindo">
-                        <h5>Detecte sinais de vazamento e regressões de recursos antes da liberação oficial.</h5>
-                    </div>
-                </div>
-                <div class="caixa-builds">
-                    <div class="builds">
-                        <div class="seletor">
-                            <div class="titulo_build">
-                                <h5>BUILD BASE · BASELINE (V1)</h5>
-                            </div>
-                            <div class="nome-build1">
-                                <h4><select id="select-v1" class="select-build" aria-label="Servidor Baseline (V1)">
-                                        <option value="">Carregando...</option>
-                                    </select></h4>
-                            </div>
+            <div class="dash-topo__meta caixa-builds">
+                <div class="builds">
+                    <div class="seletor">
+                        <div class="titulo_build">
+                            <h5>BASELINE (V1)</h5>
                         </div>
-                        <div class="seta btn-inverter-builds" id="btn-inverter-builds"
-                            title="Inverter Baseline e Candidata">⇄</div>
-                        <div class="seletor">
-                            <div class="titulo_build">
-                                <h5>BUILD CANDIDATA (V2)</h5>
-                            </div>
-                            <div class="nome-build2">
-                                <h4><select id="select-v2" class="select-build" aria-label="Servidor Candidata (V2)">
-                                        <option value="">Carregando...</option>
-                                    </select></h4>
-                            </div>
+                        <div class="nome-build1">
+                            <h4><select id="select-v1" class="select-build" aria-label="Servidor Baseline (V1)">
+                                    <option value="">Carregando...</option>
+                                </select></h4>
+                        </div>
+                    </div>
+                    <div class="seta btn-inverter-builds" id="btn-inverter-builds"
+                        title="Inverter Baseline e Candidata">⇄</div>
+                    <div class="seletor">
+                        <div class="titulo_build">
+                            <h5>CANDIDATA (V2)</h5>
+                        </div>
+                        <div class="nome-build2">
+                            <h4><select id="select-v2" class="select-build" aria-label="Servidor Candidata (V2)">
+                                    <option value="">Carregando...</option>
+                                </select></h4>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </header>
 
         <div class="container-kpi">
             <div class="caixa-kpi">
@@ -312,8 +302,9 @@
             </div>
         </div>
     </div>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="../js/dashboard-versoes.js"></script>
+    <script src="/js/dashboard-versoes.js"></script>
 </body>
 </html>

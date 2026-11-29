@@ -9,12 +9,13 @@
   <link rel="icon" href="/assets/icon/logo.png">
   <link rel="stylesheet" href="/css/global.css">
   <link rel="stylesheet" href="/css/painel.css">
+  <link rel="stylesheet" href="/css/dashboard-global.css">
   <script src="/js/permissoes.js"></script>
   <script src="/js/sessao.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="/css/dashboard_noc.css">
 </head>
-<body class="pagina-painel pagina-noc">
+<body class="pagina-painel dashboard-compartilhada pagina-noc">
 
   <!-- Ícones SVG inline -->
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -53,22 +54,15 @@
     </aside>
 
   <main class="conteudo-painel">
-    <header class="barra-superior-painel">
-      <div class="migalhas"><span class="text-muted">InfraTech</span> / <span>Dashboard NOC</span></div>
-      <div class="usuario-sessao"><span class="ponto-status"></span><span id="nome_usuario" class="nome-usuario">Analista NOC</span></div>
-    </header>
-
+    <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
     <div class="noc-shell">
-      <div class="noc-heading">
-        <div>
-          <div class="noc-heading-title">
-            <h1>Monitoramento e Triagem NOC</h1>
-            <span class="noc-source-badge" id="data-source-badge">Carregando fonte...</span>
-          </div>
-          <p>Visão contínua da frota por servidor. Clique em qualquer servidor para abrir a investigação detalhada.</p>
+      <header class="dash-topo noc-heading">
+        <div class="dash-topo__esquerda noc-heading-title">
+          <h1 class="dash-topo__titulo">Central NOC</h1>
+          <span class="noc-source-badge" id="data-source-badge">Carregando fonte...</span>
         </div>
 
-        <div class="noc-top-actions">
+        <div class="dash-topo__meta noc-top-actions">
           <button type="button" class="noc-live-pill" id="btn-toggle-autorefresh" title="Pausar ou retomar atualização automática">
             <span class="live-dot" id="live-dot"></span>
             <span id="autorefresh-label">Atualização automática · 30s</span>
@@ -82,7 +76,7 @@
             <span id="tv-mode-label">Modo TV</span>
           </button>
         </div>
-      </div>
+      </header>
 
       <!-- 1. DESTAQUES ACIONÁVEIS (sem agregações genéricas) -->
       <section class="noc-highlights" aria-label="Destaques operacionais da frota">

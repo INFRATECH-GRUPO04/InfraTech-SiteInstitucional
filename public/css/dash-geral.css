@@ -39,8 +39,8 @@ body.pagina-dash-geral .conteudo-principal {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 22px clamp(16px, 1.8vw, 28px) 36px;
+  gap: 14px;
+  padding: 16px clamp(16px, 1.8vw, 24px) 24px;
   background: transparent;
 }
 
@@ -79,30 +79,6 @@ body.pagina-dash-geral .conteudo-principal h3 {
 .fr-ico--critico { width: 20px; height: 20px; color: var(--fr-critico); }
 
 /* ---------- Topo ---------- */
-.fr-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-}
-
-.fr-topo__titulo {
-  color: var(--fr-ciano);
-  font-size: clamp(1.25rem, 1.7vw, 1.6rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.fr-topo__meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-
 .fr-resumo-topo {
   display: flex;
   align-items: center;

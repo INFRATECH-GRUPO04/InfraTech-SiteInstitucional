@@ -1,24 +1,24 @@
 :root {
   color-scheme: dark;
-  --noc-bg: var(--dashboard-fundo, #0b1119);
-  --noc-panel: var(--fundo-card, #151e29);
-  --noc-panel-alt: var(--fundo-card-alt, #101923);
-  --noc-border: var(--borda-card, #293746);
-  --noc-line: #293746;
-  --noc-text: var(--texto-card-titulo, #f2f6fa);
-  --noc-muted: var(--texto-card-suave, #a6b7c7);
-  --noc-cyan: #00d2df;
-  --noc-purple: #a855f7;
-  --noc-red: #F05262;
-  --noc-yellow: #F5B82E;
-  --noc-green: #20C997;
+  --noc-bg: var(--dashboard-fundo, #070d16);
+  --noc-panel: var(--fundo-card, #0d1a28);
+  --noc-panel-alt: var(--fundo-card-alt, #09131e);
+  --noc-border: var(--borda-card, rgb(0 207 255 / 0.16));
+  --noc-line: rgb(255 255 255 / 0.08);
+  --noc-text: var(--texto-card-titulo, #eef5fb);
+  --noc-muted: var(--texto-card-suave, #9db4c6);
+  --noc-cyan: var(--dash-ciano, #00d8ff);
+  --noc-purple: var(--dash-roxo, #a78bfa);
+  --noc-red: var(--dash-critico, #ef4444);
+  --noc-yellow: var(--dash-atencao, #fbbf24);
+  --noc-green: var(--dash-ok, #22c55e);
 }
 
 * { box-sizing: border-box; }
 
 body.pagina-painel.pagina-noc {
   margin: 0;
-  background: var(--noc-bg);
+  background: var(--dashboard-fundo-glow, var(--noc-bg));
   color: var(--noc-text);
   font-family: inherit;
   font-size: 15px;
@@ -26,41 +26,39 @@ body.pagina-painel.pagina-noc {
 }
 
 body.pagina-noc .conteudo-painel {
-  background: var(--noc-bg);
+  background: transparent;
   min-width: 0;
   flex: 1;
-  padding-bottom: 48px;
+  padding: 0;
+  gap: 0;
 }
 
 .noc-shell {
   width: 100%;
   max-width: 1560px;
   margin: 0 auto;
-  padding: 18px 24px 36px;
+  padding: 16px clamp(16px, 1.8vw, 24px) 24px;
 }
 
 .noc-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .noc-heading-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 10px 14px;
 }
 
 .noc-heading h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: clamp(1.15rem, 1.55vw, 1.5rem);
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.4px;
-  color: var(--noc-text);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--noc-cyan);
 }
 
 .noc-heading p {
@@ -843,6 +841,7 @@ body.pagina-noc .conteudo-painel {
 
 /* Modo TV: oculta sidebar e barra superior para aproveitar a tela toda */
 body.pagina-noc.is-tv-mode .header-left,
+body.pagina-noc.is-tv-mode .cabecalho-padrao,
 body.pagina-noc.is-tv-mode .barra-superior-painel {
   display: none;
 }

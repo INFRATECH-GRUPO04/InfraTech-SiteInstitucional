@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/assets/icon/logo.png">
     <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/dashboard-global.css">
     <link rel="stylesheet" href="/css/dashboard_sarah.css">
 
     <script src="/js/permissoes.js"></script>
@@ -13,7 +15,7 @@
     <title>InfraTech | Investigação e Confiabilidade</title>
 </head>
 
-<body>
+<body class="pagina-sarah dashboard-compartilhada">
     <!-- BARRA LATERAL -->
             <aside class="header-left" aria-label="Navegação principal">
         <div class="logo">
@@ -29,10 +31,14 @@
         </div>
     </aside>
 
+    <div class="pagina-coluna">
+    <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
     <div class="main">
-        <div class="barra-superior">
-            <div class="titulo-pagina">Dashboard de Investigação e Confiabilidade</div>
-            <div class="filtros">
+        <header class="dash-topo barra-superior">
+            <div class="dash-topo__esquerda">
+                <h1 class="dash-topo__titulo">Investigação e Confiabilidade</h1>
+            </div>
+            <div class="dash-topo__meta filtros">
                 <div class="box-filtro">
                     <span class="label-filtro">Servidor</span>
                     <select class="filtro" name="servidores" id="filtro_servidor">
@@ -48,7 +54,7 @@
                     <input type="date" class="filtro" name="data_final" id="filtro_data_final">
                 </div>
             </div>
-        </div>
+        </header>
 
         <div class="corpo-dashboard" id="corpo_dashboard">
             <div class="kpis" id="kpis">
@@ -155,6 +161,7 @@
                 </div>
             </div>
         </div>
+    </div>
     </div>
 
 

@@ -5,30 +5,43 @@
  */
 
 body.pagina-planejamento-financeiro {
-  --plan-fundo: #050b16;
-  --plan-cartao: #151e29;
-  --plan-cartao-alt: #101923;
-  --plan-borda: #293746;
-  --plan-texto: #eef4f8;
-  --plan-texto-suave: #a6b7c7;
-  --plan-texto-mudo: #8da1b3;
-  --plan-ciano: #00cfff;
+  --plan-fundo: var(--dashboard-fundo, #070d16);
+  --plan-cartao: var(--fundo-card, #0d1a28);
+  --plan-cartao-alt: var(--fundo-card-alt, #09131e);
+  --plan-borda: var(--borda-card, rgb(0 207 255 / 0.16));
+  --plan-texto: var(--texto-card-titulo, #eef5fb);
+  --plan-texto-suave: var(--texto-card-suave, #9db4c6);
+  --plan-texto-mudo: var(--texto-card-apagado, #6f8aa0);
+  --plan-ciano: var(--dash-ciano, #00d8ff);
   --plan-ciano-fraco: rgb(0 207 255 / 0.1);
-  --plan-verde: #6ee7a8;
-  --plan-ambar: #fbbf24;
-  --plan-vermelho: #fda4af;
+  --plan-verde: var(--dash-ok, #22c55e);
+  --plan-ambar: var(--dash-atencao, #fbbf24);
+  --plan-vermelho: var(--dash-critico, #ef4444);
 
   display: flex;
   min-height: 100vh;
-  background: var(--plan-fundo);
+  background: var(--dashboard-fundo-glow, var(--plan-fundo));
   color: var(--plan-texto);
 }
 
 body.pagina-planejamento-financeiro .conteudo-principal {
   flex: 1;
   min-width: 0;
-  padding: 14px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px clamp(16px, 1.8vw, 24px) 24px;
   box-sizing: border-box;
+}
+
+.plan-topo__atualizacao {
+  color: var(--plan-texto-suave);
+  font-size: 0.78rem;
+}
+
+.plan-topo__atualizacao strong {
+  color: var(--plan-texto);
+  font-weight: 600;
 }
 
 body.pagina-planejamento-financeiro :is(h1, h2, h3, p) {

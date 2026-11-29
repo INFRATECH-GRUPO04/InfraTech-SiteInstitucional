@@ -31,22 +31,15 @@
     </aside>
 
     <div class="container-dash">
-        <header class="dashboard-welcome">
-            <div class="dashboard-welcome__principal">
-                <h1 class="dashboard-welcome__titulo">
-                    Bem-vindo, <span id="nome_usuario">Usuário</span>
-                    <span class="dashboard-welcome__cargo">(<span id="cargo_usuario">ANALISTA DE TELEMETRIA</span>)</span>
-                </h1>
-            </div>
-            <div class="dashboard-welcome__meta">
-                <span>InfraTech · Investigação</span>
-                <time class="dashboard-welcome__hora" id="relogio"></time>
-            </div>
-        </header>
-
+        <div class="cabecalho-padrao" aria-label="Contexto da página"></div>
         <main class="investigacao-conteudo" id="conteudoInvestigacao" data-estado="carregando" aria-busy="true">
-            <header class="investigacao-introducao">
-                <h1>Investigação e Diagnóstico do Servidor</h1>
+            <header class="dash-topo">
+                <div class="dash-topo__esquerda">
+                    <h1 class="dash-topo__titulo">Investigação e Diagnóstico</h1>
+                </div>
+                <div class="dash-topo__meta">
+                    <time class="dash-topo__hora" id="relogio"></time>
+                </div>
             </header>
 
             <section class="investigacao-filtros" aria-label="Filtros da investigação">
