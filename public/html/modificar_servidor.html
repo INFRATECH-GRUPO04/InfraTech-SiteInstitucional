@@ -52,6 +52,9 @@
             </header>
 
             <div class="area-operacional">
+                <!-- Banner de Feedback (Sucesso / Erro) -->
+                <div id="banner_feedback" class="banner-feedback" role="alert" hidden></div>
+
                 <div class="painel-formulario">
             <div class="cabecalho-painel">
                 <img src="../../../assets/icon/logo_server.png" alt="Servidor">
@@ -114,6 +117,19 @@
             </div>
         </div>
     </main>
+
+    <dialog id="dlg_confirmar_servidor" class="modal-servidor" aria-labelledby="confirmar_servidor_titulo">
+        <div class="modal-servidor__cabecalho">
+            <h3 class="modal-servidor__titulo" id="confirmar_servidor_titulo">Confirmar ação</h3>
+        </div>
+        <div class="modal-servidor__corpo">
+            <p id="confirmar_servidor_texto" class="modal-servidor__texto"></p>
+        </div>
+        <div class="modal-servidor__rodape">
+            <button type="button" class="botao-aba" id="btn_confirmar_servidor_cancelar">Cancelar</button>
+            <button type="button" class="btn-cyan" id="btn_confirmar_servidor_ok">Confirmar</button>
+        </div>
+    </dialog>
 
     <script src="/js/modificar_servidor.js"></script>
 </body>

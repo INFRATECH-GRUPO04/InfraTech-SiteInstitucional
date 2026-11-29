@@ -2,6 +2,7 @@ const API_SERVIDOR_TESTE = "/servidorTeste";
 
 let servidorSelecionadoParaTeste = null;
 let servidorSelecionadoParaRemover = null;
+let temporizadorFeedback = null;
 
 document.addEventListener("DOMContentLoaded", () => {
     carregarTodasListas();
@@ -26,11 +27,18 @@ function obterHeaders() {
 
 function exibirFeedback(mensagem, tipo = "sucesso") {
     const banner = document.getElementById("banner_feedback");
+    if (!banner) return;
+
+    clearTimeout(temporizadorFeedback);
     banner.textContent = mensagem;
     banner.className = `banner-feedback ${tipo}`;
     banner.hidden = false;
 
     banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    temporizadorFeedback = setTimeout(() => {
+        banner.hidden = true;
+    }, 5000);
 }
 
 function limparCamposETela() {
@@ -74,6 +82,11 @@ async function carregarServidoresDisponiveis() {
         }
 
         const servidores = await resposta.json();
+        const contadorDisponiveis = document.getElementById("contador_disponiveis");
+        if (contadorDisponiveis) {
+            const qtd = Array.isArray(servidores) ? servidores.length : 0;
+            contadorDisponiveis.textContent = `${qtd} ${qtd === 1 ? "disponível" : "disponíveis"}`;
+        }
         renderizarListaServidores(
             container,
             servidores,
@@ -109,6 +122,11 @@ async function carregarServidoresDeTeste() {
         }
 
         const servidoresTeste = await resposta.json();
+        const contadorTeste = document.getElementById("contador_teste");
+        if (contadorTeste) {
+            const qtd = Array.isArray(servidoresTeste) ? servidoresTeste.length : 0;
+            contadorTeste.textContent = `${qtd} em teste`;
+        }
         renderizarListaServidores(
             container,
             servidoresTeste,

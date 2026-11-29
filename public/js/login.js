@@ -5,7 +5,7 @@ async function entrar() {
     const card = document.getElementById('cardErro');
     const mensagem = document.getElementById('mensagem_erro');
     function informar(texto, sucesso = false) {
-        if (!card || !mensagem) return alert(texto);
+        if (!card || !mensagem) return;
         card.style.display = 'block';
         card.style.borderColor = sucesso ? 'var(--cor-sucesso, #05df72)' : 'var(--cor-perigo, #ff3366)';
         mensagem.textContent = texto;

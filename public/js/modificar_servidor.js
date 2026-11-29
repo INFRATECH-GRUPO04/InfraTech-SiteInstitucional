@@ -5,6 +5,65 @@
  */
 let listaComponentesServidor = [];
 let listaServidoresCadastrados = [];
+let temporizadorFeedback = null;
+let temporizadorCopiaChave = null;
+
+function exibirFeedback(mensagem, tipo = "erro") {
+    const banner = document.getElementById("banner_feedback");
+    if (!banner) return;
+
+    clearTimeout(temporizadorFeedback);
+    banner.textContent = mensagem;
+    banner.className = `banner-feedback ${tipo}`;
+    banner.hidden = false;
+    banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    temporizadorFeedback = setTimeout(() => {
+        banner.hidden = true;
+    }, 5000);
+}
+
+function pedirConfirmacaoServidor({ titulo, texto, rotuloConfirmar = "Confirmar", perigo = false }) {
+    const dialog = document.getElementById("dlg_confirmar_servidor");
+    const tituloEl = document.getElementById("confirmar_servidor_titulo");
+    const textoEl = document.getElementById("confirmar_servidor_texto");
+    const btnOk = document.getElementById("btn_confirmar_servidor_ok");
+    const btnCancelar = document.getElementById("btn_confirmar_servidor_cancelar");
+
+    if (!dialog || !tituloEl || !textoEl || !btnOk || !btnCancelar) {
+        return Promise.resolve(false);
+    }
+
+    tituloEl.textContent = titulo;
+    textoEl.textContent = texto;
+    btnOk.textContent = rotuloConfirmar;
+    btnOk.className = perigo ? "btn-danger" : "btn-cyan";
+
+    return new Promise((resolve) => {
+        function finalizar(confirmado) {
+            btnOk.removeEventListener("click", aoConfirmar);
+            btnCancelar.removeEventListener("click", aoCancelar);
+            dialog.removeEventListener("cancel", aoCancelar);
+            if (dialog.open) dialog.close();
+            resolve(confirmado);
+        }
+
+        function aoConfirmar() {
+            finalizar(true);
+        }
+
+        function aoCancelar(evento) {
+            if (evento && evento.type === "cancel") evento.preventDefault();
+            finalizar(false);
+        }
+
+        btnOk.addEventListener("click", aoConfirmar);
+        btnCancelar.addEventListener("click", aoCancelar);
+        dialog.addEventListener("cancel", aoCancelar);
+        dialog.showModal();
+        btnCancelar.focus();
+    });
+}
 
 /* Mostra uma mensagem simples dentro da área de componentes quando não há dados
  * para apresentar ou quando uma consulta à API falha.
@@ -219,14 +278,21 @@ async function atualizarServidor() {
     const localizacao = document.getElementById("mod_localizacao_servidor") 
         ? document.getElementById("mod_localizacao_servidor").value.trim() 
         : "";
-    if (!idServidor) return alert("Selecione um servidor.");
-    if (!nome) return alert("Preencha o nome do servidor.");
+    if (!idServidor) {
+        exibirFeedback("Selecione um servidor.", "erro");
+        return;
+    }
+    if (!nome) {
+        exibirFeedback("Preencha o nome do servidor.", "erro");
+        return;
+    }
 
     let alteracoes;
     try {
         alteracoes = coletarAlteracoesComponentes();
     } catch (erro) {
-        return alert(erro.message);
+        exibirFeedback(erro.message, "erro");
+        return;
     }
 
     try {
@@ -247,12 +313,12 @@ async function atualizarServidor() {
                 })
             });
         }));
-        alert("Servidor e componentes atualizados com sucesso.");
+        exibirFeedback("Servidor e componentes atualizados com sucesso.", "sucesso");
         await listarServidores();
         document.getElementById("servidor_selecionado_id").value = idServidor;
         await buscarComponentes();
     } catch (erro) {
-        alert(erro.message || "Não foi possível salvar todas as alterações. Confira os dados e tente novamente.");
+        exibirFeedback(erro.message || "Não foi possível salvar todas as alterações. Confira os dados e tente novamente.", "erro");
     }
 }
 
@@ -262,20 +328,29 @@ async function atualizarServidor() {
 async function excluirServidor() {
     const seletor = document.getElementById("servidor_selecionado_id");
     const idServidor = seletor.value;
-    if (!idServidor) return alert("Selecione um servidor primeiro.");
+    if (!idServidor) {
+        exibirFeedback("Selecione um servidor primeiro.", "erro");
+        return;
+    }
     const nome = seletor.options[seletor.selectedIndex].text;
-    if (!confirm(`Tem certeza que deseja excluir ${nome} e seus componentes? Esta ação não pode ser desfeita.`)) return;
+    const confirmado = await pedirConfirmacaoServidor({
+        titulo: "Excluir servidor",
+        texto: `Tem certeza que deseja excluir ${nome} e seus componentes? Esta ação não pode ser desfeita.`,
+        rotuloConfirmar: "Excluir servidor",
+        perigo: true
+    });
+    if (!confirmado) return;
 
     try {
         await chamarApiServidor(`/servidor/deletar/${encodeURIComponent(idServidor)}`, { method: "DELETE" });
-        alert("Servidor excluído com sucesso.");
+        exibirFeedback("Servidor excluído com sucesso.", "sucesso");
         document.getElementById("mod_nome_servidor").value = "";
         if (document.getElementById("mod_localizacao_servidor")) {
             document.getElementById("mod_localizacao_servidor").value = "";
         }
         await listarServidores();
     } catch (erro) {
-        alert(erro.message || "Não foi possível excluir o servidor.");
+        exibirFeedback(erro.message || "Não foi possível excluir o servidor.", "erro");
     }
 }
 
@@ -283,10 +358,17 @@ async function excluirServidor() {
 async function gerarChaveServidor() {
     const idServidor = document.getElementById("servidor_selecionado_id").value;
     if (!idServidor) {
-        return alert("Selecione um servidor primeiro para gerar a chave de acesso.");
+        exibirFeedback("Selecione um servidor primeiro para gerar a chave de acesso.", "erro");
+        return;
     }
 
-    if (!confirm("Gerar uma nova chave invalidará a chave anterior do script de coleta deste servidor. Deseja continuar?")) {
+    const confirmado = await pedirConfirmacaoServidor({
+        titulo: "Gerar nova chave de acesso",
+        texto: "Gerar uma nova chave invalidará a chave anterior do script de coleta deste servidor. Deseja continuar?",
+        rotuloConfirmar: "Gerar nova chave",
+        perigo: false
+    });
+    if (!confirmado) {
         return;
     }
 
@@ -301,13 +383,25 @@ async function gerarChaveServidor() {
         const btnCopiar = document.getElementById("btn_copiar_chave");
         if (btnCopiar) btnCopiar.disabled = false;
 
-        alert("Chave gerada com sucesso! Copie agora e insira na configuração do script de coleta local.");
+        exibirFeedback("Chave gerada com sucesso! Copie agora e insira na configuração do script de coleta local.", "sucesso");
     } catch (erro) {
-        alert(erro.message || "Erro ao gerar a chave do servidor.");
+        exibirFeedback(erro.message || "Erro ao gerar a chave do servidor.", "erro");
     }
 }
 
 /* Copia o token gerado para a área de transferência */
+function marcarChaveCopiada() {
+    const btnCopiar = document.getElementById("btn_copiar_chave");
+    if (btnCopiar) {
+        clearTimeout(temporizadorCopiaChave);
+        btnCopiar.textContent = "Copiado!";
+        temporizadorCopiaChave = setTimeout(() => {
+            btnCopiar.textContent = "Copiar";
+        }, 2000);
+    }
+    exibirFeedback("Chave copiada para a área de transferência!", "sucesso");
+}
+
 function copiarChaveServidor() {
     const campoChave = document.getElementById("chave_servidor_input");
     const chave = campoChave ? campoChave.value : "";
@@ -315,16 +409,16 @@ function copiarChaveServidor() {
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(chave).then(() => {
-            alert("Chave copiada para a área de transferência!");
+            marcarChaveCopiada();
         }).catch(() => {
             campoChave.select();
             document.execCommand("copy");
-            alert("Chave copiada para a área de transferência!");
+            marcarChaveCopiada();
         });
     } else {
         campoChave.select();
         document.execCommand("copy");
-        alert("Chave copiada para a área de transferência!");
+        marcarChaveCopiada();
     }
 }
 
