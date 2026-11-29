@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejamento Financeiro | InfraTech</title>
+  <link rel="icon" href="../assets/icon/logo.png" type="image/png" />
+
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/dashboard-global.css" />
+  <link rel="stylesheet" href="/css/planejamento_financeiro.css" />
+
+  <script src="/js/permissoes.js"></script>
+  <script src="/js/sessao.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body class="pagina-planejamento-financeiro dashboard-compartilhada">
+
+  <!-- Barra lateral padrão (os menus são preenchidos pelo sessao.js) -->
+  <aside class="header-left" id="sidebar_dash">
+    <div class="logo">
+
+      <a href="./dash-geral.html" title="InfraTech Painel">
+        <img src="../assets/icon/logo.png" alt="InfraTech">
+      </a>
+
+    </div>
+
+    <hr class="linha">
+
+    <h3 class="nav-categoria">
+      <img src="../assets/imgs/servidores.png" alt="" class="menu-icon-title">
+      Servidores
+    </h3>
+
+    <a href="../paginas/pos-login/servidores/cadastro_servidor.html" class="nav-item">
+      <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
+      Cadastrar Host
+    </a>
+
+    <h3 class="nav-categoria secao-funcionarios">
+      <img src="../assets/imgs/funcionarios.png" alt="" class="menu-icon-title">
+      Funcionários
+    </h3>
+
+    <a href="../paginas/pos-login/funcionarios/cadastro_token/cadastro_token.html" class="nav-item">
+      <img src="../assets/imgs/token.png" alt="" class="menu-icon">
+      Cadastrar Token
+    </a>
+
+    <h3 class="nav-categoria secao-empresas">
+      <img src="../assets/imgs/servidores.png" alt="" class="menu-icon-title">
+      Empresas
+    </h3>
+
+    <a href="../paginas/pos-login/empresas/gerenciar_empresa.html" class="nav-item">
+      <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
+      Gerenciar
+    </a>
+    <a href="../paginas/pos-login/empresas/cadastro_empresa.html" class="nav-item">
+      <img src="../assets/imgs/modificar.png" alt="" class="menu-icon">
+      Cadastrar Empresa
+    </a>
+
+    <div class="btn-logout" onclick="limparSessao()" title="Sair do Sistema">
+      <img src="../assets/imgs/logout.png" alt="Sair" class="logout-icon">
+    </div>
+
+  </aside>
+
+  <!-- Conteúdo principal -->
+  <main class="conteudo-principal">
+
+    <header class="dashboard-welcome">
+      <h1 class="dashboard-welcome__titulo">
+        BEM-VINDO, <span id="nome_usuario">USUÁRIO</span>
+        <span class="dashboard-welcome__cargo">(<span id="cargo_usuario">GESTOR</span>)</span>
+      </h1>
+      <div class="dashboard-welcome__meta">
+        <span class="plan-selo plan-selo--online"><span class="plan-selo__ponto"></span><span
+            id="fisicos-online">6</span> físicos online</span>
+        <time class="dashboard-welcome__hora" id="relogio"></time>
+      </div>
+    </header>
+
+    <section class="plan-introducao">
+      <div class="plan-introducao__texto">
+        <h2 class="plan-introducao__titulo">Planejamento Financeiro</h2>
+        <p class="plan-introducao__descricao">
+          Última atualização por <strong id="nome-gestor">Alberto Santos</strong>
+          em <strong id="data-cadastro">10/11/2026</strong>: custos, capacidade, crescimento,
+          orçamento, custo de expansão e meta de uso.
+        </p>
+      </div>
+      <div class="plan-introducao__acoes">
+        <button type="button" class="plan-botao plan-botao--contorno" id="btn-premissas-topo">Premissas</button>
+        <button type="button" class="plan-botao plan-botao--principal" id="btn-gerar-relatorio">Gerar relatório
+          IA</button>
+      </div>
+    </section>
+
+    <!-- Billing: custo, receita, lucro e retorno -->
+    <section class="plan-faturamento" aria-label="Billing e rentabilidade">
+      <div class="plan-secao__cabecalho">
+        <div>
+          <h2 class="plan-secao__titulo">Billing &amp; Rentabilidade</h2>
+          <p class="plan-secao__descricao">Quanto custa manter a operação e o retorno estimado para o negócio.</p>
+        </div>
+      </div>
+
+      <div class="plan-kpis">
+        <article class="plan-kpi">
+          <div class="plan-kpi__topo">
+            <span class="plan-kpi__rotulo">Custo mensal InfraTech</span>
+          </div>
+          <p class="plan-kpi__valor" id="kpi-custo">R$ 19.200</p>
+          <p class="plan-kpi__detalhe" id="kpi-custo-detalhe">Plano Profissional · 6 servidores</p>
+        </article>
+
+        <article class="plan-kpi">
+          <div class="plan-kpi__topo">
+            <span class="plan-kpi__rotulo">Receita estimada/mês</span>
+            <span class="plan-selo-simulado" title="Calculado com quantidade simulada de jogadores">Simulado</span>
+          </div>
+          <p class="plan-kpi__valor" id="kpi-receita">R$ 32.000</p>
+          <p class="plan-kpi__detalhe" id="kpi-receita-detalhe">10.000 jogadores × R$ 3,20</p>
+        </article>
+
+        <article class="plan-kpi">
+          <div class="plan-kpi__topo">
+            <span class="plan-kpi__rotulo">Lucro líquido/mês</span>
+            <span class="plan-selo-simulado" title="Derivado da receita simulada e do custo cadastrado">Simulado</span>
+          </div>
+          <p class="plan-kpi__valor plan-kpi__valor--positivo" id="kpi-lucro">R$ 12.800</p>
+          <p class="plan-kpi__detalhe" id="kpi-margem">Margem de 40,00%</p>
+        </article>
+
+        <article class="plan-kpi">
+          <div class="plan-kpi__topo">
+            <span class="plan-kpi__rotulo">ROI de infraestrutura</span>
+            <span class="plan-selo-simulado" title="Derivado da receita simulada e do custo cadastrado">Simulado</span>
+          </div>
+          <p class="plan-kpi__valor plan-kpi__valor--destaque" id="kpi-roi">66,67%</p>
+          <p class="plan-kpi__detalhe" id="kpi-breakeven">Break-even: 6.000 jogadores</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Cards de decisão -->
+    <section class="plan-grade-resumo" aria-label="Resumo do planejamento">
+      <article class="plan-cartao">
+        <div class="plan-cartao__cabecalho">
+          <h3 class="plan-cartao__titulo">Runway de capacidade global</h3>
+        </div>
+        <p class="plan-capacidade-restante" id="runway-valor">5 meses e 1 semana</p>
+        <div class="plan-progresso" aria-hidden="true">
+          <div class="plan-progresso__preenchimento" id="runway-barra" style="width: 83.3%"></div>
+        </div>
+        <div class="plan-progresso__legenda">
+          <span id="runway-uso">10.000 / 12.000 jogadores</span>
+          <span id="runway-percentual">83,3%</span>
+        </div>
+        <p class="plan-cartao__nota" id="runway-detalhe">Prazo útil para decidir: 3 meses e 1 semana (provisionamento: 2
+          meses).</p>
+      </article>
+
+      <article class="plan-cartao plan-cartao--expansao">
+        <div class="plan-cartao__cabecalho">
+          <h3 class="plan-cartao__titulo">Maior necessidade de expansão</h3>
+          <span class="plan-situacao plan-situacao--saturado" id="expansao-status">Gargalo local</span>
+        </div>
+        <div class="plan-expansao-identidade">
+          <p class="plan-destaque" id="expansao-servidor">SRV-SP-01</p>
+          <span class="plan-texto-suave" id="expansao-local">São Paulo - Paulista</span>
+        </div>
+        <div class="plan-expansao-metricas">
+          <div class="plan-expansao-metrica">
+            <span class="plan-expansao-metrica__rotulo">Uso médio</span>
+            <strong class="plan-expansao-metrica__valor" id="expansao-uso">78%</strong>
+          </div>
+          <div class="plan-expansao-metrica">
+            <span class="plan-expansao-metrica__rotulo">Pico no período</span>
+            <strong class="plan-expansao-metrica__valor" id="expansao-pico">96%</strong>
+          </div>
+          <div class="plan-expansao-metrica">
+            <span class="plan-expansao-metrica__rotulo">Custo mensal</span>
+            <strong class="plan-expansao-metrica__valor" id="expansao-custo">R$ 3.200</strong>
+          </div>
+        </div>
+        <p class="plan-cartao__nota" id="expansao-nota">Servidor com maior pressão de uso no período analisado.</p>
+      </article>
+    </section>
+
+    <!-- Custo x uso e orçamento -->
+    <section class="plan-paineis">
+      <article class="plan-cartao plan-cartao--tabela">
+        <div class="plan-cartao__cabecalho">
+          <div>
+            <h3 class="plan-cartao__titulo">Custo × uso por servidor</h3>
+            <p class="plan-cartao__subtitulo" id="subtitulo-servidores">Custo mensal (cadastro do gestor) · uso médio
+              simulado (30 dias) · ordenado por prioridade.</p>
+          </div>
+          <span class="plan-selo-simulado" id="selo-uso-servidores"
+            title="Métricas de uso e pico são simuladas até a integração com 03-gold">Uso simulado</span>
+        </div>
+
+        <div class="plan-barra-filtros">
+          <label class="plan-pesquisa-campo" for="pesquisa-servidor">
+            <input type="search" id="pesquisa-servidor" placeholder="Buscar servidor ou localidade..."
+              aria-label="Buscar servidor ou localidade">
+          </label>
+          <div class="plan-filtros-grupo" role="group" aria-label="Filtrar servidores por prioridade">
+            <button type="button" class="plan-filtro-botao" data-filtro-servidor="alertas" aria-pressed="false">Alertas
+              e críticos (<span id="cont-filtro-alertas">0</span>)</button>
+            <button type="button" class="plan-filtro-botao" data-filtro-servidor="criticos"
+              aria-pressed="false">Críticos (<span id="cont-filtro-criticos">0</span>)</button>
+            <button type="button" class="plan-filtro-botao" data-filtro-servidor="subutilizados"
+              aria-pressed="false">Subutilizados (<span id="cont-filtro-subutilizados">0</span>)</button>
+            <button type="button" class="plan-filtro-botao" data-filtro-servidor="normais" aria-pressed="false">Normais
+              (<span id="cont-filtro-normais">0</span>)</button>
+            <button type="button" class="plan-filtro-botao plan-filtro-botao--ativo" data-filtro-servidor="todos"
+              aria-pressed="true">Todos (<span id="cont-filtro-todos">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="plan-tabela-container">
+          <table class="plan-tabela">
+            <thead>
+              <tr>
+                <th>Prioridade</th>
+                <th>Servidor físico</th>
+                <th>Custo mensal</th>
+                <th>Uso médio</th>
+                <th>Custo ocioso estimado</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-servidores"></tbody>
+          </table>
+        </div>
+        <p class="plan-cartao__nota">
+          Saturado ≥<span id="limite-saturado">75</span>% ·
+          Normal <span class="limite-subutilizado-nota">40</span>–<span id="limite-normal">74</span>% ·
+          Subutilizado &lt;<span class="limite-subutilizado-nota">40</span>% (limites de alerta editáveis).
+          Custo ocioso estimado = custo mensal × (meta de uso − uso médio), mínimo zero.
+        </p>
+      </article>
+
+      <article class="plan-cartao plan-cartao--grafico">
+        <div class="plan-cartao__cabecalho">
+          <div>
+            <h3 class="plan-cartao__titulo">Custo estimado mensal vs orçamento</h3>
+            <p class="plan-cartao__subtitulo">Últimos 6 meses · valores estimados a partir do cadastro de custos.</p>
+          </div>
+        </div>
+
+        <div class="plan-projecao" id="projecao-orcamento">Projeção de nov/26: R$ 19.200 (96% do orçamento)</div>
+        <div class="plan-grafico-container">
+          <canvas id="grafico-custo" aria-label="Gráfico de custo mensal comparado ao orçamento" role="img"></canvas>
+        </div>
+        <p class="plan-cartao__nota">Orçamento mensal: <strong id="texto-orcamento">R$ 20.000</strong></p>
+      </article>
+    </section>
+  </main>
+
+  <!-- Modal de premissas -->
+  <div class="plan-modal" id="modal-premissas" hidden>
+    <div class="plan-modal__fundo" data-fechar-premissas></div>
+    <div class="plan-modal__caixa" role="dialog" aria-modal="true" aria-labelledby="titulo-premissas">
+      <div class="plan-modal__cabecalho">
+        <div>
+          <h2 id="titulo-premissas">Premissas</h2>
+          <p>Configurado pela gestão/financeiro · atualizado em <span id="modal-data">10/11/2026</span></p>
+        </div>
+        <button type="button" class="plan-modal__fechar" id="btn-fechar-premissas"
+          aria-label="Fechar premissas">&times;</button>
+      </div>
+
+      <form id="form-premissas">
+        <div class="plan-modal__grade">
+
+          <fieldset class="plan-modal__grupo">
+            <legend>Capacidade</legend>
+            <div class="plan-campo">
+              <label for="premissa-capacidade-atual">Capacidade por servidor atual</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-capacidade-atual" min="1" step="1" value="2000">
+                <span>jogadores</span>
+              </div>
+              <small>Usada no cálculo da capacidade total e do runway.</small>
+            </div>
+            <div class="plan-campo">
+              <label for="premissa-capacidade-nova">Capacidade por servidor novo</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-capacidade-nova" min="1" step="1" value="1250">
+                <span>jogadores</span>
+              </div>
+              <small>Usada na simulação de cenários do Relatório Executivo IA.</small>
+            </div>
+          </fieldset>
+
+          <fieldset class="plan-modal__grupo">
+            <legend>Crescimento e prazos</legend>
+            <div class="plan-campo">
+              <label for="premissa-crescimento">Crescimento</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-crescimento" min="0" step="1" value="375">
+                <span>jogadores/mês</span>
+              </div>
+              <small>Usado na projeção de demanda e no cálculo do runway.</small>
+            </div>
+            <div class="plan-campo">
+              <label for="premissa-provisionamento">Prazo de provisionamento</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-provisionamento" min="0" step="1" value="2">
+                <span>meses</span>
+              </div>
+              <small>Usado para calcular o prazo útil de decisão.</small>
+            </div>
+          </fieldset>
+
+          <fieldset class="plan-modal__grupo">
+            <legend>Orçamento e alertas</legend>
+            <div class="plan-campo">
+              <label for="premissa-orcamento">Orçamento mensal</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-orcamento" min="1" step="100" value="20000">
+                <span>R$/mês</span>
+              </div>
+              <small>Usado na comparação entre custo mensal e orçamento.</small>
+            </div>
+            <div class="plan-campo">
+              <label for="premissa-meta">Meta de uso</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-meta" min="1" max="100" step="1" value="75">
+                <span>%</span>
+              </div>
+              <small>Uso considerado saudável. A reserva para picos não conta como custo ocioso.</small>
+            </div>
+            <div class="plan-campo">
+              <label for="premissa-subutilizado">Limite de alerta de uso — subutilizado</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-subutilizado" min="1" max="100" step="1" value="40">
+                <span>%</span>
+              </div>
+              <small>Classifica servidores com uso baixo / próximos do limite.</small>
+            </div>
+          </fieldset>
+
+          <fieldset class="plan-modal__grupo">
+            <legend>Custo de expansão</legend>
+            <div class="plan-campo">
+              <label for="premissa-custo-servidor">Custo mensal por servidor novo</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-custo-servidor" min="0" step="100" value="3200">
+                <span>R$/mês</span>
+              </div>
+              <small>Usado na simulação de cenários do Relatório Executivo IA.</small>
+            </div>
+            <div class="plan-campo">
+              <label for="premissa-custo-implantacao">Custo de implantação por servidor novo</label>
+              <div class="plan-campo__entrada">
+                <input type="number" id="premissa-custo-implantacao" min="0" step="100" value="2000">
+                <span>R$ · único</span>
+              </div>
+              <small>Usado na simulação de cenários do Relatório Executivo IA.</small>
+            </div>
+          </fieldset>
+
+        </div>
+
+        <p class="plan-modal__erro" id="erro-premissas" role="alert" hidden></p>
+
+        <div class="plan-modal__rodape">
+          <button type="button" class="plan-botao plan-botao--contorno" id="btn-cancelar-premissas">Cancelar</button>
+          <button type="submit" class="plan-botao plan-botao--principal" id="btn-salvar-premissas">Aplicar e
+            recalcular</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal do Relatório Executivo (IA + PDF A4) -->
+  <div class="plan-modal plan-modal--relatorio" id="modal-relatorio" hidden>
+    <div class="plan-modal__fundo" data-fechar-relatorio></div>
+    <div class="plan-relatorio__janela" role="dialog" aria-modal="true" aria-labelledby="rel-titulo">
+      <div class="plan-relatorio__topo">
+        <div class="plan-relatorio__topo-info">
+          <strong>Relatório Executivo com IA</strong>
+          <span class="plan-relatorio__selo" id="relatorio-selo-origem">Google Gemini</span>
+        </div>
+        <div class="plan-relatorio__acoes">
+          <button type="button" class="plan-botao plan-botao--contorno" id="btn-regerar-relatorio">Regerar
+            análise</button>
+          <button type="button" class="plan-botao plan-botao--principal" id="btn-imprimir-relatorio">Baixar / Salvar em
+            PDF</button>
+          <button type="button" class="plan-modal__fechar" id="btn-fechar-relatorio"
+            aria-label="Fechar relatório">&times;</button>
+        </div>
+      </div>
+
+      <div class="plan-relatorio__palco">
+        <article class="plan-folha" id="folha-relatorio">
+          <header class="plan-folha__cabecalho">
+            <div class="plan-folha__marca">
+              <img src="../assets/icon/logo.png" alt="InfraTech">
+              <div>
+                <span class="plan-folha__eyebrow">INFRATECH · RELATÓRIO EXECUTIVO DE FINOPS &amp; CAPACIDADE</span>
+                <h1 id="rel-titulo">Relatório Executivo de Infraestrutura</h1>
+              </div>
+            </div>
+            <div class="plan-folha__meta">
+              <span><strong>Gestor:</strong> <span id="rel-gestor">—</span></span>
+              <span><strong>Plano:</strong> <span id="rel-plano">—</span></span>
+              <span><strong>Emitido em:</strong> <span id="rel-emissao">—</span></span>
+              <span><strong>Motor:</strong> <span id="rel-modelo">—</span></span>
+            </div>
+            <div class="plan-folha__veredito" id="rel-veredito">—</div>
+          </header>
+
+          <section class="plan-folha__secao">
+            <h2>1. Resumo Executivo e Saúde Financeira</h2>
+            <p id="rel-resumo"></p>
+            <p id="rel-financeiro"></p>
+            <div class="plan-folha__kpis" id="rel-kpis"></div>
+          </section>
+
+          <section class="plan-folha__secao">
+            <h2>2. Diagnóstico da Frota Física &amp; Ociosidade</h2>
+            <p id="rel-frota-analise"></p>
+            <table class="plan-folha__tabela">
+              <thead>
+                <tr>
+                  <th>Servidor</th>
+                  <th>Localidade</th>
+                  <th>Custo Mensal</th>
+                  <th>Uso Médio</th>
+                  <th>Pico</th>
+                  <th>Custo Ocioso</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody id="rel-tabela-servidores"></tbody>
+            </table>
+          </section>
+
+          <section class="plan-folha__secao">
+            <h2>3. Previsões de Curto e Médio Prazo (1, 3 e 6 Meses)</h2>
+            <div class="plan-folha__previsoes" id="rel-previsoes"></div>
+          </section>
+
+          <section class="plan-folha__secao">
+            <h2>4. Simulação de Cenários, Recomendação e Plano de Ação</h2>
+            <table class="plan-folha__tabela plan-folha__tabela--cenarios">
+              <thead>
+                <tr>
+                  <th>Cenário</th>
+                  <th>Servidores</th>
+                  <th>Capacidade</th>
+                  <th>Custo Adicional</th>
+                  <th>Implantação</th>
+                  <th>Prazo</th>
+                  <th>Runway</th>
+                </tr>
+              </thead>
+              <tbody id="rel-tabela-cenarios"></tbody>
+            </table>
+            <div class="plan-folha__recomendacao">
+              <strong id="rel-cenario-recomendado">—</strong>
+              <p id="rel-cenario-justificativa"></p>
+            </div>
+            <div class="plan-folha__colunas">
+              <div>
+                <h3>Insights Estratégicos</h3>
+                <ul class="plan-folha__lista" id="rel-insights"></ul>
+              </div>
+              <div>
+                <h3>Plano de Ação Imediato</h3>
+                <ol class="plan-folha__lista" id="rel-plano-acao"></ol>
+              </div>
+            </div>
+          </section>
+
+          <footer class="plan-folha__rodape">
+            <p><strong>Premissas aplicadas:</strong> <span id="rel-premissas-rodape"></span></p>
+            <p id="rel-transparencia-rodape">
+              <strong>Transparência e governança de dados:</strong> custos de servidores e premissas de negócio são
+              cadastrados no banco de dados pelo gestor; métricas de uso/pico por servidor e contagem de jogadores
+              simultâneos utilizam dados simulados/ilustrativos para fins de projeção linear (sem sazonalidade).
+            </p>
+          </footer>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="plan-notificacao" id="toast-premissas" hidden>Premissas aplicadas. Valores recalculados.</div>
+
+  <script src="/js/planejamento_financeiro.js"></script>
+</body>
+
+</html>
